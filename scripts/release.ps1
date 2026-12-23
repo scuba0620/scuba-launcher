@@ -19,6 +19,8 @@ $read = { param($file) [IO.File]::ReadAllText($file) }
 $write = { param($file, $text) [IO.File]::WriteAllText($file, $text) }
 $version = [regex]::Match((& $read (Join-Path $src 'Cargo.toml')), '(?m)^version = "([^"]+)"').Groups[1].Value
 $engineVersion = (& $read (Join-Path $engine 'SCUBA_VERSION')).Trim()
+# An empty or odd number makes a list that every launcher refuses.
+foreach ($v in $version, $engineVersion) { if ($v -notmatch '^\d+\.\d+\.\d+$') { throw "Not a version: '$v' (launcher '$version', engine '$engineVersion')" } }
 $out = Join-Path (Join-Path $repo 'dist') 'release'
 if (Test-Path -LiteralPath $out) { Remove-Item -LiteralPath $out -Recurse -Force }
 New-Item -ItemType Directory -Force $out | Out-Null

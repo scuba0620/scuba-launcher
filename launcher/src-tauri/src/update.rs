@@ -651,6 +651,22 @@ mod tests {
         named("scripts/package-release.ps1", "$($info.version)");
     }
 
+    /// The numbers a release is made with are there and agree: 2.1.4 went out with an engine without one.
+    #[test]
+    fn the_versions_of_a_release_are_whole_and_agree() {
+        let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let text = |file: &str| std::fs::read_to_string(repo.join(file)).unwrap_or_else(|e| panic!("{file}: {e}"));
+        let engine = text("engine/SCUBA_VERSION").trim().to_string();
+        for version in [engine.as_str(), crate::VERSION] {
+            assert!(version.split('.').count() == 3 && version.split('.').all(|n| n.parse::<u32>().is_ok()), "{version:?}");
+        }
+        assert!(release_address(&release(&format!("v{engine}")), RELEASES, true));
+        assert!(text("engine/crates/scuba-gpu/src/branding.rs").contains(&format!("\"Engine {engine}\"")), "the menu names another engine");
+        assert!(text("CHANGELOG.md").contains(&format!("\n## {} - ", crate::VERSION)), "the changelog has no section for it");
+        assert!(text("launcher/src-tauri/tauri.conf.json").contains(&format!("\"version\": \"{}\"", crate::VERSION)));
+        assert!(text("launcher/ui/scuba.js").contains(&format!("const SCUBA = '{}'", crate::VERSION)));
+    }
+
     #[test]
     fn latest_redirects_only_to_the_same_manifest_or_the_release_cdn() {
         let url = |v: &str| reqwest::Url::parse(v).unwrap();
