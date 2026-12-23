@@ -22,6 +22,7 @@ Downloads of official engines and launchers are off: they would not fit the name
 
 ## Changes
 
+- Engine 2.0.1: the F10 menu is a solid picture with the same look; nothing is softened behind it while it is open.
 - 2.1.1: only the settings of 1.1 can be copied, once there was a game here.
 - 2.1: saved games of every launcher with mission and time, copying one in, buttons for the folders, updates with one press.
 - 2.0.1: the copy from 1.1 is offered also when the engine was built before the first start.

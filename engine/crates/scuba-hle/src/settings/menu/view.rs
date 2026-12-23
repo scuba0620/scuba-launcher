@@ -380,15 +380,26 @@ fn heading(s: &mut Scene, x: f32, y: f32, text: &str) {
     s.text(x, y, text, 14.0, Weight::Semibold, theme::DEEP, Align::Left);
 }
 
+/// The light in a pane of black glass, as a picture.
+fn painted_glass(s: &mut Scene, pane: Area) {
+    const WATER: Rgb = [0x2A, 0x8F, 0x9B];
+    let (top, foot) = (Area { h: pane.h * 0.42, ..pane }, Area { y: pane.y + pane.h * 0.8, h: pane.h * 0.2, ..pane });
+    s.shape(rounded(top, PANE_ROUND), Fill::falling(WATER, 0.24, 0.0));
+    s.shape(rounded(foot, PANE_ROUND), Fill::falling(WATER, 0.0, 0.09));
+    s.rim(pane, PANE_ROUND, 1.0);
+}
+
 /// The panel itself.
 fn panel(card: bool) -> Scene {
     let mut s = Scene::new(if card { WITH_CARD } else { WIDTH }, HEIGHT);
     let [side, rows] = PANES.map(|pane| rounded(pane, PANE_ROUND));
     s.outline = both(side, &rows);
-    s.veil = Some(Veil { x: [0.0, WIDTH], opacity: [0.74, 0.74] });
-    s.glass = true;
+    // Solid: players leave the menu open for its figures, and glass would soften the game behind it in every frame. What
+    // makes it look like glass is painted: light from under water at the top, a little of it again at the foot, the rim.
+    s.veil = Some(Veil { x: [0.0, WIDTH], opacity: [1.0, 1.0] });
+    s.glass = false;
     for pane in PANES {
-        s.rim(pane, PANE_ROUND, 1.0);
+        painted_glass(&mut s, pane);
     }
     s
 }
@@ -674,7 +685,7 @@ fn card(s: &mut Scene, h: &Help) {
     let end = under + if note > 0.0 { 12.0 + note } else { 0.0 } + 18.0;
     let pane = area(X, CARD_AT, CARD, end - CARD_AT);
     s.aside = rounded(pane, PANE_ROUND);
-    s.rim(pane, PANE_ROUND, 1.0);
+    painted_glass(s, pane);
     let title = CARD_AT + 28.0;
     heading(s, X + PAD, title, t("menu.card.details"));
     /// Where each column of a comparison ends.
