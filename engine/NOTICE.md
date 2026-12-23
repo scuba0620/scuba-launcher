@@ -5,6 +5,9 @@ commit 13e3708), licensed under GPL-3.0-or-later. It has been modified by the Sc
 history of this repository shows every change. In short: its names (`scripts/rename.py`), the in-game menu and monitor,
 DLSS 5 and frame generation switched during play, and a change that lets the WorldSmith mod run its commands.
 
+Smooth frame pacing (`crates/scuba-gpu/src/frame/framepace.rs`) is the adaptive pacer of VODKA 0.9.0 by @MiB119 and
+LarpedChimera (VODKA pull request 2566), GPL-3.0-or-later.
+
 The original notice follows, as its authors wrote it.
 
 ---

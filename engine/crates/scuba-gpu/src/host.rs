@@ -21453,7 +21453,8 @@ fn present_vblanks(hwnd: HWND, generating: bool, explicit_sync: Option<u32>) -> 
         tearing: tearing_allowed(),
         generating: generating || !frame_generation_off(),
         warping: crate::framewarp::wanted(),
-        cap_pacing: crate::frame::pacing_mode() == crate::frame::PacingMode::Cap,
+        // Smooth pacing holds at a rate of its own, between those the vblanks give.
+        cap_pacing: crate::frame::pacing_mode() == crate::frame::PacingMode::Cap && !crate::frame::adaptive_holding(),
     };
     let mut interval = std::time::Duration::ZERO;
     let held = vblanks::held(

@@ -1114,6 +1114,8 @@
     "own.right_stick_curve.label": "Right stick curve",
     "own.right_stick_sensitivity.about": "Controller only. Below 100%, a full push turns the camera more slowly (game version 1.0.2.1).",
     "own.right_stick_sensitivity.label": "Right stick sensitivity",
+    "own.smooth_pacing.about": "Evens out short and long frames when the game cannot reach the frame rate limit. Rests while frame generation is on.",
+    "own.smooth_pacing.label": "Smooth frame pacing",
     "own.texture_thinning.about": "While video memory runs short, far textures get smaller so that the near ones load. Off keeps the detail you chose, with more risk of stutter or a crash when the card is full.",
     "own.texture_thinning.label": "Automatic texture reduction",
     "own.traffic_density.about": "Moving and parked vehicles. Below 100% saves processor time (game version 1.0.2.1).",

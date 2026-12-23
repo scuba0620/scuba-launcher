@@ -132,6 +132,7 @@ pub fn start() {
         SCALE.store(scale.map_or(0, f64::to_bits), Ordering::Release);
         CHANGED.store(true, Ordering::Release);
     });
+    own::on_change("smooth_pacing", |_, word| scuba_gpu::frame::set_smooth_pacing(word == "on"));
     // The title has no block yet: its first apply takes the scale.
     CHANGED.store(false, Ordering::Release);
 }

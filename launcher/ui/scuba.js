@@ -209,7 +209,7 @@ function engineBuilt() {
 }
 
 const NEWS = [
-  ['2.1.4', 'December 2026', ['Scuba Private is now called Scuba. Your saves, settings and mods stay where they are']],
+  ['2.1.4', 'December 2026', ['Scuba Private is now called Scuba. Your saves, settings and mods stay where they are', 'New: smooth frame pacing, in Performance and in the F10 menu. It is off until you turn it on']],
   ['2.1.3', 'December 2026', ['The DLSS files download by themselves, from NVIDIA', 'The DLSS 5 model is found in other launchers on the PC', 'Go back to an earlier version in Versions, if an update gives you trouble']],
   ['2.1.2', 'December 2026', ['Updates come from GitHub', 'The F10 menu is a solid picture, lighter while it is open']],
   ['2.1.1', 'December 2026', ['Copy just your settings from 1.1, without touching your saves']],

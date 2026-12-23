@@ -1113,6 +1113,8 @@
     "own.right_stick_curve.label": "Curva del stick derecho",
     "own.right_stick_sensitivity.about": "Solo mando. Por debajo del 100%, un empujón completo gira la cámara más despacio (versión 1.0.2.1 del juego).",
     "own.right_stick_sensitivity.label": "Sensibilidad stick derecho",
+    "own.smooth_pacing.about": "Iguala los fotogramas cortos y largos cuando el juego no llega al límite de FPS. Descansa mientras la generación de fotogramas está activa.",
+    "own.smooth_pacing.label": "Ritmo de fotogramas uniforme",
     "own.texture_thinning.about": "Cuando falta memoria de vídeo, las texturas lejanas se reducen para que carguen las cercanas. Desactivado conserva el detalle que elegiste, con más riesgo de tirones o de un cierre con la tarjeta llena.",
     "own.texture_thinning.label": "Reducir texturas si falta VRAM",
     "own.traffic_density.about": "Vehículos en marcha y aparcados. Por debajo del 100% ahorra procesador (versión 1.0.2.1 del juego).",

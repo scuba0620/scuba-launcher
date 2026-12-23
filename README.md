@@ -26,6 +26,8 @@
 **Performance and image quality**
 - DLSS, DLSS Ray Reconstruction, frame generation and Reflex, with FSR and XeSS as alternatives
 - DLSS 5 and frame generation can be switched on and off while you play
+- Raw reflections for Ray Reconstruction, for sharper reflections on water and glass
+- Smooth frame pacing, which evens out short and long frames
 - A color fix for DLSS 5, with a key to compare before and after
 - HDR, ultrawide and ray tracing options, with presets for different cards
 - An in-game settings menu (F10) and performance monitor (F9), both usable with a controller

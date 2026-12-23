@@ -1091,6 +1091,10 @@ type Frame = (u64, bool);
 struct Submitting {
     posted: VecDeque<Frame>,
     current: Option<Frame>,
+    /// The thread `current` was begun on, and whether its submission's end is marked already
+    /// ([`submit_end_before_pace`]).
+    thread: Option<std::thread::ThreadId>,
+    ended: bool,
 }
 
 /// The render thread ends a frame only when the submit thread has made the
@@ -1701,9 +1705,32 @@ pub(crate) fn submit_begin() {
         let mut submitting = submitting();
         let frame = submitting.posted.pop_front().unwrap_or_else(|| (number(), false));
         submitting.current = Some(frame);
+        submitting.thread = Some(std::thread::current().id());
+        submitting.ended = false;
         frame.0
     };
     mark(api, frame, Kind::SubmitStart);
+}
+
+/// Ends the submission of the frame this thread is in before smooth pacing holds it: the driver would take the hold
+/// for the title's own work. As VODKA 0.9.0's (GPL-3.0-or-later). [`present_begin`] does not mark it again.
+pub(crate) fn submit_end_before_pace() {
+    let Some(api) = api() else { return };
+    let frame = {
+        let mut submitting = submitting();
+        if submitting.ended || submitting.thread != Some(std::thread::current().id()) {
+            return;
+        }
+        let Some((frame, _)) = submitting.current else { return };
+        submitting.ended = true;
+        frame
+    };
+    mark(api, frame, Kind::SubmitEnd);
+}
+
+/// Whether the driver's frame limiter holds the title's frames now.
+pub(crate) fn driver_limits() -> bool {
+    ACTIVE.load(Relaxed) && active_reflex_cap_pacing()
 }
 
 /// The title presents: the frame its submission ends and its present
@@ -1711,9 +1738,18 @@ pub(crate) fn submit_begin() {
 pub(crate) fn present_begin() -> u64 {
     scuba_core::phase::present_begin();
     let Some(api) = api() else { return 0 };
-    let (frame, ticked) = submitting().current.take().unwrap_or_else(|| (number(), false));
+    let ((frame, ticked), ended) = {
+        let mut submitting = submitting();
+        let ended = std::mem::take(&mut submitting.ended);
+        match submitting.current.take() {
+            Some(frame) => (frame, ended),
+            None => ((number(), false), false),
+        }
+    };
     if ticked { &OF_A_TICK } else { &OF_THEIR_OWN }.fetch_add(1, Relaxed);
-    mark(api, frame, Kind::SubmitEnd);
+    if !ended {
+        mark(api, frame, Kind::SubmitEnd);
+    }
     mark(api, frame, Kind::PresentStart);
     PRESENTING.store(frame, Relaxed);
     frame

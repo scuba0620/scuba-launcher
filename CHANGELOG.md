@@ -4,7 +4,10 @@ Notable changes in each version. The launcher and the engine have their own vers
 
 ## 2.1.4 - 2026-12-23
 
-Scuba Private is now called **Scuba**. Includes engine 2.0.2, which differs from 2.0.1 only in its name.
+Scuba Private is now called **Scuba**. Includes engine 2.0.2.
+
+### Added
+- Smooth frame pacing, off by default. It evens out short and long frames when the game cannot reach the frame rate limit, and can be switched during play in the F10 menu under Performance. It rests while frame generation is on.
 
 ### Changed
 - The new name in the launcher, the in-game menu, the performance monitor and Discord.

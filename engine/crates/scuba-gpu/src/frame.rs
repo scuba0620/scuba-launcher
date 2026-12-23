@@ -10,6 +10,7 @@
 //! the clock to presentation if a title paces by them.
 #![allow(clippy::not_unsafe_ptr_arg_deref)]
 
+mod framepace;
 pub mod settings_facts;
 
 use std::cell::RefCell;
@@ -143,6 +144,8 @@ fn sleep_unfocused(dur: Duration) {
 const TIMEOUT: HRESULT = S_FALSE;
 /// The frame-origin event: the one that starts frames and makes tokens.
 const ORIGIN: u32 = 0;
+/// The flip event: its blocking wait paces the title before each present.
+const FLIP: u32 = 2;
 /// Make the frame's token even if the wait times out (the title starts the
 /// frame early).
 const TOKEN_ON_TIMEOUT: u32 = 2;
@@ -394,6 +397,77 @@ static PACER: Mutex<PacerState> = Mutex::new(PacerState {
     smooth_target_us: 0.0,
     generation: 0,
 });
+
+/// Smooth pacing's controller, and the title's interval it has learned for: another one starts it afresh. The
+/// schedule's own generation would not do, as holding turns the vblank hold off, which starts a new schedule.
+#[derive(Default)]
+struct Adaptive {
+    pacer: framepace::Pacer,
+    title_us: u32,
+}
+
+static ADAPTIVE: Mutex<Option<Adaptive>> = Mutex::new(None);
+/// Whether [`ADAPTIVE`] has begun to learn, read without its lock: turned off, the next flip still has to forget it.
+static ADAPTIVE_BEGUN: AtomicBool = AtomicBool::new(false);
+
+/// Turns smooth pacing (`[scuba] smooth_pacing`) on or off, also while the title runs.
+pub fn set_smooth_pacing(on: bool) {
+    framepace::set(on);
+}
+
+/// Whether smooth pacing holds the title's frames now.
+pub(crate) fn adaptive_holding() -> bool {
+    framepace::ADAPTIVE_HOLDING.load(Ordering::Relaxed)
+}
+
+/// Whether nothing else paces the frames: a generator spaces its own, Reflex's limiter sleeps before the tick, and
+/// in the background the frames are slow on purpose.
+fn adaptive_may_act() -> bool {
+    framepace::enabled()
+        && pacing_mode() == PacingMode::Cap
+        && crate::dlssfg::asked_count() == 0
+        && crate::dlssfg::generating().is_none()
+        && !crate::xefg::on()
+        && !crate::reflex::driver_limits()
+        && !unfocused_throttled()
+}
+
+/// Forgets what smooth pacing learned, when it had begun.
+fn adaptive_rest(slot: &mut Option<Adaptive>) {
+    if slot.take().is_some() {
+        ADAPTIVE_BEGUN.store(false, Ordering::Relaxed);
+        framepace::ADAPTIVE_HOLDING.store(false, Ordering::Relaxed);
+    }
+}
+
+/// Samples a blocking flip that came at `now`. The guard is kept over the sleep and told of the release; `Some` wait
+/// is what the flip is held for in place of the wait for the clock's tick. It is never shorter than the title's own
+/// interval since the last release, so a frame rate limit stays one.
+fn adaptive_sample(
+    now: Instant,
+    title: Duration,
+    allowed: bool,
+) -> Option<(std::sync::MutexGuard<'static, Option<Adaptive>>, Option<Duration>)> {
+    // Another flip is in its wait: this one goes by the clock alone.
+    let mut slot = match ADAPTIVE.try_lock() {
+        Ok(slot) => slot,
+        Err(std::sync::TryLockError::Poisoned(slot)) => slot.into_inner(),
+        Err(std::sync::TryLockError::WouldBlock) => return None,
+    };
+    if !allowed {
+        adaptive_rest(&mut slot);
+        return None;
+    }
+    let title_us = u32::try_from(title.as_micros()).unwrap_or(u32::MAX);
+    if slot.as_ref().is_some_and(|a| a.title_us != title_us) {
+        adaptive_rest(&mut slot);
+    }
+    let a = slot.get_or_insert_with(|| Adaptive { title_us, ..Adaptive::default() });
+    ADAPTIVE_BEGUN.store(true, Ordering::Relaxed);
+    let hold = a.pacer.arrived(now, title_us);
+    framepace::ADAPTIVE_HOLDING.store(a.pacer.holding(), Ordering::Relaxed);
+    Some((slot, hold))
+}
 
 #[inline]
 fn fps_to_interval_us(fps: u32) -> u64 {
@@ -865,6 +939,19 @@ fn wait_for(kind: u32, timeout_ms: u32, flags: u32, begin: impl FnOnce(u64)) -> 
         next.tick -= 1;
         next.wait = Duration::ZERO;
     }
+    let mut adaptive = None;
+    if kind == FLIP && is_blocking_wait && (framepace::enabled() || ADAPTIVE_BEGUN.load(Ordering::Relaxed)) {
+        if let Some((slot, hold)) = adaptive_sample(Instant::now(), paced_interval(), adaptive_may_act()) {
+            if let Some(hold) = hold {
+                next.wait = hold.min(limit);
+                if !next.wait.is_zero() {
+                    // The title is done with this frame: the hold is not its work.
+                    crate::reflex::submit_end_before_pace();
+                }
+            }
+            adaptive = Some(slot);
+        }
+    }
     crate::framewaits::slept(next.wait.min(limit).as_micros() as u64);
     crate::host::heal_window_focus();
     let unfocused = unfocused_throttled();
@@ -876,6 +963,12 @@ fn wait_for(kind: u32, timeout_ms: u32, flags: u32, begin: impl FnOnce(u64)) -> 
         publish(kind, &next);
         S_OK
     };
+    if hr == S_OK
+        && let Some(a) = adaptive.as_mut().and_then(|slot| slot.as_mut())
+    {
+        a.pacer.released(Instant::now());
+    }
+    drop(adaptive);
     #[cfg(feature = "diagnostics")]
     {
         use crate::copystat::{C, add};
@@ -1274,6 +1367,78 @@ pub(crate) mod tests {
         );
         assert_eq!(waited_smooth, limit);
         assert_eq!(pacer.smooth_last, Some(t0 + Duration::from_millis(5) + limit));
+    }
+
+    /// The spread of the gaps between flips (their mean distance from the mean, in ms) and the mean gap, for a title
+    /// that cannot reach its 60 FPS: its render thread makes frames in 15 and 25 ms in turn, up to two ahead, and its
+    /// submit thread needs 3 ms for each. The first two seconds are for learning.
+    fn uneven_title() -> (f64, f64) {
+        *ADAPTIVE.lock().unwrap() = None;
+        let (made, frames) = std::sync::mpsc::sync_channel(1);
+        let maker = std::thread::spawn(move || {
+            for n in 0usize.. {
+                sleep_precise(Duration::from_millis([15, 25][n % 2]));
+                if made.send(()).is_err() {
+                    return;
+                }
+            }
+        });
+        let (mut last, mut gaps) = (Instant::now(), Vec::new());
+        for _ in 0..300 {
+            frames.recv().unwrap();
+            sleep_precise(Duration::from_millis(3));
+            assert_eq!(wait_for(FLIP, 200, 0, |_| {}), S_OK);
+            let now = Instant::now();
+            gaps.push((now - last).as_secs_f64() * 1e3);
+            last = now;
+        }
+        drop(frames);
+        maker.join().unwrap();
+        let gaps = &gaps[150..];
+        let mean = gaps.iter().sum::<f64>() / gaps.len() as f64;
+        (gaps.iter().map(|g| (g - mean).abs()).sum::<f64>() / gaps.len() as f64, mean)
+    }
+
+    #[test]
+    fn smooth_pacing_evens_out_the_frames_and_is_nothing_when_off() {
+        let _lock = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        calm_schedule();
+        // The title's own 60 FPS, whatever a test before asked for.
+        set_clock_interval(&mut clock(), SIXTIETH);
+        set_smooth_pacing(false);
+        let (off, off_mean) = uneven_title();
+        assert!(!adaptive_holding() && ADAPTIVE.lock().unwrap().is_none(), "off, nothing is sampled");
+        set_smooth_pacing(true);
+        let (on, on_mean) = uneven_title();
+        eprintln!("spread {off:.2} -> {on:.2} ms, mean {off_mean:.2} -> {on_mean:.2} ms");
+        assert!(on < off * 0.5, "spread {off:.2} -> {on:.2} ms");
+        assert!(on_mean < off_mean * 1.06, "mean {off_mean:.2} -> {on_mean:.2} ms");
+        // Turned off: let go by the next flip.
+        set_smooth_pacing(false);
+        assert_eq!(wait_for(FLIP, 200, 0, |_| {}), S_OK);
+        assert!(!adaptive_holding() && ADAPTIVE.lock().unwrap().is_none());
+        calm_schedule();
+    }
+
+    #[test]
+    fn smooth_pacing_leaves_a_title_that_keeps_its_rate_alone() {
+        let _lock = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        calm_schedule();
+        // The title's own 60 FPS, whatever a test before asked for.
+        set_clock_interval(&mut clock(), SIXTIETH);
+        set_smooth_pacing(true);
+        *ADAPTIVE.lock().unwrap() = None;
+        let start = Instant::now();
+        for _ in 0..90 {
+            std::thread::sleep(Duration::from_millis(4));
+            assert_eq!(wait_for(FLIP, 200, 0, |_| {}), S_OK);
+            assert!(!adaptive_holding());
+        }
+        let mean = start.elapsed().as_secs_f64() * 1e3 / 90.0;
+        assert!((16.0..20.0).contains(&mean), "{mean:.2} ms a frame at 60 FPS");
+        set_smooth_pacing(false);
+        *ADAPTIVE.lock().unwrap() = None;
+        calm_schedule();
     }
 
     pub(crate) fn title_wait() -> (Duration, bool) {

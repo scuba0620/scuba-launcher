@@ -30,7 +30,7 @@ const OPTION_PAGES = {
     ['neural', ['graphics.dlss_nr*', 'scuba.neural_rendering_*']],
   ],
   performance: [
-    ['world', ['scuba.fps_mode', 'scuba.draw_scale', 'scuba.crowd_density', 'scuba.traffic_density']],
+    ['world', ['scuba.smooth_pacing', 'scuba.fps_mode', 'scuba.draw_scale', 'scuba.crowd_density', 'scuba.traffic_density']],
     ['memory', ['graphics.vram_limit', 'scuba.texture_thinning', 'scuba.vram_zones', 'graphics.card_budget', 'graphics.stream_budget', 'scuba.kept_textures_mb', 'scuba.inflate_cache_mb', 'graphics.low_memory', 'graphics.nvapi_cvv']],
     ['shaders', ['graphics.prewarm_tier', 'graphics.shader_replace']],
   ],
@@ -60,7 +60,7 @@ const QUICK_OPTIONS = {
   graphics: ['scuba.picture_mode', 'graphics.texture_detail', 'scuba.ray_tracing', 'graphics.rt_ultra', 'graphics.view_distance', 'graphics.motion_blur'],
   display: ['display.resolution', 'display.window_mode', 'display.frame_rate', 'display.vsync', 'display.hdr', 'scuba.ultrawide'],
   nvidia: ['graphics.upscaler', 'graphics.upscaler_mode', 'graphics.sharpening', 'graphics.ray_reconstruction', 'graphics.latency_mode', 'graphics.fg_multiplier'],
-  performance: ['scuba.fps_mode', 'scuba.draw_scale', 'scuba.crowd_density', 'scuba.traffic_density', 'graphics.vram_limit'],
+  performance: ['scuba.smooth_pacing', 'scuba.fps_mode', 'scuba.draw_scale', 'scuba.crowd_density', 'scuba.traffic_density', 'graphics.vram_limit'],
 };
 
 /** Whether there is something to choose: an option whose only choice is its default is not shown. */

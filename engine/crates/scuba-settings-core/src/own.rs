@@ -320,6 +320,16 @@ pub const OWN: &[OwnDef] = &[
     ),
     own(
         Performance,
+        "smooth_pacing",
+        "Smooth frame pacing",
+        "Evens out short and long frames when the game cannot reach the frame rate limit. Rests while frame generation is on.",
+        Live,
+        Kind::Bool,
+        "off",
+        Some("SCUBA_SMOOTH_PACING"),
+    ),
+    own(
+        Performance,
         "draw_scale",
         "Draw distance scale",
         "Scales the distance of object and grass detail, and below 100% leaves out more small objects, to save processor time.",
