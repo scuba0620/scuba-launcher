@@ -29,7 +29,7 @@ async function open(query) {
   run('mock.js');
   for (const name of ['i18n.js', 'options.js', 'locales.js', 'settings.js', 'tools.js', 'scuba.js']) run(`../ui/${name}`);
   // The window's own start needs its page; here each part is asked for by itself.
-  run('../ui/app.js', `${text('../ui/app.js').split('\nstart().catch(')[0]}\nglobalThis.app = { S, PAGES, ORDER, TOML_ONLY, TEXT, OPTION_TEXT, WORD_TEXT, REASON_TEXT, pageOf, pageThere, go, draw, reload, initMusic, applyLanguage, errorText, loadView, placeOf, offered };`);
+  run('../ui/app.js', `${text('../ui/app.js').split('\nstart().catch(')[0]}\nglobalThis.app = { S, capsPanel, loadView, getDlssFiles, PAGES, ORDER, TOML_ONLY, TEXT, OPTION_TEXT, WORD_TEXT, REASON_TEXT, pageOf, pageThere, go, draw, reload, initMusic, applyLanguage, errorText, loadView, placeOf, offered };`);
   const missing = new Set();
   const words = context.TEXT;
   context.TEXT = new Proxy(words, { get: (o, k) => { if (!(k in o)) missing.add(String(k)); return o[k]; } });
@@ -257,4 +257,18 @@ const button = (label) => later.main.querySelectorAll('button').find((b) => b.te
   await later.go('pc');
   assert.equal(asked('large_pages_allow').length + asked('pagefile_fix').length + asked('driver_profile').length, 0, 'looking at a page changes nothing of Windows');
 }
+// ---- DLSS 5's model: a warning only to who has DLSS 5 on ----
+
+for (const [query, on, busy, warns, words] of [['?later', false, false, false, 'cap_nr_off'], ['?later', true, false, true, 'cap_nr_model'], ['?later', true, true, false, 'cap_nr_looking'], ['?later&nr', true, false, false, 'cap_yes']]) {
+  const w = await open(query);
+  w.S.boot.pc.features.neural_rendering = 'native';
+  w.S.boot.pc.features.dlss = true;
+  await w.app.loadView();
+  w.S.view.rows.find((r) => r.id === 'graphics.dlss_nr').value = on ? 'on' : 'off';
+  w.S.gettingFiles = busy;
+  const line = w.app.capsPanel().querySelectorAll('.cap').at(-1);
+  assert.equal(line.className.includes('part'), warns, `${query} on=${on} busy=${busy}: ${line.className}`);
+  assert.ok(line.textContent.includes(w.words[words][0]) || line.textContent.includes(w.words[words][1]), `${words}: ${line.textContent}`);
+}
+
 console.log(`${rows.length} options on ${new Set(place.values()).size} pages`);

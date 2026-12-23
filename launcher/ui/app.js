@@ -601,6 +601,15 @@ async function addFiles(directory) {
   }
 }
 
+/** DLSS 5's line. NVIDIA's model being absent is a warning only to a player who has DLSS 5 on. */
+function neuralCap(cap) {
+  const b = S.boot, native = b.pc.features.neural_rendering === 'native';
+  if (!b.pc.features.neural_rendering || (b.neural_model && native)) return cap('dlss5', native, say('cap_no'), true);
+  if (b.neural_model) return cap('dlss5', true, '', false, 'cap_nr_driver');
+  if (neuralOn() && !S.gettingFiles) return cap('dlss5', true, '', false, 'cap_nr_model');
+  return h('div', { class: 'cap' }, icon('info'), h('div', null, h('b', null, say('cap_dlss5')), h('span', null, say(S.gettingFiles ? 'cap_nr_looking' : 'cap_nr_off'))));
+}
+
 /** What the card can do, and what it still lacks for it. */
 function capsPanel() {
   const b = S.boot;
@@ -617,7 +626,7 @@ function capsPanel() {
     cap('dlss', f.dlss, say('cap_no')), cap('dlaa', f.dlaa, say('cap_no')), cap('ray_reconstruction', f.ray_reconstruction, say('cap_no')), cap('reflex', f.reflex, say('cap_no')),
     cap('fg', f.dlss, say('cap_no'), native && files, native ? 'cap_files' : hags ? 'cap_fg_hags' : 'cap_fg_fsr'),
     cap('mfg', f.frame_generation >= 3 || unlocked, hags ? say('cap_hags') : say('cap_mfg_why'), f.frame_generation >= 3 && files, f.frame_generation >= 3 ? 'cap_files' : 'cap_mfg_unlocker'),
-    cap('dlss5', !!f.neural_rendering, say('cap_no'), b.neural_model && f.neural_rendering === 'native', b.neural_model ? 'cap_nr_driver' : 'cap_nr_model')));
+    neuralCap(cap)));
 }
 
 /** NVIDIA's files, which the player brings. */

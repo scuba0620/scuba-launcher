@@ -360,10 +360,16 @@ async function earlierPanel() {
 
 // ---- NVIDIA's files, from NVIDIA ----
 
-const wantsFiles = () => S.boot.chosen && S.boot.pc.features.dlss && S.boot.nvidia_files?.missing.length > 0;
+const filesMissing = () => S.boot.nvidia_files?.missing.length > 0;
+/** Whether DLSS 5 is on, in the engine's settings file or, for an engine without one, in the launcher's. */
+const neuralOn = () => (toml() ? optionById('graphics.dlss_nr')?.value : cfg().options.neural_rendering || S.boot.in_game?.values.neural_rendering) === 'on';
+/** NVIDIA's files, or for a player with DLSS 5 on its model, which is only looked for on this PC. */
+const wantsFiles = () => S.boot.chosen && S.boot.pc.features.dlss && (filesMissing() || (neuralOn() && !S.boot.neural_model));
 /** Gets them from NVIDIA's page. By itself once each time the app opens; stopped by hand, it waits for the button. */
 async function getDlssFiles(asked = false) {
+  if (!asked && !S.filesTried && S.boot.chosen && toml()) await loadView();
   if (!S.boot.chosen || releaseBusy() || gameBusy() || (!asked && (!wantsFiles() || S.filesTried))) return;
+  const had = !filesMissing();
   S.filesTried = S.gettingFiles = true;
   releases.installing = true;
   S.down = { what: 'DLSS files', done: 0, total: 0 };
@@ -380,15 +386,16 @@ async function getDlssFiles(asked = false) {
   await reload();
   await refreshChecks();
   await draw();
-  if (now) toast(now.missing.length ? say('files_state', now.present, now.total) : 'The DLSS files are ready.', now.missing.length > 0);
+  // Looking for the model by itself says nothing: its line on the page does.
+  if (now && (asked || !had)) toast(now.missing.length ? say('files_state', now.present, now.total) : 'The DLSS files are ready.', now.missing.length > 0);
 }
 function nvidiaFilesPanel() {
   const b = S.boot, n = b.nvidia_files;
   if (!b.pc.features.dlss) return null;
   const all = n && !n.missing.length, by = { disabled: !b.chosen || releaseBusy() || gameBusy() };
   return panel('DLSS files', !b.chosen ? 'Install an engine first, then the DLSS files download by themselves.' : all ? 'DLSS, frame generation and Reflex are ready.' : 'DLSS, frame generation and Reflex need files from NVIDIA. They download from NVIDIA’s own page (263 MB) and each one is checked.',
-    b.chosen && !b.neural_model && h('p', { class: 'note', style: 'margin-top:6px' }, 'DLSS 5 also needs NVIDIA’s model, nvngx_dlssnr.dll. NVIDIA does not offer it for download, so the app looks for it in the other launchers on this PC. You can also add it yourself with Choose folder.'),
+    b.chosen && !b.neural_model && neuralOn() && h('p', { class: 'note', style: 'margin-top:6px' }, 'DLSS 5 also needs NVIDIA’s model, nvngx_dlssnr.dll. NVIDIA does not offer it for download, so the app looks for it in the other launchers on this PC. You can also add it yourself with Choose folder.'),
     S.gettingFiles ? downPanel() : h('div', { class: 'row-flex', style: 'margin-top:12px' }, !all && btn('Download DLSS files', () => getDlssFiles(true), 'primary', by),
-      all && !b.neural_model && btn('Look for the DLSS 5 model', () => getDlssFiles(true), '', by), !(all && b.neural_model) && btn(say('files_zip'), () => addFiles(false), 'quiet', by),
+      all && !b.neural_model && neuralOn() && btn('Look for the DLSS 5 model', () => getDlssFiles(true), '', by), !(all && b.neural_model) && btn(say('files_zip'), () => addFiles(false), 'quiet', by),
       !(all && b.neural_model) && btn(say('files_folder'), () => addFiles(true), 'quiet', by), btn('NVIDIA’s page and licence', () => attempt('open_link', { which: 'streamline' }), 'quiet')));
 }
