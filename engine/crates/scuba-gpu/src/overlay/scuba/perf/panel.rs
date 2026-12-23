@@ -5,7 +5,7 @@
 //! Straight panels, few lines and no frame.
 
 use super::super::font;
-use super::super::scene::{Align, Block, Fill, Item, LEAN, Part, Rgb, Scene, Weight, area};
+use super::super::scene::{Align, Block, Fill, Item, LEAN, Part, Rgb, Scene, Weight, area, rounded};
 use super::super::theme;
 use super::alerts::Kind;
 use super::readout::{Driver, GRAPH, HISTORY, Inside, Presented, Readout};
@@ -212,21 +212,25 @@ pub(super) fn draw(r: &Readout) -> Scene {
     sheet(p)
 }
 
+/// The corners of the panels.
+const ROUND: f32 = 26.0;
+
 /// What is drawn on its sheet, as high as it came out.
 fn sheet(p: Pen) -> Scene {
     // Whole pixels at the usual scale, so that the lower side is sharp.
     let h = ((p.y + PAD) / 4.0).ceil() * 4.0;
     let w = p.s.width;
     let mut s = Scene::new(w, h);
-    s.outline = vec![[0.0, 0.0], [w, 0.0], [w, h], [0.0, h]];
+    s.outline = rounded(area(0.0, 0.0, w, h), ROUND);
     s.items.extend(p.s.items);
+    s.rim(area(0.0, 0.0, w, h), ROUND, 1.0);
     s
 }
 
 /// The logo at the right of the column; the developer's view has the name and
 /// the version beside it.
 fn brand(p: &mut Pen, named: bool) {
-    p.s.flag(area(p.right() - 44.0, 30.0, 44.0, 32.0));
+    p.s.puppy(area(p.right() - 50.0, 20.0, 50.0, 50.0));
     if named {
         p.s.flow(p.x, 46.7, Align::Left, 8.0, vec![number(PRODUCT_NAME.into(), 20.0, theme::WHITE), small(LABEL, SMALL, theme::GREEN, 20.0)]);
         p.y = 88.0;
@@ -245,7 +249,7 @@ const LINES_WIDE: f32 = 504.0;
 /// between each two. A warning has a short line under it.
 fn strip(r: &Readout) -> Scene {
     let mut s = Scene::new(0.0, STRIP + LINE * r.alerts.len() as f32);
-    s.flag(area(18.0, 12.0, 38.0, 28.0));
+    s.puppy(area(18.0, 4.0, 44.0, 44.0));
     // Where the stroke before the next group stands.
     let mut x = 84.0;
     for (i, (lead, room, parts)) in figures(r).into_iter().enumerate() {
@@ -260,14 +264,14 @@ fn strip(r: &Readout) -> Scene {
     let lean = LEAN * STRIP;
     let end = (x + 4.0 + lean).ceil();
     s.width = end;
-    s.outline = vec![[0.0, 0.0], [end, 0.0], [end - lean, STRIP]];
     if r.alerts.is_empty() {
-        s.outline.push([0.0, STRIP]);
+        s.outline = rounded(area(0.0, 0.0, end, STRIP), ROUND);
+        s.rim(area(0.0, 0.0, end, STRIP), ROUND, 1.0);
         return s;
     }
     s.width = s.width.max(LINES_WIDE);
-    let low = s.height;
-    s.outline.extend([[LINES_WIDE, STRIP], [LINES_WIDE - LEAN * (low - STRIP), low], [0.0, low]]);
+    let whole = area(0.0, 0.0, s.width, s.height);
+    s.outline = rounded(whole, 20.0);
     for (i, alert) in r.alerts.iter().enumerate() {
         let (top, colour) = (STRIP + LINE * i as f32, alert_colour(*alert));
         s.shape(vec![[0.0, top], [36.0, top], [36.0 - LEAN * LINE, top + LINE], [0.0, top + LINE]], Fill::solid(colour));
@@ -276,6 +280,7 @@ fn strip(r: &Readout) -> Scene {
         let max = LINES_WIDE - LEAN * LINE * (i + 1) as f32 - 58.0;
         s.text_max(48.0, top + LINE / 2.0, alert.text().0, SMALL, Weight::Semibold, colour, max);
     }
+    s.rim(whole, 20.0, 1.0);
     s
 }
 
@@ -931,7 +936,7 @@ mod tests {
         let shift = |a: Area| area(a.x + dx, a.y + dy, a.w, a.h);
         let mut item = item.clone();
         match &mut item {
-            Item::Rect { area, .. } | Item::Border { area, .. } | Item::Slant { area, .. } | Item::Logo { area, .. } | Item::Stack { area, .. } => *area = shift(*area),
+            Item::Rect { area, .. } | Item::Border { area, .. } | Item::Slant { area, .. } | Item::Logo { area, .. } | Item::Rim { area, .. } | Item::Puppy { area } | Item::Stack { area, .. } => *area = shift(*area),
             Item::Text { x, y, .. } | Item::Paragraph { x, y, .. } | Item::Flow { x, y, .. } | Item::Glow { x, y, .. } => (*x, *y) = (*x + dx, *y + dy),
             Item::Line { points, .. } | Item::Shape { points, .. } => points.iter_mut().for_each(|p| *p = [p[0] + dx, p[1] + dy]),
         }
@@ -1125,11 +1130,13 @@ mod tests {
         let longer = draw(&r);
         r.presented = Presented::Off;
         let plain = draw(&r);
+        // All but the light on its edge, which is as long as the strip.
+        let same = &plain.items[..plain.items.len() - 1];
         assert_eq!((longer.height, plain.height), (STRIP, STRIP));
-        assert!(longer.width > plain.width && longer.items.starts_with(&plain.items), "{} {}", longer.width, plain.width);
+        assert!(longer.width > plain.width && longer.items.starts_with(same), "{} {}", longer.width, plain.width);
         r.alerts = alerts;
         let warned = draw(&r);
-        assert!(warned.height == STRIP + 2.0 * LINE && warned.width == plain.width && warned.items.starts_with(&plain.items));
+        assert!(warned.height == STRIP + 2.0 * LINE && warned.width == plain.width && warned.items.starts_with(same));
         for alert in &r.alerts {
             let (what, to_do) = alert.text();
             let text = warned.texts();
@@ -1138,7 +1145,7 @@ mod tests {
         // With nothing but the rate the lines are longer than the strip.
         r.show = 0;
         let short = draw(&r);
-        assert!(short.width == LINES_WIDE && short.outline[1][0] < LINES_WIDE, "{:?}", short.outline);
+        assert_eq!(short.width, LINES_WIDE);
     }
 
     /// A slanted stroke stands between each two groups of the strip whatever
@@ -1155,22 +1162,23 @@ mod tests {
         }
     }
 
-    /// What makes the panels ours: the dive flag at its place, straight corners and no frame.
+    /// What makes the panels ours: the puppy at its place, round corners and the light on the glass's edge.
     #[test]
-    fn every_panel_has_the_flag_and_no_frame() {
+    fn every_panel_is_glass_with_the_puppy() {
         for mode in MODES {
             let mut r = simulated(mode);
             r.alerts.clear();
             let scene = draw(&r);
             assert!(!scene.items.iter().any(|i| matches!(i, Item::Border { .. } | Item::Logo { .. })) && scene.veil.is_none(), "{mode:?}");
-            let flags = scene.items.iter().filter(|i| matches!(i, Item::Rect { colour, .. } if *colour == theme::FLAG)).count();
-            assert_eq!(flags, 1, "{mode:?}");
+            let count = |is: fn(&Item) -> bool| scene.items.iter().filter(|i| is(i)).count();
+            assert_eq!((count(|i| matches!(i, Item::Puppy { .. })), count(|i| matches!(i, Item::Rim { .. }))), (1, 1), "{mode:?}");
             let picture = raster(&scene, 1.0, Some(80));
             let (w, h) = (picture.width as usize, picture.height as usize);
             let pixels = picture.straight();
             for (x, y) in [(2, 2), (w - 3, 2), (2, h - 3), (w - 3, h - 3)] {
-                assert_eq!(pixels[y * w + x][3], 204, "{mode:?}: {x} {y}");
+                assert_eq!(pixels[y * w + x][3], 0, "{mode:?}: {x} {y}");
             }
+            assert!(pixels[(h - 5) * w + w / 2][3] >= 204, "{mode:?}");
         }
     }
 

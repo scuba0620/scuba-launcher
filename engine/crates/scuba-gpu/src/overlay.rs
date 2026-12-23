@@ -832,17 +832,39 @@ float3 soft(int2 p) {
 // The same over glass: where the picture lets the game through, the game softened and dimmed. Its grounds hide
 // at least LEAST of it, so that less cover than that is the edge of the panel.
 static const float LEAST = 0.6;
+float held(int2 p) {
+    // How much of the panel is at a place of the picture; none past its sides.
+    if (any(p < 0) || any(p >= int2(wide, high))) {
+        return 0;
+    }
+    return saturate((picture.Load(p.y * pitch + p.x * 4) >> 24) / 255.0 / LEAST);
+}
+// The pane's edge is round like a lens's: near it one sees what is further in, and its rim gathers a little light.
+// `xy`: how far, in pixels; `z`: how near the edge is, 0 to 1.
+float3 lens(int2 p) {
+    float unit = high / 1080.0;
+    float2 lean = 0;
+    for (uint i = 0; i < 12; i++) {
+        float2 way;
+        sincos(i * 0.5235988, way.y, way.x);
+        lean += way * (held(p + int2(way * 26.0 * unit)) + held(p + int2(way * 12.0 * unit)));
+    }
+    float far = length(lean);
+    float near = saturate(far / 7.6);
+    return float3(far > 0.01 ? lean / far * near * near * 92.0 * unit : float2(0, 0), near * near);
+}
 [RootSignature(RS_GLASS)]
 float4 shade_glass(float4 at : SV_Position) : SV_Target {
     uint2 p = inside(at.xy);
     float4 c = pixel(p);
     float part = saturate(c.a / LEAST);
     float over = part > 0 ? saturate(c.a / part) : 0;
-    float2 q = (float2(p) + 0.5) / 4.0 - 0.5;
+    float3 edge = over < 1 ? lens(int2(p)) : float3(0, 0, 0);
+    float2 q = (float2(p) + 0.5 + edge.xy) / 4.0 - 0.5;
     float2 f = frac(q);
     int2 b = int2(floor(q));
     float3 back = lerp(lerp(soft(b), soft(b + int2(1, 0)), f.x), lerp(soft(b + int2(0, 1)), soft(b + int2(1, 1)), f.x), f.y);
-    back = max(lerp(dot(back, float3(0.2126, 0.7152, 0.0722)).xxx, back, 1.25), 0) * dim;
+    back = max(lerp(dot(back, float3(0.2126, 0.7152, 0.0722)).xxx, back, 1.45), 0) * dim * (1.0 + 0.55 * edge.z);
     float3 seen = lerp(back, c.rgb, over);
     if (fine != 0) {
         // Half a step of an 8-bit screen up or down by the place, so that the slow slopes of the ground have no bands.
@@ -899,10 +921,10 @@ void blur(uint3 p : SV_DispatchThreadID) {
     int2 along = across != 0 ? int2(1, 0) : int2(0, 1);
     float3 sum = 0;
     float all = 0;
-    for (int i = -14; i <= 14; i++) {
+    for (int i = -10; i <= 10; i++) {
         uint2 q = uint2(clamp(int2(p.xy) + along * i, int2(0, 0), int2(soft_wide, soft_high) - 1));
         uint2 w = source.Load2((q.y * soft_wide + q.x) * 8);
-        float share = exp(-float(i * i) / 84.5);
+        float share = exp(-float(i * i) / 36.0);
         sum += f16tof32(uint3(w.x, w.x >> 16, w.y)) * share;
         all += share;
     }

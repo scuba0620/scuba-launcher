@@ -46,7 +46,7 @@ const later = await open('?later&menu&bad&updates');
 assert.equal(later.S.boot.settings_file, 'scuba.toml');
 later.S.raw = true;
 const place = new Map();
-for (const page of later.ORDER) {
+for (const page of later.ORDER.filter(later.pageThere)) {
   await later.go(page);
   assert.equal(later.S.page, page);
   assert.ok(later.main.textContent.length > 40, `${page} is empty`);

@@ -391,7 +391,7 @@ unsafe extern "system" {
 }
 
 #[cfg(windows)]
-static NO_MESSAGEBOX: [u8; 22] = *b"SCUBA_NO_MESSAGEBOX\0";
+static NO_MESSAGEBOX: [u8; 20] = *b"SCUBA_NO_MESSAGEBOX\0";
 
 #[cfg(windows)]
 static TITLE: [u8; 26] = *b"suspect: incompatible CPU\0";

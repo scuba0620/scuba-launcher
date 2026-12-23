@@ -1,5 +1,5 @@
-//! How the menu looks: a straight panel down the left side of the picture, so that what a change does is seen beside
-//! it. The categories are at its left in three sections, the rows of the one chosen beside them; under the rows is what
+//! How the menu looks: two panes of black glass afloat at the left side of the picture, so that what a change does is seen
+//! beside them. The categories are on the first in three sections, the rows of the one chosen on the second; under the rows is what
 //! the selected one does, then the actions and the keys. Tables of figures (this PC, a result, two of them compared) go
 //! on a card beside the panel.
 //!
@@ -8,7 +8,7 @@
 //!
 //! Everything is in the scene's logical units, the ones the mouse is tested against too.
 
-use scuba_gpu::overlay::scuba::scene::{Align, Area, Block, Fill, Item, Part, Rgb, Scene, Veil, Weight, area};
+use scuba_gpu::overlay::scuba::scene::{Align, Area, Block, Fill, Item, Part, Rgb, Scene, Veil, Weight, area, both, rounded};
 use scuba_gpu::overlay::scuba::theme;
 
 use super::rows::SECTIONS;
@@ -17,6 +17,10 @@ use super::words::t;
 /// The panel goes from the picture's top to its bottom.
 const HEIGHT: f32 = 1080.0;
 const WIDTH: f32 = 980.0;
+
+/// The two panes, as far from the picture's edge as from each other, and their corners.
+const PANES: [Area; 2] = [area(12.0, 14.0, 248.0, 1052.0), area(272.0, 14.0, 700.0, 1052.0)];
+const PANE_ROUND: f32 = 30.0;
 
 /// The side bar's width, where its categories start, and the room of a section's name over its first one.
 const SIDE: f32 = 264.0;
@@ -227,7 +231,7 @@ const fn close() -> Area {
 /// Category `i`, below the names of the sections before it.
 fn category(i: usize) -> Area {
     let names = SECTIONS.iter().filter(|(first, _)| *first <= i).count();
-    area(14.0, CATEGORY_AT + CATEGORY_PITCH * i as f32 + SECTION * names as f32, SIDE - 28.0, CATEGORY_PITCH)
+    area(20.0, CATEGORY_AT + CATEGORY_PITCH * i as f32 + SECTION * names as f32, 232.0, CATEGORY_PITCH)
 }
 
 /// Row `slot` of those shown, below its own heading if it has one.
@@ -347,7 +351,7 @@ pub(super) fn action_middle(shown: Shown, i: usize) -> [f32; 2] {
 // ---- The drawing ---------------------------------------------------------------------
 
 /// A size of the corners for each size of thing.
-const ROUND: f32 = 10.0;
+const ROUND: f32 = 20.0;
 
 fn words(text: impl Into<String>, size: f32, weight: Weight, colour: Rgb) -> Part {
     Part::Text { text: text.into(), size, weight, colour, spacing: 0.0 }
@@ -379,15 +383,18 @@ fn heading(s: &mut Scene, x: f32, y: f32, text: &str) {
 /// The panel itself.
 fn panel(card: bool) -> Scene {
     let mut s = Scene::new(if card { WITH_CARD } else { WIDTH }, HEIGHT);
-    s.outline = vec![[0.0, 0.0], [WIDTH, 0.0], [WIDTH, HEIGHT], [0.0, HEIGHT]];
-    s.veil = Some(Veil { x: [0.0, WIDTH], opacity: [0.97, 0.93] });
+    let [side, rows] = PANES.map(|pane| rounded(pane, PANE_ROUND));
+    s.outline = both(side, &rows);
+    s.veil = Some(Veil { x: [0.0, WIDTH], opacity: [0.74, 0.74] });
     s.glass = true;
-    s.rect(area(0.0, 0.0, SIDE, HEIGHT), 0.0, theme::EDGE);
+    for pane in PANES {
+        s.rim(pane, PANE_ROUND, 1.0);
+    }
     s
 }
 
 fn wordmark(s: &mut Scene) {
-    s.flag(area(28.0, 34.0, 44.0, 32.0));
+    s.puppy(area(24.0, 26.0, 54.0, 54.0));
     s.text(88.0, 41.0, "Scuba Private", 19.0, Weight::Bold, theme::WHITE, Align::Left);
     s.text(88.0, 63.0, scuba_gpu::branding::BUILT_ON, 12.5, Weight::Regular, theme::DIM, Align::Left);
 }
@@ -404,11 +411,12 @@ fn sidebar(s: &mut Scene, v: &View) {
         let middle = a.y + a.h / 2.0;
         let (colour, weight) = match (active, v.in_side) {
             (true, true) => {
-                s.rect(field, ROUND, theme::GREEN);
+                s.drop(field, ROUND);
                 (theme::INK, Weight::Bold)
             }
             (true, false) => {
                 s.rect(field, ROUND, theme::LIFT);
+                s.rim(field, ROUND, 0.8);
                 (theme::GREEN, Weight::Semibold)
             }
             _ => (theme::TEXT, Weight::Regular),
@@ -548,7 +556,7 @@ fn value(s: &mut Scene, middle: f32, r: &RowView, focused: bool) {
         }
         Control::Button => {
             let a = area(BUTTON, middle - 17.0, RIGHT - BUTTON, 34.0);
-            s.border(a, 8.0, 1.5, if focused { theme::INK } else { theme::RIM });
+            s.border(a, 17.0, 1.5, if focused { theme::INK } else { theme::RIM });
             centred(s, a, &r.value, 15.0, Weight::Semibold, p.text, a.w - 20.0);
         }
         Control::Words | Control::Share(_) if field => {
@@ -576,12 +584,13 @@ fn row(s: &mut Scene, a: Area, r: &RowView, focused: bool, marked: bool) {
         heading(s, LEFT, a.y - 13.0, group);
     }
     if focused {
-        s.rect(area(a.x, a.y + 1.0, a.w, a.h - 2.0), ROUND, theme::GREEN);
+        s.drop(area(a.x, a.y + 1.0, a.w, a.h - 2.0), ROUND);
         if r.editing {
             s.border(area(a.x - 4.0, a.y - 3.0, a.w + 8.0, a.h + 6.0), ROUND + 4.0, 2.0, theme::WHITE);
         }
     } else if marked {
         s.rect(area(a.x, a.y + 1.0, a.w, a.h - 2.0), ROUND, theme::LIFT);
+        s.rim(area(a.x, a.y + 1.0, a.w, a.h - 2.0), ROUND, 0.8);
     } else {
         hairline(s, LEFT, a.y + a.h - 1.0, RIGHT - LEFT);
     }
@@ -600,7 +609,9 @@ fn row(s: &mut Scene, a: Area, r: &RowView, focused: bool, marked: bool) {
 /// What the selected row does: under the rows, each piece where the one before it ends.
 fn help(s: &mut Scene, h: &Help) {
     const WIDE: f32 = RIGHT - LEFT;
-    s.rect(area(ROW[0], HELP[0], ROW[1] - ROW[0], HELP[1] - HELP[0]), 12.0, theme::LIFT);
+    let box_ = area(ROW[0], HELP[0], ROW[1] - ROW[0], HELP[1] - HELP[0]);
+    s.rect(box_, ROUND, theme::LIFT);
+    s.rim(box_, ROUND, 0.8);
     let mut blocks = Vec::new();
     let mut say = |text: &str, size: f32, weight: Weight, colour: Rgb, lines: usize| {
         blocks.push(Block::Words { text: text.into(), size, weight, colour, lines });
@@ -661,7 +672,9 @@ fn card(s: &mut Scene, h: &Help) {
     let under = table + LINE * rows as f32;
     let note = h.status.as_ref().map_or(0, |(text, _)| lines(text, wide, 14.0).min(8)) as f32 * NOTE;
     let end = under + if note > 0.0 { 12.0 + note } else { 0.0 } + 18.0;
-    s.aside = vec![[X, CARD_AT], [X + CARD, CARD_AT], [X + CARD, end], [X, end]];
+    let pane = area(X, CARD_AT, CARD, end - CARD_AT);
+    s.aside = rounded(pane, PANE_ROUND);
+    s.rim(pane, PANE_ROUND, 1.0);
     let title = CARD_AT + 28.0;
     heading(s, X + PAD, title, t("menu.card.details"));
     /// Where each column of a comparison ends.
@@ -696,10 +709,12 @@ fn card(s: &mut Scene, h: &Help) {
 
 fn button(s: &mut Scene, a: Area, text: &str, focused: bool, usable: bool, main: bool) {
     let (colour, weight) = if focused || (usable && main) {
-        s.rect(a, ROUND, if usable { theme::GREEN } else { theme::DEEP });
+        if usable { s.drop(a, ROUND) } else { s.rect(a, ROUND, theme::DEEP) }
         (theme::INK, Weight::Bold)
     } else if usable {
-        s.border(a, ROUND, 1.5, theme::RIM);
+        s.rect(a, ROUND, theme::LIFT);
+        s.border(a, ROUND, 1.0, theme::RIM);
+        s.rim(a, ROUND, 1.0);
         (theme::WHITE, Weight::Semibold)
     } else {
         s.border(a, ROUND, 1.0, theme::LINE);
@@ -730,8 +745,9 @@ fn dialog(s: &mut Scene, d: &DialogView) {
     // What is under it waits for the answer.
     let all = [[0.0, 0.0], [s.width, 0.0], [s.width, HEIGHT], [0.0, HEIGHT]];
     s.shape(all.into(), Fill::veil(theme::EDGE, 0.72));
-    s.rect(DIALOG, 16.0, theme::SOLID);
-    s.border(DIALOG, 16.0, 1.5, theme::RIM);
+    s.rect(DIALOG, PANE_ROUND, theme::SOLID);
+    s.border(DIALOG, PANE_ROUND, 1.0, theme::RIM);
+    s.rim(DIALOG, PANE_ROUND, 1.4);
     s.text_max(from, DIALOG.y + 46.0, d.title.as_str(), 24.0, Weight::Display, theme::WHITE, to - from);
     s.stack(area(from, DIALOG.y + 76.0, to - from, 120.0), 24.0, vec![Block::Words {
         text: d.about.clone(),
@@ -757,7 +773,7 @@ pub(super) fn draw(v: &View, shown: Shown) -> Scene {
         row(&mut s, row_area(slot, shown.heads), r, selected && !v.in_side, selected && v.in_side);
     }
     if v.total > v.rows.len() {
-        let track = area(964.0, ROWS[0] + FIRST_HEAD, 4.0, ROWS[1] - ROWS[0] - FIRST_HEAD);
+        let track = area(960.0, ROWS[0] + FIRST_HEAD, 4.0, ROWS[1] - ROWS[0] - FIRST_HEAD);
         let of = |rows: usize| track.h * rows as f32 / v.total as f32;
         s.rect(track, 2.0, theme::TRACK);
         s.rect(Area { y: track.y + of(v.first), h: of(v.rows.len()), ..track }, 2.0, theme::RIM);
@@ -782,8 +798,8 @@ mod tests {
     fn the_mark_and_its_name_are_in_the_side_bar_over_the_categories() {
         let mut s = Scene::new(WIDTH, HEIGHT);
         wordmark(&mut s);
-        let flag = s.items.iter().find_map(|i| if let Item::Rect { area, .. } = i { Some(*area) } else { None }).expect("the flag");
-        assert!(flag.x + flag.w < 88.0 && flag.y + flag.h < CATEGORY_AT);
+        let mark = s.items.iter().find_map(|i| if let Item::Puppy { area } = i { Some(*area) } else { None }).expect("the puppy");
+        assert!(mark.x + mark.w < 88.0 && mark.y + mark.h < CATEGORY_AT);
         assert!(s.texts().starts_with("Scuba Private\n") && s.texts().contains("Scuba Private"), "{}", s.texts());
     }
 

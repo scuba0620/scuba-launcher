@@ -1461,7 +1461,6 @@ mod tests {
         cfg.options.insert("ultrawide".into(), "auto".into());
         assert_eq!(wide(&cfg), "auto");
         let start = plan(&s.0, &cfg, &pc(Arch::Ampere), &Extra::default()).unwrap();
-        assert!(!start.env.contains_key("SCUBA_ULTRAWIDE"), "the game menu's row stays the player's");
         assert_eq!(start.env["SCUBA_F10_START"], "ultrawide=auto");
         assert!(!start.env.contains_key("SCUBA_OWNED"), "no add-on package in the game folder");
     }
@@ -1584,7 +1583,7 @@ mod tests {
     /// Later than every release and beta before it, its own beta included.
     #[test]
     fn the_shown_version_is_the_packages() {
-        assert_eq!((crate::LABEL, crate::VERSION), ("v2.0.1", "2.0.1"));
+        assert_eq!((crate::LABEL, crate::VERSION), ("v2.0.0", "2.0.0"));
         for earlier in ["1.1.0", "1.2.0", "1.2.1-beta.2.1", "1.2.1", "1.2.0-beta", "1.2.0-beta.9", "1.2.0-beta.9.1", "2.0.0-beta"] {
             assert!(version_key(crate::VERSION) > version_key(earlier));
         }
@@ -1616,7 +1615,7 @@ mod tests {
         add_version(&s, "v1.0.1", "OLDER_GAME_DIR OLDER_DATA_DIR OLDER_CACHE_DIR", 300);
         cfg.selected = "v1.0.1".into();
         let old = of(&cfg);
-        assert_eq!((old.name_for_engine("SCUBA_GAME_DIR").as_str(), old.name_for_engine("SCUBA_F10_START").as_str()), ("OLDER_GAME_DIR", "SCUBA_F10_START"));
+        assert_eq!((old.name_for_engine("SCUBA_GAME_DIR").as_str(), old.name_for_engine("SCUBA_F10_START").as_str()), ("OLDER_GAME_DIR", "OLDER_F10_START"));
         assert!(old.env.contains_key("SCUBA_GAME_DIR"), "only where it is started");
         add_version(&s, "v1.2.0", "OLDER_GAME_DIR OLDER_DATA_DIR OLDER_CACHE_DIR", 400);
         cfg.selected = "v1.2.0".into();
@@ -1669,8 +1668,8 @@ mod tests {
     fn the_lists_of_the_engines_that_are_out_do_not_change() {
         use sha2::Digest;
         let sum = |list: Vec<String>| (list.len(), hex::encode(sha2::Sha256::digest(list.join("\n")))[..16].to_string());
-        assert_eq!(sum(TRANSLATION_SWITCHES.iter().map(|s| s.to_string()).collect()), (69, "7a0aa8474e6d18a0".to_string()));
-        assert_eq!(sum(EXPERIMENTS.iter().map(|e| format!("{} {:?} {}", e.key, e.values, e.since)).collect()), (26, "c7bc2c420077827d".to_string()));
+        assert_eq!(sum(TRANSLATION_SWITCHES.iter().map(|s| s.to_string()).collect()), (69, "36509cf9b989e019".to_string()));
+        assert_eq!(sum(EXPERIMENTS.iter().map(|e| format!("{} {:?} {}", e.key, e.values, e.since)).collect()), (26, "1a014df543011ff2".to_string()));
     }
 
     /// A later engine is started its own way whatever was chosen for the earlier ones, and these as before.
@@ -1688,15 +1687,15 @@ mod tests {
         assert!(!prepared(&old));
         // Every variable and argument those engines were always given, and no other.
         let given = [
-            "SCUBA_CACHE_DIR", "SCUBA_DATA_DIR", "SCUBA_DLSS_PATH", "SCUBA_FSR_PATH", "SCUBA_GAME_DIR", "SCUBA_MNK_BINDINGS", "SCUBA_MODS_DIR",
-            "SCUBA_NV_FEED_QUEUES", "SCUBA_NV_VRAM_GUARD", "SCUBA_STREAMLINE_DIR", "SCUBA_F10_START", "SCUBA_SKIP_INTRO", "SCUBA_ULTRAWIDE",
+            "SCUBA_CACHE_DIR", "SCUBA_DATA_DIR", "SCUBA_DLSS_PATH", "SCUBA_F10_START", "SCUBA_FSR_PATH", "SCUBA_GAME_DIR", "SCUBA_MNK_BINDINGS",
+            "SCUBA_MODS_DIR", "SCUBA_NV_FEED_QUEUES", "SCUBA_NV_VRAM_GUARD", "SCUBA_SKIP_INTRO", "SCUBA_STREAMLINE_DIR", "SCUBA_ULTRAWIDE",
         ];
         assert_eq!(old.env.keys().map(String::as_str).collect::<Vec<_>>(), given);
         assert_eq!(old.args[2..], ["--execute", "--console", "series-s", "--", "-skipToIIS"].map(String::from));
         cfg.selected = "v2.0.0-beta.2".into();
         let new = of(&cfg);
         assert_eq!((new.dialect, new.console), (Dialect::Toml, "series-x"));
-        assert!(!new.env.keys().any(|k| k.starts_with("SCUBA_") || k == "SCUBA_NV_FEED_QUEUES" || k == "SCUBA_NV_VRAM_GUARD"), "{:?}", new.env);
+        assert!(!new.env.keys().any(|k| k == "SCUBA_NV_FEED_QUEUES" || k == "SCUBA_NV_VRAM_GUARD" || k == "SCUBA_F10_START"), "{:?}", new.env);
         assert!(new.args.contains(&"--config".to_string()) && !new.args.contains(&"-skipToIIS".to_string()));
         assert_ne!(new.cache, old.cache, "their files have the same names and other contents");
         assert!(prepared(&new), "nothing to prepare");

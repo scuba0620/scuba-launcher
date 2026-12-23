@@ -1362,7 +1362,7 @@ mod tests {
 
     #[test]
     fn an_engine_is_told_from_this_program_by_its_name() {
-        for yes in [r"C:\v\scuba-engine.exe", "Victory-Scuba-znver5.exe"] {
+        for yes in [r"C:\v\scuba-engine.exe", "Scuba-Engine-znver5.exe"] {
             assert!(is_engine(yes), "{yes}");
         }
         for no in ["Scuba-Private-Launcher.exe", r"C:\Scuba-Private-Launcher (1).exe", "game.exe", "scuba-engine.txt", ""] {

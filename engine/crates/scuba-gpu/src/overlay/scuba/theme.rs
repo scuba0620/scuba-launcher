@@ -1,7 +1,7 @@
 //! Scuba Private's look, the launcher's: every colour the engine's own panels
-//! are drawn with, in one place. Grounds of deep water near black, white and
+//! are drawn with, in one place. Grounds of black glass, white and
 //! grey text, foam for what is chosen and what is live, amber for what waits,
-//! red only for what is wrong and in the dive flag.
+//! red only for what is wrong.
 //!
 //! The accents keep the names they have in Scuba Private (`GREEN`, `BRIGHT`,
 //! `DEEP`), where they were green, so that its later changes still merge.
@@ -13,12 +13,12 @@ pub type Rgb = [u8; 3];
 
 // --- Grounds ----------------------------------------------------------------
 
-/// A panel's ground.
-pub const GROUND: Rgb = [0x0B, 0x11, 0x15];
+/// A panel's ground: true black, which an OLED screen does not light.
+pub const GROUND: Rgb = [0x00, 0x00, 0x00];
 /// The header, the side bar and the footer: darker than the ground.
-pub const EDGE: Rgb = [0x07, 0x0B, 0x0E];
+pub const EDGE: Rgb = [0x01, 0x02, 0x03];
 /// What is selected, and the strip that describes it.
-pub const LIFT: Rgb = [0x17, 0x22, 0x2A];
+pub const LIFT: Rgb = [0x1E, 0x27, 0x2B];
 /// Hairlines between rows and sections.
 pub const LINE: Rgb = [0x2B, 0x37, 0x3F];
 /// The empty part of a bar, and a keycap's ground.
@@ -27,7 +27,7 @@ pub const TRACK: Rgb = [0x1F, 0x2B, 0x33];
 pub const RIM: Rgb = [0x6A, 0x7A, 0x83];
 
 /// A question over a panel: as dark as the ground, and opaque.
-pub const SOLID: Rgb = [0x0F, 0x17, 0x1C];
+pub const SOLID: Rgb = [0x07, 0x0B, 0x0D];
 /// Text on the accent.
 pub const INK: Rgb = [0x06, 0x13, 0x0F];
 
@@ -45,9 +45,6 @@ pub const GREEN: Rgb = [0xBF, 0xE3, 0xDA];
 pub const BRIGHT: Rgb = [0xE4, 0xF6, 0xF1];
 /// A darker one, beside the accent where two are to be told apart.
 pub const DEEP: Rgb = [0x6F, 0xB1, 0xA6];
-
-/// The dive flag's red: the mark alone.
-pub const FLAG: Rgb = [0xE4, 0x40, 0x2F];
 
 // --- Text -------------------------------------------------------------------
 

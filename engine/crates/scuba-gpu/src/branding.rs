@@ -2,13 +2,13 @@
 
 /// The product name shown to the player (overlay headers, message boxes).
 pub const PRODUCT_NAME: &str = "SCUBA PRIVATE";
-/// What it is made from, as the menu says it under its name.
-pub const BUILT_ON: &str = "on Scuba Private 2.0.1";
+/// The engine, as the menu says it under its name.
+pub const BUILT_ON: &str = "Engine 2.0";
 pub const EDITION: &str = "NVIDIA Edition";
 /// The release's, engine and launcher alike: the crates keep the number of the engine they come from.
-pub const VERSION: &str = "2.0.0";
+pub const VERSION: &str = "2.0";
 /// The version as it is shown.
-pub const LABEL: &str = "v2.0.0";
+pub const LABEL: &str = "v2.0";
 
 /// The caption of the title's window: the edition is named on the cards it is made for.
 fn window_title(nvidia: bool) -> String {
@@ -46,8 +46,8 @@ mod tests {
     #[test]
     fn the_window_title_has_the_version_and_the_edition_only_on_its_cards() {
         assert_eq!(LABEL, format!("v{VERSION}"));
-        assert_eq!(window_title(true), "Scuba Private - NVIDIA Edition v2.0.0");
-        assert_eq!(window_title(false), "Scuba Private v2.0.0");
+        assert_eq!(window_title(true), "Scuba Private - NVIDIA Edition v2.0");
+        assert_eq!(window_title(false), "Scuba Private v2.0");
     }
 
     #[test]
@@ -55,7 +55,7 @@ mod tests {
         let v = caption(&window_title(true), 26.236);
         assert_eq!(v.last(), Some(&0));
         assert_eq!(v.iter().filter(|&&c| c == 0).count(), 1);
-        assert_eq!(String::from_utf16(&v[..v.len() - 1]).unwrap(), "Scuba Private - NVIDIA Edition v2.0.0 | 26.2 Real FPS");
+        assert_eq!(String::from_utf16(&v[..v.len() - 1]).unwrap(), "Scuba Private - NVIDIA Edition v2.0 | 26.2 Real FPS");
     }
 
     #[test]

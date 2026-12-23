@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Scuba Private's own folders (`%LOCALAPPDATA%\ScubaPrivate`) and the launcher's settings file.
+//! Scuba Private's own folders and the launcher's settings file.
 //!
-//! Nothing of another edition is read or written here.
+//! Everything is below one folder: the one `home.txt` beside the program names (`..\Data`: a folder relative to the
+//! program's), else `%LOCALAPPDATA%\ScubaPrivate2`. Nothing of another edition is read or written here.
 //!
 //! `SCUBA_PRIVATE_HOME=<absolute folder>` moves everything (tests and benchmark runs with
 //! separate data).
@@ -10,7 +11,9 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-pub const FOLDER: &str = "ScubaPrivate";
+pub const FOLDER: &str = "ScubaPrivate2";
+/// Beside the program: where its folders are.
+const PLACE: &str = "home.txt";
 pub const ENGINE_EXE: &str = "scuba-engine.exe";
 /// The same engine built for AMD's Zen 5 alone, beside the other in the packages that have it.
 pub const ENGINE_ZEN5: &str = "scuba-engine-znver5.exe";
@@ -31,6 +34,9 @@ impl Home {
             if !root.is_absolute() {
                 return Err("SCUBA_PRIVATE_HOME must be an absolute folder".into());
             }
+            return Ok(Home { root });
+        }
+        if let Some(root) = std::env::current_exe().ok().and_then(|exe| placed(exe.parent()?)) {
             return Ok(Home { root });
         }
         Ok(Home { root: local_app_data()?.join(FOLDER) })
@@ -79,6 +85,25 @@ impl Home {
     pub fn config_file(&self) -> PathBuf {
         self.launcher().join("config.json")
     }
+}
+
+/// The folder `home.txt` in the program's folder names, without the `..` of a relative one.
+fn placed(program: &Path) -> Option<PathBuf> {
+    use std::path::Component;
+    let text = std::fs::read_to_string(program.join(PLACE)).ok()?;
+    let named = text.trim_start_matches('\u{feff}').trim();
+    if named.is_empty() {
+        return None;
+    }
+    let mut root = PathBuf::new();
+    for part in program.join(named).components() {
+        match part {
+            Component::ParentDir => drop(root.pop()),
+            Component::CurDir => {}
+            part => root.push(part),
+        }
+    }
+    root.is_absolute().then_some(root)
 }
 
 pub fn local_app_data() -> Result<PathBuf, String> {
@@ -303,6 +328,18 @@ pub(crate) mod scratch {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_folders_can_be_beside_the_program() {
+        let s = scratch::Scratch::new("home-placed");
+        let program = s.0.root.join("Scuba Private");
+        std::fs::create_dir_all(&program).unwrap();
+        assert_eq!(placed(&program), None);
+        std::fs::write(program.join(PLACE), "\u{feff}..\\Data\r\n").unwrap();
+        assert_eq!(placed(&program), Some(s.0.root.join("Data")));
+        std::fs::write(program.join(PLACE), " \r\n").unwrap();
+        assert_eq!(placed(&program), None);
+    }
 
     #[test]
     fn should_keep_settings_and_set_a_broken_file_aside() {

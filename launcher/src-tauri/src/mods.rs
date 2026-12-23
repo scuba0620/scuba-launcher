@@ -252,7 +252,7 @@ mod tests {
         let kept = backups(&s.0);
         assert_eq!(kept.len(), 1);
         assert!(kept[0].file_name().unwrap().to_string_lossy().starts_with("old-menu-"));
-        assert_eq!(names(&kept[0]), ["OldMenu.asi", "OldMenu/settings.ini", "OldMenu/scuba-engine.txt", "ViceHook.dll"]);
+        assert_eq!(names(&kept[0]), ["OldMenu.asi", "OldMenu/scuba-engine.txt", "OldMenu/settings.ini", "ViceHook.dll"]);
         assert_eq!(std::fs::read_to_string(kept[0].join("OldMenu/settings.ini")).unwrap(), "the player's settings");
         // The next start has nothing more to do, whatever the player puts there meanwhile.
         write(&dir, "OldMenu.asi", "its menu");
@@ -275,7 +275,7 @@ mod tests {
         std::fs::remove_file(dir.join("ViceHook.dll")).unwrap();
         retire(&s.0).unwrap();
         assert!(names(&dir).is_empty());
-        assert_eq!(names(&backups(&s.0)[0]), ["OldMenu/settings.ini", "OldMenu/scuba-engine.txt"]);
+        assert_eq!(names(&backups(&s.0)[0]), ["OldMenu/scuba-engine.txt", "OldMenu/settings.ini"]);
     }
 
     #[test]

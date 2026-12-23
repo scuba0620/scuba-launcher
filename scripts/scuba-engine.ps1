@@ -1,19 +1,30 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Builds Scuba Private's engine from engine\ and puts it beside the official one as a version of its own. Windows
-# PowerShell 5.1 is enough. Uses the Rust 1.98.1, Visual Studio 2022 and Windows SDK that are there; installs nothing.
+# Builds Scuba Private's engine from engine\ and puts it in Data\versions. Windows PowerShell 5.1 is enough. Uses the
+# Rust 1.98.1, Visual Studio 2022 and Windows SDK that are there; installs nothing.
 #   -Best   all optimizations (`dist`): slower to build, a little faster to run.
 param([switch]$Best)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 $engine = Join-Path $repo 'engine'
-$versions = Join-Path $env:LOCALAPPDATA 'ScubaPrivate\versions'
-if ($env:SCUBA_PRIVATE_HOME) { $versions = Join-Path $env:SCUBA_PRIVATE_HOME 'versions' }
+$data = if ($env:SCUBA_PRIVATE_HOME) { $env:SCUBA_PRIVATE_HOME } else { Join-Path (Split-Path -Parent $repo) 'Data' }
+$versions = Join-Path $data 'versions'
 
 function Stop-With($text) { Write-Host ''; Write-Host $text -ForegroundColor Yellow; exit 1 }
 
-# What the engine runs with (NVIDIA's files and the rest) comes from the official version.
-$from = Join-Path $versions 'v2.0.1'
-if (!(Test-Path -LiteralPath (Join-Path $from 'scuba-engine.exe'))) { Stop-With "The official engine v2.0.1 is not in $versions. Install it in Scuba Private first." }
+# What the engine runs with besides itself (NVIDIA's files, SDL, Direct3D): from the newest engine built here, else from
+# Scuba Private 1 or Victory Suspect, which are only read. (keep-name)
+$from = $null
+if (Test-Path -LiteralPath $versions) {
+    $from = Get-ChildItem -LiteralPath $versions -Directory | Where-Object { $_.Name -like 'v*' -and (Test-Path -LiteralPath (Join-Path $_.FullName 'D3D12\D3D12Core.dll')) } |
+        Sort-Object Name | Select-Object -Last 1 -ExpandProperty FullName
+}
+if (!$from) {
+    foreach ($there in @('ScubaPrivate\versions\v2.0.1', 'VIctorySuspect\versions\v2.0.1')) { # keep-name
+        $there = Join-Path $env:LOCALAPPDATA $there
+        if (Test-Path -LiteralPath (Join-Path $there 'D3D12\D3D12Core.dll')) { $from = $there; break }
+    }
+}
+if (!$from) { Stop-With 'The files the engine runs with were not found: Scuba Private 1.1 has to be installed on this PC.' }
 
 $rustup = if ($env:RUSTUP_HOME) { $env:RUSTUP_HOME } else { Join-Path $env:USERPROFILE '.rustup' }
 $rust = Join-Path $rustup 'toolchains\1.98.1-x86_64-pc-windows-msvc\bin'
@@ -35,7 +46,7 @@ $env:CARGO_TARGET_DIR = $target
 $env:RUSTFLAGS = '-C target-cpu=x86-64-v3'
 $env:CARGO_TERM_COLOR = 'never'
 
-Write-Host "Building the engine ($profileName). The first time takes a while; later ones are much shorter."
+Write-Host "Building the Scuba engine ($profileName). It takes a few minutes the first time."
 Write-Host ''
 $started = Get-Date
 Push-Location $engine
@@ -49,29 +60,30 @@ if ($code) { Stop-With "The build stopped. What it said is in $log" }
 $exe = Join-Path $target "x86_64-pc-windows-msvc\$profileName\scuba-engine.exe"
 if (!(Test-Path -LiteralPath $exe)) { Stop-With "The build made no $exe" }
 
-$tag = "v2.0.1-scuba.$(Get-Date -Format 'yyyyMMdd-HHmm')"
+$tag = "v2.0.0-scuba.$(Get-Date -Format 'yyyyMMdd-HHmm')"
 $to = Join-Path $versions $tag
 $making = Join-Path $versions "making-$PID"
 Write-Host ''
 Write-Host "Putting it in $to"
 New-Item -ItemType Directory -Force $making | Out-Null
-Get-ChildItem -LiteralPath $from -Force | Where-Object { $_.Name -notin @('logs', 'scuba-engine.exe', 'scuba-engine-znver5.exe', 'scuba-install.json', 'build-info.json', 'SOURCE.txt') } |
+$leave = '^(logs|SOURCE\.txt|build-info\.json|.*-install\.json|.*\.pdb|(victory-suspect|scuba-engine).*\.exe)$' # keep-name
+Get-ChildItem -LiteralPath $from -Force | Where-Object { $_.Name -notmatch $leave } |
     ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $making -Recurse -Force }
 Copy-Item -LiteralPath $exe -Destination (Join-Path $making 'scuba-engine.exe')
 $pdb = Join-Path $target "x86_64-pc-windows-msvc\$profileName\scuba_engine.pdb"
 if (Test-Path -LiteralPath $pdb) { Copy-Item -LiteralPath $pdb -Destination (Join-Path $making 'scuba-engine.pdb') }
 
 $sha = (Get-FileHash -LiteralPath (Join-Path $making 'scuba-engine.exe') -Algorithm SHA256).Hash.ToLowerInvariant()
-# The same word for its shaders as the official engine: nothing that makes them is changed, so its cache goes on.
-$official = Get-Content -LiteralPath (Join-Path $from 'scuba-install.json') -Raw | ConvertFrom-Json
+# The same word for its shaders as the engine before: nothing that makes them is changed, so its cache goes on.
+$before = Get-ChildItem -LiteralPath $from -Filter '*-install.json' | Select-Object -First 1
+$shaders = if ($before) { [string](Get-Content -LiteralPath $before.FullName -Raw | ConvertFrom-Json).shaders } else { '' }
 $now = [long]([DateTime]::UtcNow - [DateTime]'1970-01-01').TotalSeconds
-$note = [ordered]@{ tag = $tag; version = '2.0.1'; source = 'local'; exe_sha256 = $sha; installed = $now; settings = 'scuba.toml'; shaders = [string]$official.shaders }
-$info = [ordered]@{ project = 'scuba-engine'; version = '2.0.1'; commit = 'scuba-private'; dirty = $false; cpuTarget = 'x86-64-v3'; profile = $profileName; sha256 = $sha; built = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ'); tag = 'scuba'; shaders = [string]$official.shaders }
+$note = [ordered]@{ tag = $tag; version = '2.0.0'; source = 'local'; exe_sha256 = $sha; installed = $now; settings = 'scuba.toml'; shaders = $shaders }
+$info = [ordered]@{ project = 'scuba-engine'; version = '2.0.0'; commit = 'scuba-private'; dirty = $false; cpuTarget = 'x86-64-v3'; profile = $profileName; sha256 = $sha; built = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ'); tag = 'scuba'; shaders = $shaders }
 [IO.File]::WriteAllText((Join-Path $making 'scuba-install.json'), ($note | ConvertTo-Json))
 [IO.File]::WriteAllText((Join-Path $making 'build-info.json'), ($info | ConvertTo-Json))
 Move-Item -LiteralPath $making -Destination $to
 
 $took = [math]::Round(((Get-Date) - $started).TotalMinutes)
 Write-Host ''
-Write-Host "Done in $took min. Open Scuba Private: it uses $tag from now on." -ForegroundColor Green
-Write-Host 'The official v2.0.1 is still there. To go back, choose it under Versions.'
+Write-Host "Done in $took min. Open Scuba Private: it uses this engine from now on." -ForegroundColor Green

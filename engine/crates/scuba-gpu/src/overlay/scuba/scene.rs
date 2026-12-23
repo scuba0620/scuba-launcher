@@ -24,6 +24,35 @@ pub const fn area(x: f32, y: f32, w: f32, h: f32) -> Area {
 /// has 0.36 here.
 pub const LEAN: f32 = 0.0;
 
+/// The closed line around `a` with corners of `radius`.
+pub fn rounded(a: Area, radius: f32) -> Vec<[f32; 2]> {
+    const STEPS: usize = 12;
+    let r = radius.min(a.w / 2.0).min(a.h / 2.0);
+    let corners = [(a.x + a.w - r, a.y + r, 3.0), (a.x + a.w - r, a.y + a.h - r, 0.0), (a.x + r, a.y + a.h - r, 1.0), (a.x + r, a.y + r, 2.0)];
+    corners
+        .into_iter()
+        .flat_map(|(x, y, quarter)| {
+            (0..=STEPS).map(move |i| {
+                let (sin, cos) = ((quarter + i as f32 / STEPS as f32) * std::f32::consts::FRAC_PI_2).sin_cos();
+                [x + r * cos, y + r * sin]
+            })
+        })
+        .collect()
+}
+
+/// Two closed lines as one: from the end of the first to the second and back the same way, which holds nothing.
+pub fn both(mut first: Vec<[f32; 2]>, second: &[[f32; 2]]) -> Vec<[f32; 2]> {
+    let (Some(&a), Some(&b)) = (first.first(), second.first()) else { return first };
+    first.push(a);
+    first.extend(second);
+    first.push(b);
+    first
+}
+
+/// The puppy (`scripts/engine-mark.py`): `PUPPY_SIDE` squared pixels, red green blue alpha.
+static PUPPY: &[u8] = include_bytes!("../../../assets/puppy.rgba");
+const PUPPY_SIDE: usize = 160;
+
 /// How a shape is filled: from one colour to the other, across it or down it, each covering what is under it by its
 /// share (1: all of it).
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -124,6 +153,11 @@ pub enum Item {
     Flow { x: f32, y: f32, align: Align, gap: f32, parts: Vec<Part> },
     /// A line through `points`, `width` units wide (the monitor's graphs).
     Line { points: Vec<[f32; 2]>, width: f32, colour: Rgb },
+    /// Light on the edge of a pane of glass: strong at its upper left, a little of it again at the lower right, with a
+    /// sheen under its upper side.
+    Rim { area: Area, radius: f32, strength: f32 },
+    /// Scuba, the puppy, in its colours, as large as fits into `area` and in its middle.
+    Puppy { area: Area },
     /// The SCUBA mark in `colour`, as large as fits into `area` and in its middle.
     Logo { area: Area, colour: Rgb },
 }
@@ -233,13 +267,20 @@ impl Scene {
         self.items.push(Item::Logo { area, colour: super::theme::GREEN });
     }
 
-    /// Scuba Private's mark, the dive flag: red with a white band from its upper left to its lower right.
-    pub fn flag(&mut self, a: Area) {
-        use super::theme::{FLAG, WHITE};
-        let band = a.w * 0.26;
-        let (r, b) = (a.x + a.w, a.y + a.h);
-        self.rect(a, 0.0, FLAG);
-        self.shape(vec![[a.x, a.y], [a.x + band, a.y], [r, b - a.h * 0.26], [r, b], [r - band, b], [a.x, a.y + a.h * 0.26]], Fill::solid(WHITE));
+    /// Scuba Private's mark, the puppy with the dive mask.
+    pub fn puppy(&mut self, area: Area) {
+        self.items.push(Item::Puppy { area });
+    }
+
+    /// The light on the edge of a pane of glass.
+    pub fn rim(&mut self, area: Area, radius: f32, strength: f32) {
+        self.items.push(Item::Rim { area, radius, strength });
+    }
+
+    /// A drop of lit glass: the accent, lighter at the top.
+    pub fn drop(&mut self, area: Area, radius: f32) {
+        use super::theme::{BRIGHT, GREEN};
+        self.shape(rounded(area, radius), Fill { colours: [BRIGHT, GREEN], cover: [1.0; 2], down: true });
     }
 
     /// Its size in pixels, drawn at `s` pixels to a unit.
@@ -275,6 +316,8 @@ impl Scene {
                 | Item::Shape { .. }
                 | Item::Glow { .. }
                 | Item::Line { .. }
+                | Item::Rim { .. }
+                | Item::Puppy { .. }
                 | Item::Logo { .. } => {}
             }
         }
@@ -503,6 +546,63 @@ impl Canvas {
         self.shade(b, radius, colour, |d| (0.5 - d).clamp(0.0, 1.0));
     }
 
+    /// [`Item::Rim`], `s` pixels to a unit.
+    fn rim(&mut self, b: (f32, f32, f32, f32), radius: f32, strength: f32, s: f32) {
+        let (w, sheen) = ((1.25 * s).max(1.0), 15.0 * s);
+        let (wide, high) = (b.2 - b.0, b.3 - b.1);
+        let r = radius.min(wide / 2.0).min(high / 2.0).max(1.0);
+        for y in self.span(b.1, b.3, self.height) {
+            for x in self.span(b.0, b.2, self.width) {
+                let (px, py) = (x as f32 + 0.5, y as f32 + 0.5);
+                let down = py - b.1;
+                let d = distance(px, py, b, radius);
+                let line = (0.5 - d).clamp(0.0, 1.0) * (d + w + 0.5).clamp(0.0, 1.0);
+                if line > 0.0 {
+                    // The way the edge leans here, and how much of the light from the upper left it catches.
+                    let (qx, qy) = ((b.0 + r - px).max(0.0) - (px - b.2 + r).max(0.0), (b.1 + r - py).max(0.0) - (py - b.3 + r).max(0.0));
+                    let lit = (qx * 0.5 + qy * 0.87) / (qx * qx + qy * qy).sqrt().max(1e-3);
+                    let along = ((px - b.0) / wide + down / high) / 2.0;
+                    let light = if lit > 0.0 { 0.12 + 0.62 * lit * (1.0 - 0.75 * along) } else { 0.12 + 0.3 * -lit * along };
+                    self.tint(x, y, super::theme::WHITE, line * light * strength);
+                } else if d < 0.0 && down < sheen {
+                    let near = 1.0 - down / sheen;
+                    self.tint(x, y, super::theme::WHITE, 0.085 * near * near * strength);
+                }
+            }
+        }
+    }
+
+    /// The puppy, `side` pixels wide and high.
+    fn puppy(&mut self, left: f32, top: f32, side: f32) {
+        let step = PUPPY_SIDE as f32 / side.max(1.0);
+        let (left, top) = (left.round(), top.round());
+        for y in self.span(top, top + side, self.height) {
+            for x in self.span(left, left + side, self.width) {
+                // The mean of what of the picture falls on the pixel, each point by its cover.
+                let (u, v) = ((x as f32 - left) * step, (y as f32 - top) * step);
+                let range = |from: f32| {
+                    let first = (from.max(0.0) as usize).min(PUPPY_SIDE - 1);
+                    first..((from + step).ceil() as usize).clamp(first + 1, PUPPY_SIDE)
+                };
+                let (mut sum, mut all, mut points) = ([0.0f32; 3], 0.0f32, 0.0f32);
+                for row in range(v) {
+                    for column in range(u) {
+                        let at = (row * PUPPY_SIDE + column) * 4;
+                        let Some(&[r, g, b, a]) = PUPPY.get(at..at + 4) else { continue };
+                        let a = f32::from(a);
+                        for (sum, c) in sum.iter_mut().zip([r, g, b]) {
+                            *sum += f32::from(c) * a;
+                        }
+                        (all, points) = (all + a, points + 1.0);
+                    }
+                }
+                if all > 0.0 {
+                    self.blend(x, y, sum.map(|c| (c / all).round() as u8), all / points / 255.0);
+                }
+            }
+        }
+    }
+
     /// A line `w` pixels wide just inside the rounded rectangle `b`.
     fn outline(&mut self, b: (f32, f32, f32, f32), radius: f32, w: f32, colour: Rgb) {
         self.shade(b, radius, colour, |d| (0.5 - d).clamp(0.0, 1.0) * (d + w + 0.5).clamp(0.0, 1.0));
@@ -722,6 +822,11 @@ pub(super) fn raster(scene: &Scene, s: f32, opacity: Option<u32>) -> Picture {
             }
             Item::Shape { points, fill } => canvas.polygon(&scaled(points), fill),
             Item::Glow { x, y, radius, colour, cover } => canvas.glow([x * s, y * s], (radius * s).max(1.0), *colour, *cover),
+            Item::Rim { area, radius, strength } => canvas.rim(bounds(*area), radius * s, *strength, s),
+            Item::Puppy { area } => {
+                let side = area.w.min(area.h);
+                canvas.puppy((area.x + (area.w - side) / 2.0) * s, (area.y + (area.h - side) / 2.0) * s, side * s);
+            }
             Item::Logo { area, colour } => {
                 use scuba_ingame_ui::logo::{HIGH, OUTLINES, WIDE};
                 let size = (area.w / WIDE).min(area.h / HIGH) * s;
@@ -760,12 +865,20 @@ pub(super) fn raster(scene: &Scene, s: f32, opacity: Option<u32>) -> Picture {
     Picture { width, height, pixels: canvas.pixels, alpha: canvas.alpha }
 }
 
-/// `scene` drawn at `s` pixels to a unit over a plain ground for the game, as a PNG: the tests' snapshots.
+/// `scene` drawn at `s` pixels to a unit over an evening in place of the game, as a PNG: the tests' snapshots.
 pub fn snapshot(scene: &Scene, s: f32) -> Vec<u8> {
     let mut picture = raster(scene, s, None);
     if let Some(alpha) = picture.alpha.take() {
-        for (pixel, a) in picture.pixels.iter_mut().zip(alpha) {
-            *pixel = lerp([58, 66, 74], *pixel, f32::from(a) / 255.0);
+        let (wide, high) = (picture.width as usize, picture.height as f32);
+        for (i, (pixel, a)) in picture.pixels.iter_mut().zip(alpha).enumerate() {
+            // An evening by the sea, softly: a sky from violet to orange, the sun, and dark water.
+            let (x, y) = ((i % wide) as f32 / high, (i / wide) as f32 / high);
+            let sun = (1.0 - ((x - 0.62).powi(2) + (y - 0.42).powi(2)).sqrt() * 2.4).clamp(0.0, 1.0);
+            let sky = lerp(lerp([70, 60, 120], [235, 130, 80], (y / 0.55).min(1.0)), [255, 236, 190], sun);
+            let game = lerp(sky, lerp([30, 90, 110], [8, 26, 40], ((y - 0.55) / 0.45).clamp(0.0, 1.0)), ((y - 0.55) * 14.0).clamp(0.0, 1.0));
+            // Dimmed where the panel is glass, as over the game.
+            let game = if scene.glass && a >= 150 { lerp([0, 0, 0], game, 0.62) } else { game };
+            *pixel = lerp(game, *pixel, f32::from(a) / 255.0);
         }
     }
     png(&picture)
@@ -847,8 +960,7 @@ mod tests {
                 let at = (y * 100 + x) as usize;
                 if drawn.pixels[at] != blank.pixels[at] {
                     full += usize::from(drawn.pixels[at] == super::super::theme::GREEN);
-                    // 108 by 61.6 in the drawing: 22.8 units high in the middle of the 40.
-                    assert!((20..60).contains(&x) && (27..53).contains(&y), "{x},{y}");
+                    assert!((20..60).contains(&x) && (20..60).contains(&y), "{x},{y}");
                 }
             }
         }

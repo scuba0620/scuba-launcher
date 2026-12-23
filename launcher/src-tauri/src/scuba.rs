@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What Scuba Private adds to Scuba Private's launcher: the DLSS 5 color fix (an add-on this program carries and
-//! puts in its own `mods` folder), and bringing a player's games, settings and files over from a Scuba Private
-//! install, which is only read.
+//! What Scuba Private adds to the launcher it is made from: the DLSS 5 color fix (an add-on this program carries and
+//! puts in its own `mods` folder), the engine built from this repository, and bringing a player's saves, settings and
+//! files over from Scuba Private 1, which is only read.
 
 use crate::home::{self, Config, Home};
 use crate::{cachesize, engine};
@@ -13,8 +13,10 @@ const FIX_INI: &str = "scuba-dlss5.ini";
 const FIX_LOG: &str = "scuba-dlss5.log";
 const DLL: &[u8] = include_bytes!("../addon/scuba-dlss5.dll");
 const INI: &[u8] = include_bytes!("../addon/scuba-dlss5.ini");
-/// The folder of the original, beside ours.
-const SCUBA: &str = "ScubaPrivate2";
+/// Scuba Private 1's folder in the local application data, and the names it has there. (keep-name)
+const FIRST: &str = "ScubaPrivate";
+const FIRST_SETTINGS: &str = "suspect.toml"; // keep-name
+const FIRST_CACHE: &str = "suspect-cache-2"; // keep-name
 
 /// Puts the color fix in `mods`, or takes it out. Its settings file stays: the player may have changed it.
 pub fn settle_fix(home: &Home, on: bool) -> Result<(), String> {
@@ -73,10 +75,15 @@ fn fix_said(home: &Home) -> &'static str {
     }
 }
 
-/// The original's folder, when it has something to bring.
-fn scuba() -> Option<Home> {
-    let root = home::local_app_data().ok()?.join(SCUBA);
-    (root.join("versions").is_dir() || root.join("data").is_dir()).then_some(Home { root })
+/// Scuba Private 1, when it has something to bring.
+fn first() -> Option<Home> {
+    let root = home::local_app_data().ok()?.join(FIRST);
+    root.join("data").is_dir().then_some(Home { root })
+}
+
+/// A settings file of Scuba Private 1 with this one's names: the section, and the variables in it.
+fn renamed(text: &str) -> String {
+    text.replace("SUSPECT", "SCUBA").replace("suspect", "scuba") // keep-name
 }
 
 #[derive(Serialize)]
@@ -86,33 +93,25 @@ pub struct State {
     pub live: bool,
     pub live_engine: bool,
     pub fix_said: &'static str,
-    /// A Scuba Private install is there and nothing of a player's is here yet.
+    /// Scuba Private 1 is there and nothing of a player's is here yet.
     pub can_bring: bool,
-    pub bring_engine: String,
     pub bring_bytes: u64,
     pub bring_shaders: u64,
 }
 
 fn fresh(home: &Home) -> bool {
-    engine::installed(home).is_empty() && !home.data().join("scuba.toml").exists()
+    !home.data().join("scuba.toml").exists()
 }
 
 pub fn state(home: &Home, cfg: &Config) -> State {
-    let mut s = State { fix: cfg.dlss5_fix, live: cfg.live_switches, live_engine: engine::chosen(home, cfg).is_some_and(|i| i.tag.contains(BUILT)), fix_said: fix_said(home), can_bring: false, bring_engine: String::new(), bring_bytes: 0, bring_shaders: 0 };
-    if let Some(from) = scuba().filter(|_| fresh(home)) {
-        let (files, tag) = plan(&from, home, false);
+    let mut s = State { fix: cfg.dlss5_fix, live: cfg.live_switches, live_engine: engine::chosen(home, cfg).is_some_and(|i| i.tag.contains(BUILT)), fix_said: fix_said(home), can_bring: false, bring_bytes: 0, bring_shaders: 0 };
+    if let Some(from) = first().filter(|_| fresh(home)) {
+        let files = plan(&from, home, false);
         s.can_bring = !files.is_empty();
-        s.bring_engine = tag;
         s.bring_bytes = files.iter().map(|f| f.2).sum();
-        s.bring_shaders = plan(&from, home, true).0.iter().map(|f| f.2).sum::<u64>() - s.bring_bytes;
+        s.bring_shaders = plan(&from, home, true).iter().map(|f| f.2).sum::<u64>() - s.bring_bytes;
     }
     s
-}
-
-/// The newest engine from 2.0.0 on: those before keep their settings in other files.
-fn newest(from: &Home) -> Option<String> {
-    let found = engine::installed(from).into_iter().filter(|i| engine::version_key(&i.version) >= engine::version_key("2.0.0"));
-    found.max_by_key(|i| engine::version_key(&i.version)).map(|i| i.tag)
 }
 
 /// Every file below `from`, without following links.
@@ -132,69 +131,59 @@ fn walk(from: &Path, to: &Path, skip: &dyn Fn(&str) -> bool, out: &mut Vec<(Path
     }
 }
 
-fn plan(from: &Home, to: &Home, shaders: bool) -> (Vec<(PathBuf, PathBuf, u64)>, String) {
+/// What is brought: from, to and size. The engine is not: this one's own is built.
+fn plan(from: &Home, to: &Home, shaders: bool) -> Vec<(PathBuf, PathBuf, u64)> {
     let mut files = Vec::new();
-    let tag = newest(from).unwrap_or_default();
-    if !tag.is_empty() {
-        walk(&from.versions().join(&tag), &to.versions().join(&tag), &|_| false, &mut files);
+    walk(&from.data(), &to.data(), &|n| n.ends_with(".running") || n.ends_with(".part") || n.ends_with(".owner"), &mut files);
+    walk(&from.mods(), &to.mods(), &|n| n.ends_with(".log") || n == FIX_DLL, &mut files);
+    walk(&from.launcher().join("saves"), &to.launcher().join("saves"), &|_| false, &mut files);
+    for (_, dst, _) in &mut files {
+        if dst.file_name().is_some_and(|n| n == FIRST_SETTINGS) {
+            dst.set_file_name("scuba.toml");
+        }
     }
-    walk(&from.data(), &to.data(), &|n| n.ends_with(".running") || n.ends_with(".part"), &mut files);
-    walk(&from.mods(), &to.mods(), &|n| n.ends_with(".log"), &mut files);
     if shaders {
-        // The game's unpacked files (`dstorage`, many GB) are left: the engine writes its own as it plays.
+        // The game's unpacked files (`dstorage`) are left: the engine writes its own as it plays.
         let leave = |n: &str| n == "dstorage" || n.ends_with(".part");
-        walk(&cachesize::toml_cache_in(&from.root), &cachesize::toml_cache_in(&to.root), &leave, &mut files);
+        walk(&from.root.join(FIRST_CACHE), &cachesize::toml_cache_in(&to.root), &leave, &mut files);
     }
-    (files, tag)
+    files
 }
 
-/// Copies a Scuba Private install into ours. The original is only read, and nothing here is written over.
+/// Copies what Scuba Private 1 has of the player's. It is only read, and nothing here is written over.
 pub fn bring(home: &Home, shaders: bool, say: &dyn Fn(u64, u64)) -> Result<(), String> {
-    bring_from(&scuba().ok_or("bring_none")?, home, shaders, say)
+    bring_from(&first().ok_or("bring_none")?, home, shaders, say)
 }
 
 fn bring_from(from: &Home, home: &Home, shaders: bool, say: &dyn Fn(u64, u64)) -> Result<(), String> {
     if !fresh(home) {
         return Err("bring_not_fresh".into());
     }
-    let (files, tag) = plan(from, home, shaders);
+    let files = plan(from, home, shaders);
     let total: u64 = files.iter().map(|f| f.2).sum();
     std::fs::create_dir_all(&home.root).map_err(|e| e.to_string())?;
     if crate::gpu::free_gb(&home.root).is_some_and(|gb| gb < (total >> 30) + 5) {
         return Err("bring_space".into());
     }
     // The settings file goes last: with it there, this is no fresh install any more, and a copy cut short can be
-    // started again. The same for the engine, which is put together in a folder of its own.
-    let bringing = home.downloads().join("bringing");
-    let building = |to: &Path| -> PathBuf {
-        match to.strip_prefix(home.versions().join(&tag)) {
-            Ok(rest) if !tag.is_empty() => bringing.join(rest),
-            _ => to.to_path_buf(),
-        }
-    };
+    // started again.
     let settings = home.data().join("scuba.toml");
     let mut done = 0;
-    let (last, first): (Vec<_>, Vec<_>) = files.into_iter().partition(|f| f.1 == settings);
-    for (src, dst, size) in first {
-        let dst = building(&dst);
+    let (last, others): (Vec<_>, Vec<_>) = files.into_iter().partition(|f| f.1 == settings);
+    for (src, dst, size) in others {
         if std::fs::metadata(&dst).ok().map(|m| m.len()) != Some(size) {
-            let dir = dst.parent().ok_or("no folder")?;
-            std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+            std::fs::create_dir_all(dst.parent().ok_or("no folder")?).map_err(|e| e.to_string())?;
             std::fs::copy(&src, &dst).map_err(|e| format!("{}: {e}", src.file_name().unwrap_or_default().to_string_lossy()))?;
-            // The original's engine folders are read-only; ours is changed when NVIDIA's files are added.
             unlock(&dst);
         }
         done += size;
         say(done, total);
     }
-    if !tag.is_empty() {
-        std::fs::create_dir_all(home.versions()).map_err(|e| e.to_string())?;
-        std::fs::rename(&bringing, home.versions().join(&tag)).map_err(|e| format!("{tag}: {e}"))?;
-    }
-    // Their launcher's choices, without what names a file of theirs.
-    // (Loading a file brings it up to date on disk, so that is done with a copy: theirs stays as it is.)
-    if let Ok(bytes) = std::fs::read(from.config_file()) {
-        home::write_atomic(&home.config_file(), &bytes)?;
+    // The launcher's choices, with this one's engine and folders.
+    // (Loading a file brings it up to date on disk, so that is done with a copy: the first one's stays as it is.)
+    let built = Config::load(home);
+    if let Ok(text) = std::fs::read_to_string(from.config_file()) {
+        home::write_atomic(&home.config_file(), renamed(&text).as_bytes())?;
     }
     let mut cfg = Config::load(home);
     let theirs = from.root.display().to_string().to_lowercase();
@@ -202,12 +191,11 @@ fn bring_from(from: &Home, home: &Home, shaders: bool, say: &dyn Fn(u64, u64)) -
         cfg.mfg_unlocker = String::new();
     }
     cfg.backups_dir = String::new();
-    cfg.selected = tag;
-    cfg.dlss5_fix = true;
+    (cfg.selected, cfg.built_engine) = (built.selected, built.built_engine);
     cfg.save(home)?;
     for (src, dst, size) in last {
-        let bytes = std::fs::read(&src).map_err(|e| e.to_string())?;
-        home::write_atomic(&dst, &bytes)?;
+        let text = std::fs::read_to_string(&src).map_err(|e| e.to_string())?;
+        home::write_atomic(&dst, renamed(&text).as_bytes())?;
         done += size;
         say(done, total);
     }
@@ -286,56 +274,42 @@ mod tests {
     }
 
     #[test]
-    fn what_is_brought_leaves_the_unpacked_game_and_running_marks() {
-        let s = crate::home::scratch::Scratch::new("scuba-plan");
-        let from = Home { root: s.0.root.join("theirs") };
-        let to = Home { root: s.0.root.join("ours") };
-        for (path, text) in [("data/scuba.toml", "a"), ("data/scuba.toml.running", "b"), ("data/T/saves/x", "ccc"), ("mods/trainer.dll", "d"),
-            ("scuba-cache-2/dstorage/data.bin", "big"), ("scuba-cache-2/pipelines/00", "ee"), ("logs/x.log", "f")] {
-            let p = from.root.join(path);
-            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
-            std::fs::write(p, text).unwrap();
-        }
-        let names = |shaders| {
-            let mut n: Vec<String> = plan(&from, &to, shaders).0.iter().map(|f| f.1.strip_prefix(&to.root).unwrap().display().to_string().replace('\\', "/")).collect();
-            n.sort();
-            n
-        };
-        assert_eq!(names(false), ["data/T/saves/x", "data/scuba.toml", "mods/trainer.dll"]);
-        assert_eq!(names(true), ["data/T/saves/x", "data/scuba.toml", "mods/trainer.dll", "scuba-cache-2/pipelines/00"]);
-        assert!(fresh(&to));
-    }
-
-    #[test]
-    fn a_scuba_install_is_copied_whole_and_left_as_it_was() {
+    fn what_the_first_one_has_comes_with_new_names_and_stays_as_it_was() {
         let s = crate::home::scratch::Scratch::new("scuba-bring");
-        let from = Home { root: s.0.root.join("theirs") };
+        let from = Home { root: s.0.root.join("first") };
         let to = Home { root: s.0.root.join("ours") };
-        for (path, text) in [("versions/v1.1.0/scuba-engine.exe", "old"), ("versions/v2.0.1/scuba-engine.exe", "engine"), ("versions/v2.0.1/dlssnr/fp8/nvngx_dlssnr.dll", "nr"),
-            ("versions/v2.0.1/scuba-install.json", r#"{"tag":"v2.0.1","version":"2.0.1","source":"signed","exe_sha256":"","installed":1,"settings":"scuba.toml","missing":[]}"#),
-            ("data/scuba.toml", "[graphics]\ndlss_nr = false\n"), ("data/7952987A/saves/a/b", "save"), ("mods/worldsmith.dll", "mod"), ("scuba-cache-2/shaders/x", "shader"),
-            ("launcher/config.json", r#"{"game_dir":"F:\\Game","selected":"v1.1.0","backups_dir":"C:\\x"}"#)] {
+        let toml = "[graphics]\ndlss_nr = true\n\n[suspect]\nfps_mode = \"on\"\n\n[overrides]\nSUSPECT_X = \"1\"\n"; // keep-name
+        let config = r#"{"game_dir":"F:\\Game","selected":"v2.0.1","backups_dir":"C:\\x","dlss5_fix":false,"experiments":{"SUSPECT_A":"1"}}"#; // keep-name
+        let had = [
+            ("data/suspect.toml", toml), ("data/suspect.toml.running", "b"), ("data/7952987A/saves/x", "ccc"), ("data/7952987A/nr-session.owner", "n"), // keep-name
+            ("mods/trainer.dll", "d"), ("mods/trainer.log", "l"), ("mods/scuba-dlss5.dll", "old"), ("mods/scuba-dlss5.ini", "mine"),
+            ("launcher/config.json", config), ("launcher/saves/copy-1/name.txt", "one"), ("logs/x.log", "f"), ("versions/v2.0.1/a", "e"),
+            ("suspect-cache-2/dstorage/data.bin", "big"), ("suspect-cache-2/pipelines/00", "ee"), // keep-name
+        ];
+        for (path, text) in had {
             let p = from.root.join(path);
             std::fs::create_dir_all(p.parent().unwrap()).unwrap();
             std::fs::write(p, text).unwrap();
         }
-        let mut locked = std::fs::metadata(from.versions().join("v2.0.1/scuba-engine.exe")).unwrap().permissions();
-        locked.set_readonly(true);
-        std::fs::set_permissions(from.versions().join("v2.0.1/scuba-engine.exe"), locked).unwrap();
-        let mut before = Vec::new();
-        walk(&from.root, &from.root, &|_| false, &mut before);
-        let last = std::cell::Cell::new((0, 0));
-        bring_from(&from, &to, true, &|d, t| last.set((d, t))).unwrap();
-        assert!(last.get().0 == last.get().1 && last.get().1 > 0);
-        let read = |p: &str| std::fs::read_to_string(to.root.join(p)).unwrap();
-        assert_eq!((read("versions/v2.0.1/scuba-engine.exe"), read("data/7952987A/saves/a/b"), read("mods/worldsmith.dll"), read("scuba-cache-2/shaders/x")), ("engine".into(), "save".into(), "mod".into(), "shader".into()));
-        assert!(!to.versions().join("v1.1.0").exists() && !to.downloads().join("bringing").exists());
-        assert!(!std::fs::metadata(to.versions().join("v2.0.1/scuba-engine.exe")).unwrap().permissions().readonly());
+        // The engine was built before.
+        std::fs::create_dir_all(to.launcher()).unwrap();
+        std::fs::write(to.config_file(), r#"{"selected":"v2.0.0-scuba.1","built_engine":"v2.0.0-scuba.1"}"#).unwrap();
+        bring_from(&from, &to, true, &|_, _| ()).unwrap();
+        for (path, text) in had {
+            assert_eq!(std::fs::read_to_string(from.root.join(path)).unwrap(), text, "{path}");
+        }
+        assert_eq!(std::fs::read_to_string(to.data().join("scuba.toml")).unwrap(), renamed(toml));
+        let doc = std::fs::read_to_string(to.data().join("scuba.toml")).unwrap();
+        assert!(doc.contains("[scuba]") && doc.contains("SCUBA_X"), "{doc}");
+        for there in ["data/7952987A/saves/x", "mods/trainer.dll", "mods/scuba-dlss5.ini", "launcher/saves/copy-1/name.txt", "scuba-cache-2/pipelines/00"] {
+            assert!(to.root.join(there).is_file(), "{there}");
+        }
+        for not in ["mods/trainer.log", "mods/scuba-dlss5.dll", "scuba-cache-2/dstorage", "versions/v2.0.1", "logs", "data/7952987A/nr-session.owner"] {
+            assert!(!to.root.join(not).exists(), "{not}");
+        }
         let cfg = Config::load(&to);
-        assert_eq!((cfg.game_dir.as_str(), cfg.selected.as_str(), cfg.backups_dir.as_str(), cfg.dlss5_fix), ("F:\\Game", "v2.0.1", "", true));
-        assert_eq!(bring_from(&from, &to, true, &|_, _| ()), Err("bring_not_fresh".into()));
-        let mut after = Vec::new();
-        walk(&from.root, &from.root, &|_| false, &mut after);
-        assert_eq!(before, after, "theirs is as it was");
+        assert_eq!((cfg.game_dir.as_str(), cfg.selected.as_str(), cfg.backups_dir.as_str(), cfg.dlss5_fix), ("F:\\Game", "v2.0.0-scuba.1", "", false));
+        assert!(cfg.experiments.contains_key("SCUBA_A"));
+        assert_eq!(bring_from(&from, &to, true, &|_, _| ()).unwrap_err(), "bring_not_fresh");
     }
 }

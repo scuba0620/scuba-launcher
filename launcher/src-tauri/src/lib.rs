@@ -237,7 +237,8 @@ fn boot_now(again: bool) -> Answer<Boot> {
         chosen: chosen.map(|c| c.tag).unwrap_or_default(),
         last_bad: last,
         stable: if toml { settings::stable_since(&home) } else { agree::stable_since(&home) },
-        updates_configured: update::configured(),
+        // The project this is made from has releases of its own engine and launcher: with other names, they are not for this one.
+        updates_configured: false,
         update_failed: selfupdate::failed_version(&home.launcher()),
         cache: home.chosen_cache(&config).display().to_string(),
         backups: backups_dir(&config).display().to_string(),

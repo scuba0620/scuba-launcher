@@ -625,7 +625,7 @@ mod tests {
         r.url = format!("{RELEASES}v1.2.0/Scuba-Private-Launcher.exe");
         assert!(release_address(&r, RELEASES, false));
         assert!(!release_address(&r, RELEASES, true));
-        r.url = r.url.replace("DKSus17/Scuba", "other/other");
+        r.url = r.url.replace("DKSus17/", "other/");
         assert!(!release_address(&r, RELEASES, false));
     }
 
@@ -645,7 +645,6 @@ mod tests {
         named("scripts/package-engine.ps1", "$($info.version)");
         named("scripts/package-engine.ps1", "<version>");
         named("scripts/package-release.ps1", "$($info.version)");
-        named("launcher/NOTICE.md", "<version>");
     }
 
     #[test]
@@ -882,7 +881,7 @@ mod tests {
     #[test]
     fn the_program_for_zen_5_has_to_be_the_one_its_package_names() {
         let s = Scratch::new("update-zen5");
-        let (program, zen5) = (&b"MZ suspect.toml"[..], &b"MZ zen5"[..]);
+        let (program, zen5) = (&b"MZ scuba.toml"[..], &b"MZ zen5"[..]);
         let sha = |b: &[u8]| hex::encode(Sha256::digest(b));
         let zip = |name: &str, word: &str| {
             let at = s.0.root.join(name);
@@ -901,7 +900,7 @@ mod tests {
     #[test]
     fn an_installed_engine_keeps_what_its_package_says_of_the_shaders() {
         let s = Scratch::new("update-shaders");
-        let (program, key) = (&b"MZ suspect.toml"[..], "AB".repeat(32));
+        let (program, key) = (&b"MZ scuba.toml"[..], "AB".repeat(32));
         let sha = hex::encode(Sha256::digest(program));
         for (n, (word, noted)) in [(format!(",\"shaders\":\"{key}\""), key.to_lowercase()), (String::new(), String::new()), (",\"shaders\":\"no\"".into(), String::new())].into_iter().enumerate() {
             let zip = s.0.root.join(format!("{n}.zip"));
@@ -918,7 +917,7 @@ mod tests {
     #[test]
     fn should_know_a_build_of_this_repository_by_its_program() {
         let s = Scratch::new("local-later");
-        let program: &[u8] = b"MZ settings       suspect.toml: \0 settings.ini";
+        let program: &[u8] = b"MZ settings       scuba.toml: \0 settings.ini";
         let sha = hex::encode(Sha256::digest(program));
         let info = |version: &str| format!("{{\"project\":\"{PROJECT}\",\"version\":\"{version}\",\"commit\":\"12345678\",\"dirty\":true,\"sha256\":\"{sha}\"}}");
         let folder = s.0.root.join("build");

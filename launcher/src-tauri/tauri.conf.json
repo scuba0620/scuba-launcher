@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Scuba Private",
-  "version": "2.0.1",
-  "identifier": "com.scuba.private.launcher",
+  "productName": "Scuba Private 2",
+  "version": "2.0.0",
+  "identifier": "com.scuba.private2.launcher",
   "build": {
     "frontendDist": "../ui"
   },
@@ -10,7 +10,7 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "Scuba Private",
+        "title": "Scuba Private 2",
         "width": 1320,
         "height": 800,
         "minWidth": 980,
@@ -19,7 +19,7 @@
         "create": false,
         "visible": false,
         "transparent": false,
-        "backgroundColor": "#0B1115",
+        "backgroundColor": "#000000",
         "center": true,
         "resizable": true
       }

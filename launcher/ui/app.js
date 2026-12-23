@@ -439,7 +439,7 @@ function playText() {
   const b = S.boot;
   if (S.engine.state === 'preparing') return say(toml() ? 'play_build' : 'play_first');
   if (working()) return say('play_running');
-  if (S.copying) return 'Copying your setup. Scuba Private is only read.';
+  if (S.copying) return 'Copying your setup. Scuba Private 1.1 is only read.';
   if (S.down) return say('downloading', S.down.what);
   if (!b.chosen && (b.updates_configured || b.engine_online)) {
     const release = recommended() || b.engine_online;
@@ -682,7 +682,8 @@ function versionAtLeast(v, since) {
   const [core, pre] = String(v || '').split('-');
   const a = core.split('.').map((n) => Number(n) || 0), b = since.split('.').map((n) => Number(n) || 0);
   for (let i = 0; i < 3; i++) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0);
-  return !pre;
+  // An engine built here is that version, not one before it.
+  return !pre || pre.startsWith('scuba');
 }
 
 // ---- the performance profiles (`engine::PROFILES`) ----
@@ -1114,7 +1115,7 @@ PAGES.versions = async () => {
     b.engines.length ? h('div',{class:'tw'},h('table',null,b.engines.map(e=>h('tr',null,
       h('td',null,h('bdi',null,e.tag),e.tag===b.chosen && h('span',{class:'tag'},say('v_in_use'))),
       h('td',null,h('span',{class:'tag'},say('v_'+(['signed','official'].includes(e.source)?e.source:'local'))),
-        e.tag.includes('-') && h('span',{class:'tag warn'},say('v_prerelease'))),
+        /-(?!scuba\.)/.test(e.tag) && h('span',{class:'tag warn'},say('v_prerelease'))),
       h('td',{class:'note'},when(e.installed)),
       h('td',{class:'r'},
         e.tag!==b.chosen && btn(say('v_use'),()=>localChange('engine_select',{tag:e.tag}),'',{disabled}),
@@ -1128,8 +1129,7 @@ PAGES.versions = async () => {
   return [head('versions'),h('div',{class:'stack vu-updates'},
     b.update_failed && h('div',{class:'callout'},say('v_failed',b.update_failed)),
     localPanel,
-    updateControls(),
-    updateCard(false),
+    b.updates_configured || b.engine_online ? [updateControls(), updateCard(false)] : engineBuilt(),
     extras.length>0 && panel(say('v_other_versions'),null,extras.map(e=>optionRow(
       e.tag,!compatibleRelease(e)?say('e_launcher_old'):[releaseSizeText(e),shadersText(e),words(e.notes)].filter(Boolean).join(' · '),
       btn(say('v_install'),()=>installRelease(e===bundled?'engine_download':'engine_install',e),'',
@@ -1365,13 +1365,7 @@ PAGES.mods = async () => {
 
 // ---- news, settings, discord ----
 
-PAGES.news = async () => {
-  const m = S.update?.manifest;
-  const news = m?.news || [];
-  if (news[0] && cfg().news_seen !== news[0].id) { await save((c) => { c.news_seen = news[0].id; }); nav(); }
-  return [head('news'), h('div', { class: 'stack' }, news.map((n) => panel(words(n.title), n.date, h('p', { style: 'white-space:pre-line;max-width:72ch' }, words(n.body)))),
-    panel(say('news_local'), null, h('ul', { class: 'checks' }, ['news_l1', 'news_l2', 'news_l3', 'news_l4', 'news_l5', 'news_l6'].map((k) => h('li', { class: k === 'news_l6' ? 'info-c' : 'ok-c' }, icon(k === 'news_l6' ? 'info' : 'ok'), h('span', null, say(k)))))))];
-};
+PAGES.news = async () => newsPage();
 
 /** The add-ons as the player's own game files show them; nothing here checks a licence. */
 function addonsPanel() {
@@ -1435,7 +1429,7 @@ const ORDER = ['play', 'graphics', 'display', 'nvidia', 'performance', 'mods', '
 const TOML_ONLY = ['display', 'achievements', 'controls', 'overlay', 'options', 'presets'];
 /** Pages that are the options of an engine: without one there is nothing to choose. */
 const NEEDS_ENGINE = ['graphics', 'nvidia', 'performance'];
-const pageThere = (page) => !TOML_ONLY.includes(page) || toml();
+const pageThere = (page) => page !== 'discord' && (!TOML_ONLY.includes(page) || toml());
 /** The page as the engine chosen has it. */
 function pageOf(page) {
   if (NEEDS_ENGINE.includes(page) && !S.boot.chosen) return () => [head(page), h('div', { class: 'stack' }, panel(null, null, h('p', { class: 'note', style: 'margin-bottom:12px' }, say('opt_no_engine')), btn(say('go_versions'), () => go('versions'), 'primary')))];
@@ -1577,12 +1571,6 @@ function garage(page,parts){
  });
  if(page==='nvidia')rest.flat().find(n=>n?.classList?.contains('stack'))?.prepend(...[livePanel(), fixPanel()].filter(Boolean));
  const content=h('div',{class:'g-scroll'},form?[garageEditor(page),more]:[actions,rest]);
- if(page==='news'){
-   const fresh=toml()?[['options',say('nav_options'),say('news_options')],['achievements',say('nav_achievements'),say('news_achievements')],['pc',say('nav_pc'),say('news_pc')]]
-     :[['graphics','PS5 Pro',say('pd_ps5-pro')],['nvidia','70%',say('v_70%')],['mods','Spotify Radio & VI Emotes',say('cm_title')]];
-   content.prepend(h('div',{class:'g-news'},h('h2',null,'Scuba Private '+String(S.boot.version).replace('-beta',' Beta')),
-     ...fresh.map(([p,k,d])=>h('button',{type:'button',onclick:()=>go(p)},icon(p),h('span',null,h('strong',null,k),h('small',null,d)),h('i',{class:'vs-chevron'})))));
- }
  return [h('section',{class:'g-inner'},heading,tabs,content)];
 }
 

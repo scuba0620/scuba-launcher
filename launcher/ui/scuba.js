@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Scuba Private's own parts of the window: the sidebar, the first page with the dive profile, the DLSS 5 color
-// fix and bringing things over from Scuba Private. English only.
+// fix and bringing things over from Scuba Private 1. English only.
 'use strict';
 
-/** This program's own version; S.boot.version is that of the Scuba Private release it is made from. */
-const SCUBA = '1.1';
+/** This program's own version; S.boot.version is that of the release it is made from. */
+const SCUBA = '2.0';
 
 const SIDE = [
   [null, ['play']],
@@ -14,7 +14,7 @@ const SIDE = [
 ];
 /** The entry that is lit for pages reached from inside another one. */
 const SIDE_OF = { overlay: 'settings', options: 'settings', presets: 'settings', discord: 'settings' };
-const SIDE_NAME = { play: 'Home', display: 'Screen & HDR', nvidia: 'DLSS & NVIDIA', controls: 'Controls', bench: 'Benchmarks', diag: 'Sessions' };
+const SIDE_NAME = { play: 'Home', display: 'Screen & HDR', nvidia: 'DLSS & NVIDIA', controls: 'Controls', bench: 'Benchmarks', diag: 'Sessions', news: "What's new" };
 const TITLES = { ...SIDE_NAME };
 const pageName = (p) => (lang === 'en' && TITLES[p]) || say(`nav_${p}`);
 
@@ -27,7 +27,7 @@ function sideBar(dots) {
     h('div', { class: 'gap' }),
     h('div', { class: 'side-group' }, entry('settings')),
     h('button', { type: 'button', class: 'side-foot', onclick: () => go('versions') },
-      h('b', null, engine ? `Engine ${engine}` : 'No engine yet'), h('span', null, `Scuba Private ${SCUBA}`)));
+      h('b', null, engine ? `Scuba Engine ${/^v?([\d.]+?)(?:\.0)?(?:-|$)/.exec(engine)?.[1] || engine}` : 'No engine yet'), h('span', null, `Scuba Private ${SCUBA}`)));
   document.body.classList.toggle('on-home', S.page === 'play');
 }
 
@@ -142,17 +142,17 @@ function livePanel() {
     s.live && !s.live_engine && h('p', { class: 'note warn-t' }, 'The engine you have chosen cannot do this. Run "Build engine.bat" once, then it is chosen for you.'));
 }
 
-/** Everything of a Scuba Private install, copied; only while there is nothing here yet. */
+/** Everything of the player's in Scuba Private 1, copied; only while there is nothing here yet. */
 function bringPanel() {
   const s = S.scuba;
   if (!s?.can_bring || S.down) return null;
   const shaders = h('input', { type: 'checkbox', class: 'switch', checked: true, 'aria-label': 'Copy the shader cache too' });
-  return h('section', { class: 'bring' }, h('h2', null, 'Copy your Scuba Private setup'),
-    h('p', { class: 'note' }, `Copies your saves, settings, mods${s.bring_engine ? `, NVIDIA files and engine ${s.bring_engine}` : ''} (${bytes(s.bring_bytes)}). Scuba Private stays exactly as it is, and the two are separate from then on.`),
+  return h('section', { class: 'bring' }, h('h2', null, 'Bring your setup over from 1.1'),
+    h('p', { class: 'note' }, `Copies your saves, settings and mods (${bytes(s.bring_bytes)}). Scuba Private 1.1 stays exactly as it is, and the two are separate from then on.`),
     s.bring_shaders > 0 && h('label', { class: 'g-row' }, h('span', null, `Shader cache too, ${bytes(s.bring_shaders)}: skips the long first start`), shaders),
     h('div', { class: 'row-flex' }, btn('Copy everything', async () => {
       S.copying = true;
-      S.down = { what: 'Scuba Private', done: 0, total: s.bring_bytes };
+      S.down = { what: 'Scuba Private 1.1', done: 0, total: s.bring_bytes };
       draw();
       const done = await attempt('scuba_bring', { shaders: shaders.checked && s.bring_shaders > 0 });
       S.down = null;
@@ -160,7 +160,7 @@ function bringPanel() {
       await reload();
       await refreshChecks();
       await draw();
-      if (done !== undefined) toast('Copied. Everything here is now separate from Scuba Private.');
+      if (done !== undefined) toast('Copied. Everything here is now separate from 1.1.');
     }, 'primary')));
 }
 function homePage(b, session, curve, notices) {
@@ -187,3 +187,20 @@ function homePage(b, session, curve, notices) {
       panel(say('before_play'), null, h('ul', { class: 'checks' }, S.checks.map(checkLine))), pcPanel())),
   ];
 }
+
+// ---- where the engine comes from, and what is new ----
+
+/** In place of downloads: this engine is built on this PC. */
+function engineBuilt() {
+  return h('section', { class: 'panel' }, h('h2', null, 'Build the engine again'),
+    h('p', { class: 'sub' }, 'The Scuba Engine is built on this PC. Run “Build engine.bat”, beside the Scuba Private folder, after its source changes. The new one is used from then on and the one before stays here to go back to.'));
+}
+
+const NEWS = [
+  ['2.0', 'December 2026', ['New look: black liquid glass in this window, the F10 menu and the F9 monitor', 'New logo: a Mini American Shepherd puppy with a dive mask',
+    'Its own engine name, folders, settings and saves, apart from 1.1', 'Everything is called Scuba now']],
+  ['1.1', 'December 2026', ['DLSS 5 and frame generation switch on and off in the game', 'WorldSmith works fully', 'New F10 menu, made for a controller']],
+  ['1.0', 'December 2026', ['First version, with the DLSS 5 color fix']],
+];
+const newsPage = () => [head('news'), h('div', { class: 'stack' }, NEWS.map(([version, date, lines]) =>
+  panel(`Scuba Private ${version}`, date, h('ul', { class: 'checks' }, lines.map((line) => h('li', { class: 'ok-c' }, icon('ok'), h('span', null, line)))))))];

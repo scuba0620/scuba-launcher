@@ -91,7 +91,7 @@ e_song_gone: ['The song is no longer there. Choose it again.', 'La canción ya n
   play_first: ['The first start prepares the shaders. On our PC it took 33 minutes. If you pressed PLAY, the game opens by itself when they are ready.', 'El primer arranque prepara los shaders. En nuestro PC tardó 33 minutos. Si has pulsado JUGAR, el juego se abre solo cuando están listos.'],
   play_running: ['The game is open. Its numbers will appear here when you close it.', 'El juego está abierto. Sus cifras aparecerán aquí cuando lo cierres.'],
   play_no_game: ['Choose the folder where you keep your own copy of the game.', 'Elige la carpeta donde tienes tu propia copia del juego.'],
-  play_no_engine: ['No engine is installed yet. Add one in Versions.', 'Todavía no hay ningún motor instalado. Añade uno en Versiones.'],
+  play_no_engine: ['The engine is not built yet. Close this and run “Build engine.bat”, beside the Scuba Private folder.', 'Todavía no hay ningún motor instalado. Añade uno en Versiones.'],
   play_blocked: ['It cannot start yet: press here to see why', 'Todavía no puede arrancar: pulsa aquí para ver por qué'],
   stable: ['Last stable settings', 'Últimos ajustes estables'],
   stable_sub: ['Kept by the engine on {0}, after five minutes of play without changing anything.', 'Guardados por el motor el {0}, tras cinco minutos de juego sin cambiar nada.'],
