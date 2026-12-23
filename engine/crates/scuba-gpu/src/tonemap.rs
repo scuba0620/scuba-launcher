@@ -88,6 +88,29 @@ static BRIGHTNESS: AtomicU32 = AtomicU32::new(1.0f32.to_bits());
 static BRIGHTNESS_DEFAULT: AtomicU32 = AtomicU32::new(1.0f32.to_bits());
 static STARTED: std::sync::Once = std::sync::Once::new();
 
+/// The title's own HDR menu decides the picture (`[scuba] hdr_game_menu`): its curve and grade go out as they are.
+static TITLES_OWN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Leaves the HDR picture to the title's own settings, or takes the player's of this module again; at the next draw.
+pub fn leave_to_the_title(on: bool) {
+    TITLES_OWN.store(on, Relaxed);
+}
+
+/// The values of [`constants`] under which the joined shader hands the title's picture on unchanged. The vignette and
+/// the output's dither are not HDR settings of the title's menu and stay.
+const UNCHANGED: [(Field, f32); 10] = [
+    (Field::ToneMapper, 0.0),
+    (Field::GameNits, 203.0),
+    (Field::Exposure, 1.0),
+    (Field::Highlights, 1.0),
+    (Field::Shadows, 1.0),
+    (Field::Contrast, 1.0),
+    (Field::Saturation, 1.0),
+    (Field::HighlightSaturation, 1.0),
+    (Field::Blowout, 0.0),
+    (Field::Flare, 0.0),
+];
+
 fn env_f32(name: &str) -> Option<f32> {
     std::env::var(name).ok().and_then(|v| v.trim().parse::<f32>().ok()).filter(|v| v.is_finite())
 }
@@ -367,6 +390,11 @@ pub(crate) fn constants() -> [u32; LAYER_CONSTANTS_DWORDS as usize] {
         let base_exposure = f32::from_bits(values[Field::Exposure as usize]);
         values[Field::Exposure as usize] = (base_exposure * brightness).clamp(0.05, 8.0).to_bits();
     }
+    if TITLES_OWN.load(Relaxed) {
+        for (field, value) in UNCHANGED {
+            values[field as usize] = value.to_bits();
+        }
+    }
     // An HDR screenshot (`crate::hdrshot`): the scene drawn instead of the picture, for its frames.
     if let Some(t) = crate::hdrshot::tone_mapper() {
         values[Field::ToneMapper as usize] = t.to_bits();
@@ -591,6 +619,17 @@ mod tests {
         assert_eq!(tone_mapper_of("off"), None);
     }
 
+    /// `rdx_vanilla_dirty` of join.hlsl: whether the shader touches the title's picture.
+    fn touched(values: &[u32]) -> bool {
+        let is = |field: Field| f32::from_bits(values[field as usize]);
+        is(Field::ToneMapper) != 0.0
+            || [Field::Exposure, Field::Highlights, Field::Shadows, Field::Contrast, Field::Saturation, Field::HighlightSaturation]
+                .into_iter().any(|field| (is(field) - 1.0).abs() > 0.001)
+            || is(Field::Blowout) > 0.001
+            || is(Field::Flare) > 0.001
+            || (is(Field::GameNits) - 203.0).abs() > 0.5
+    }
+
     #[test]
     fn hdr_brightness_multiplier_scales_exposure_monotonically_without_changing_peak() {
         let prev_exp = value(Field::Exposure);
@@ -615,6 +654,20 @@ mod tests {
         set_brightness(2.0);
         let brighter = constants();
         assert!(f32::from_bits(brighter[Field::Exposure as usize]) > f32::from_bits(lifted[Field::Exposure as usize]));
+
+        // Left to the title's own HDR menu nothing here touches its picture, and everything comes back after.
+        let (mapper, nits) = (value(Field::ToneMapper), value(Field::GameNits));
+        set(Field::ToneMapper, 1.0);
+        set(Field::GameNits, 150.0);
+        assert!(touched(&constants()));
+        leave_to_the_title(true);
+        assert!(!touched(&constants()));
+        assert_eq!((value(Field::ToneMapper), brightness()), (1.0, 2.0));
+        leave_to_the_title(false);
+        assert_eq!(constants()[Field::Exposure as usize], brighter[Field::Exposure as usize]);
+        assert!(touched(&constants()));
+        set(Field::ToneMapper, mapper);
+        set(Field::GameNits, nits);
 
         // Clamps safely on extremes and restores default on ask_brightness(None).
         set_brightness(100.0);

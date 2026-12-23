@@ -11,6 +11,9 @@ LarpedChimera (VODKA pull request 2566), GPL-3.0-or-later.
 The real-time streaming order (`crates/scuba-hle/src/modules/dstorage/order.rs`, option `driving_detail`) follows ideas
 of VODKA 0.9.0 and 0.9.1, GPL-3.0-or-later.
 
+The nudge that makes the title take its saved HDR settings at the start
+(`crates/scuba-hle/src/settings/hdr_fields.rs`) follows VODKA 0.9.0, GPL-3.0-or-later.
+
 The original notice follows, as its authors wrote it.
 
 ---

@@ -439,6 +439,16 @@ pub const OWN: &[OwnDef] = &[
     ),
     own(
         Picture,
+        "hdr_game_menu",
+        "Use the game's HDR menu",
+        "Set HDR in the game's own settings menu: brightness, black level and peak. The engine's tone mapping, HDR brightness and Game HDR options rest meanwhile.",
+        Live,
+        Kind::Bool,
+        "on",
+        Some("SCUBA_HDR_GAME_MENU"),
+    ),
+    own(
+        Picture,
         "game_hdr_peak",
         "Game HDR peak brightness",
         "The game's own HDR setting, in nits: its brightest highlights (its default is 1000). For the game's tone mapping (vanilla) with HDR output on; the engine's tone mappers have their own peak.",

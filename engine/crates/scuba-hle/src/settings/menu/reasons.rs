@@ -86,6 +86,11 @@ fn hdr_out() -> bool {
     scuba_gpu::hdr::hdr_active()
 }
 
+/// Whether the player sets HDR in the title's own menu.
+fn titles_hdr_menu() -> bool {
+    crate::settings::own::on("hdr_game_menu")
+}
+
 fn needs_another(id: SettingId, all: &Settings) -> Option<Reason> {
     use SettingId as S;
     let off = |id: SettingId| all.known(id) == Some(value::OFF);
@@ -117,6 +122,7 @@ fn needs_another(id: SettingId, all: &Settings) -> Option<Reason> {
         }
         S::HdrPeak | S::HdrPaperWhite | S::HdrBrightness | S::HdrTonemap if !hdr_out() => told("menu.why.hdr_off"),
         _ if id.game_key().is_some_and(|key| key.starts_with("hdr_")) && !hdr_out() => told("menu.why.hdr_off"),
+        S::HdrBrightness | S::HdrTonemap | S::HdrExposure if titles_hdr_menu() => unused("menu.why.hdr_game_menu"),
         _ => None,
     }
 }
@@ -135,6 +141,7 @@ fn of_an_own_option(menu: &Menu, i: usize, all: &Settings) -> Option<Reason> {
         "neural_rendering_scale" | "neural_rendering_route" if off(SettingId::DlssNr) => unused("running.why.nr_off"),
         "frame_warp_reach" if off(SettingId::FrameWarp) => unused("menu.why.frame_warp_off"),
         "game_hdr_peak" | "game_hdr_black_level" | "game_hdr_brightness" if !hdr_out() => told("menu.why.hdr_off"),
+        "game_hdr_peak" | "game_hdr_black_level" | "game_hdr_brightness" if word("hdr_game_menu") == Some("on") => unused("menu.why.hdr_game_menu"),
         "ds_strength_left" | "ds_strength_right" if off(SettingId::DsTriggers) => unused("menu.why.triggers_off"),
         "ds_lightbar_color" if off(SettingId::DsLightbar) => unused("menu.why.lightbar_off"),
         _ if key.starts_with("native_") && key != "native_actions" && word("native_actions") == Some("off") => unused("menu.why.native_off"),
