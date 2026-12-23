@@ -1411,7 +1411,7 @@ function aboutPanel() {
   return panel(say('s_about'), null, ['about_1', 'about_2', 'about_3'].map((k) => h('p', { class: 'sub', style: 'margin-top:8px' }, say(k))), h('p', { class: 'note num', style: 'margin-top:10px' }, `Scuba Private ${SCUBA} (from Scuba Private ${b.label || b.version})${b.chosen ? ` · ${say('engine')} ${b.chosen}` : ''}`));
 }
 
-PAGES.settings = async () => [head('settings'), h('div', { class: 'stack' }, launcherPanel(), await quickPanel(), addonsPanel(), S.boot.chosen && optionPanels('settings'), foldersPanel(), aboutPanel())];
+PAGES.settings = async () => [head('settings'), h('div', { class: 'stack' }, bringPanel(), launcherPanel(), await quickPanel(), addonsPanel(), S.boot.chosen && optionPanels('settings'), foldersPanel(), aboutPanel())];
 
 /** A button to one of our communities, with the mark that it has at the top of the window. */
 const community = (which, name) => btn(name, () => attempt('open_link', { which }), 'marked');
@@ -1694,7 +1694,7 @@ let drawing = 0;
 async function draw(top) {
   const mine = ++drawing;
   const page = S.page;
-  if (['play', 'nvidia'].includes(page)) S.scuba = (await attempt('scuba_state')) || null;
+  if (['play', 'nvidia', 'settings'].includes(page)) S.scuba = (await attempt('scuba_state')) || null;
   const parts = await pageOf(page)();
   if (mine !== drawing) return;
   const main = $('main');

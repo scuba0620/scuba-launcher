@@ -4,7 +4,7 @@
 'use strict';
 
 /** This program's own version; S.boot.version is that of the release it is made from. */
-const SCUBA = '2.0';
+const SCUBA = '2.0.1';
 
 const SIDE = [
   [null, ['play']],
@@ -142,13 +142,13 @@ function livePanel() {
     s.live && !s.live_engine && h('p', { class: 'note warn-t' }, 'The engine you have chosen cannot do this. Run "Build engine.bat" once, then it is chosen for you.'));
 }
 
-/** Everything of the player's in Scuba Private 1, copied; only while there is nothing here yet. */
+/** Everything of the player's in Scuba Private 1, copied: offered once, on the first page until a game was played here, and in Settings after that. */
 function bringPanel() {
   const s = S.scuba;
   if (!s?.can_bring || S.down) return null;
   const shaders = h('input', { type: 'checkbox', class: 'switch', checked: true, 'aria-label': 'Copy the shader cache too' });
   return h('section', { class: 'bring' }, h('h2', null, 'Bring your setup over from 1.1'),
-    h('p', { class: 'note' }, `Copies your saves, settings and mods (${bytes(s.bring_bytes)}). Scuba Private 1.1 stays exactly as it is, and the two are separate from then on.`),
+    h('p', { class: 'note' }, `Copies your saves, settings and mods (${bytes(s.bring_bytes)}). Scuba Private 1.1 stays exactly as it is, and the two are separate from then on.${s.played ? ' Your 2.0 saves and settings are put aside in Data\\launcher\\before-bring.' : ''}`),
     s.bring_shaders > 0 && h('label', { class: 'g-row' }, h('span', null, `Shader cache too, ${bytes(s.bring_shaders)}: skips the long first start`), shaders),
     h('div', { class: 'row-flex' }, btn('Copy everything', async () => {
       S.copying = true;
@@ -165,7 +165,7 @@ function bringPanel() {
 }
 function homePage(b, session, curve, notices) {
   const wrong = S.checks.filter((c) => c.level === 'block' || c.level === 'warn');
-  const bring = bringPanel();
+  const bring = !S.scuba?.played && bringPanel();
   const [state, ...rest] = playText().split(/(?<=[.:])\s/);
   return [
     divePanel(session, curve),
@@ -197,6 +197,7 @@ function engineBuilt() {
 }
 
 const NEWS = [
+  ['2.0.1', 'December 2026', ['The button that brings your setup over from 1.1 shows up when the engine was built first']],
   ['2.0', 'December 2026', ['New look: black liquid glass in this window, the F10 menu and the F9 monitor', 'New logo: a Mini American Shepherd puppy with a dive mask',
     'Its own engine name, folders, settings and saves, apart from 1.1', 'Everything is called Scuba now']],
   ['1.1', 'December 2026', ['DLSS 5 and frame generation switch on and off in the game', 'WorldSmith works fully', 'New F10 menu, made for a controller']],

@@ -22,6 +22,7 @@ Downloads of official engines and launchers are off: they would not fit the name
 
 ## Changes
 
+- 2.0.1: the copy from 1.1 is offered also when the engine was built before the first start.
 - 2.0: own names, folders and engine beside 1.1; black liquid glass; the puppy.
 - 1.1: WorldSmith fix, DLSS 5 and frame generation switched in the game, new F10 menu, engine built from here.
 - 1.0: own launcher, DLSS 5 color fix.
