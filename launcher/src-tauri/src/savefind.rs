@@ -90,26 +90,20 @@ fn plain(mission: &str) -> &str {
     }
 }
 
-/// What a launcher is called, by the folder it keeps its things in. (keep-name)
+/// What the launcher that keeps its things in `root` is called: ours by name, any other as another one.
 fn launcher_name(root: &Path) -> String {
-    let names: Vec<String> = root.components().rev().filter_map(|c| match c { std::path::Component::Normal(n) => Some(n.to_string_lossy().into_owned()), _ => None }).collect();
-    let known = |name: &str| {
-        let n = name.to_ascii_lowercase();
-        let is = |words: &[&str]| words.iter().any(|w| n.contains(w));
-        if n == "scubaprivate" { Some("Scuba Private 1") }
-        else if n == "scubaprivate2" || is(&["scuba-private-2"]) { Some("Scuba") }
-        else if is(&["vodka"]) { Some("VODKA") }
-        else if is(&["victorysuspect", "victory-suspect"]) { Some("Victory Suspect") } // keep-name
-        else if is(&["victorybogdy"]) { Some("Victory Bogdy") }
-        else if is(&["larp"]) { Some("LMB / LARP") }
-        else { None }
+    let ours = |c: std::path::Component| match c {
+        std::path::Component::Normal(n) => match n.to_string_lossy().to_ascii_lowercase().as_str() {
+            "scubaprivate" => Some("Scuba Private 1"),
+            n if n == "scubaprivate2" || n.contains("scuba-private-2") => Some("Scuba"),
+            _ => None,
+        },
+        _ => None,
     };
-    if let Some(name) = names.iter().find_map(|n| known(n)) {
-        return name.into();
-    }
-    // `Something\Data` is Something's.
-    names.iter().find(|n| !["data", "launcher", "user"].contains(&n.to_ascii_lowercase().as_str())).cloned().unwrap_or_else(|| root.display().to_string())
+    root.components().rev().find_map(ours).unwrap_or(OTHER).into()
 }
+
+const OTHER: &str = "Another launcher";
 
 /// The folders with saves of this game at `dir` and up to `deep` folders below it.
 fn look(dir: &Path, deep: usize, until: Instant, out: &mut Vec<PathBuf>) {
@@ -306,8 +300,8 @@ mod tests {
         let base = s.0.root.join("local");
         let ours = base.join("Scuba-Private-2.0").join("Data");
         put(&ours, ONE, "Mine", 1_798_000_100);
-        put(&base.join("app.skuza.vodka"), ONE, "Mine", 1_798_000_100);
-        put(&base.join("app.skuza.vodka"), AUTO, "(Autosave) Later", 1_798_000_900);
+        put(&base.join("other.launcher"), ONE, "Mine", 1_798_000_100);
+        put(&base.join("other.launcher"), AUTO, "(Autosave) Later", 1_798_000_900);
         put(&base.join("Some Launcher").join("x").join("Data"), ONE, "Old", 1_797_000_000);
         put(&base.join("versions").join("no"), ONE, "Hidden", 1_798_100_000);
         std::fs::create_dir_all(base.join("Empty").join("data").join(saves::TITLE).join("saves")).unwrap();
@@ -316,17 +310,17 @@ mod tests {
         let found = gather(&ours, &roots);
         let of: Vec<_> = found.games.iter().map(|g| (g.mission.as_str(), g.slot, g.autosave, g.ours, g.launchers.join("+"))).collect();
         assert_eq!(of, [
-            ("Later", 15, true, false, "VODKA".into()),
-            ("Mine", 1, false, true, "Scuba+VODKA".into()),
-            ("Old", 1, false, false, "x".to_string()),
+            ("Later", 15, true, false, "Another launcher".into()),
+            ("Mine", 1, false, true, "Scuba+Another launcher".into()),
+            ("Old", 1, false, false, "Another launcher".to_string()),
         ]);
-        assert_eq!(found.launchers.len(), 3, "{:?}", found.launchers);
+        assert_eq!(found.launchers.len(), 2, "{:?}", found.launchers);
     }
 
     #[test]
     fn a_save_is_copied_in_with_ours_kept_and_theirs_as_it_was() {
         let s = crate::home::scratch::Scratch::new("save-take");
-        let (ours, theirs) = (s.0.root.join("ours"), s.0.root.join("VODKA"));
+        let (ours, theirs) = (s.0.root.join("ours"), s.0.root.join("theirs"));
         put(&theirs, ONE, "Theirs", 1_798_000_900);
         put(&theirs, "Player~333dc56ddffd8ea0", "p", 1);
         let p = saves::places(&ours);
@@ -357,9 +351,8 @@ mod tests {
     fn launchers_are_named_as_people_know_them() {
         let of = |p: &str| launcher_name(Path::new(p));
         assert_eq!(of("C:/Users/a/AppData/Local/ScubaPrivate"), "Scuba Private 1");
-        assert_eq!(of("C:/Users/a/AppData/Local/VODKA/vimp/scuba"), "VODKA");
-        assert_eq!(of("C:/Users/a/AppData/Local/VIctorySuspect"), "Victory Suspect"); // keep-name
-        assert_eq!(of("D:/Games/Nice One/Data"), "Nice One");
+        assert_eq!(of("C:/Users/a/AppData/Local/ScubaPrivate2"), "Scuba");
+        assert_eq!(of("D:/Games/Nice One/Data"), OTHER);
     }
 
     /// The folders of a PC as they are, given in SAVES_IN with `;` between them: prints what is found.

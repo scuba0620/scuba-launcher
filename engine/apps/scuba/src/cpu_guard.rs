@@ -394,7 +394,7 @@ unsafe extern "system" {
 static NO_MESSAGEBOX: [u8; 20] = *b"SCUBA_NO_MESSAGEBOX\0";
 
 #[cfg(windows)]
-static TITLE: [u8; 26] = *b"suspect: incompatible CPU\0";
+static TITLE: [u8; 24] = *b"scuba: incompatible CPU\0";
 
 #[cfg(windows)]
 core::arch::global_asm!(

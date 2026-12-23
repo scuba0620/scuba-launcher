@@ -2,6 +2,16 @@
 
 Notable changes in each version. The launcher and the engine have their own version numbers, because an update to one often leaves the other as it is.
 
+## 2.1.11 - 2026-12-23
+
+Includes engine 2.0.7.
+
+### Removed
+- The built-in mod menu, with its radio and emotes add-ons. It is also taken out of the engine versions already installed. Mods in the mods folder are not touched.
+
+### Changed
+- Names in the menus, documentation and source are the project's own. Credits and licenses are in the notices.
+
 ## 2.1.10 - 2026-12-23
 
 Includes engine 2.0.6.
@@ -110,7 +120,7 @@ First public release. Includes engine 2.0.1.
 - A new settings menu, made for controllers.
 
 ### Fixed
-- Commands of the WorldSmith mod that did not run.
+- Commands of some mods that did not run.
 
 ## 1.0.0 - 2026-12-22
 

@@ -15,8 +15,8 @@ const DLL: &[u8] = include_bytes!("../addon/scuba-dlss5.dll");
 const INI: &[u8] = include_bytes!("../addon/scuba-dlss5.ini");
 /// Scuba Private 1's folder in the local application data, and the names it has there. (keep-name)
 const FIRST: &str = "ScubaPrivate";
-const FIRST_SETTINGS: &str = "suspect.toml"; // keep-name
-const FIRST_CACHE: &str = "suspect-cache-2"; // keep-name
+const FIRST_SETTINGS: &str = "suspect.toml";
+const FIRST_CACHE: &str = "suspect-cache-2";
 
 /// Puts the color fix in `mods`, or takes it out. Its settings file stays: the player may have changed it.
 pub fn settle_fix(home: &Home, on: bool) -> Result<(), String> {
@@ -40,7 +40,7 @@ pub fn settle_fix(home: &Home, on: bool) -> Result<(), String> {
 
 /// The variables Scuba gives a start with mods.
 ///
-/// The engine hooks the game's `PLAYER_PED_ID` for its bug reports. WorldSmith's script thread starts from the same
+/// The engine hooks the game's `PLAYER_PED_ID` for its bug reports. A mod's script thread starts from the same
 /// place and does not hook it where another already has: its commands and the settings it restores then never run
 /// ("6820 commands bound, hook failed" in its log). Without the engine's hook a bug report has no position in it.
 pub fn variables(cfg: &Config) -> impl Iterator<Item = (String, String)> {
@@ -83,7 +83,7 @@ fn first() -> Option<Home> {
 
 /// A settings file of Scuba Private 1 with this one's names: the section, and the variables in it.
 fn renamed(text: &str) -> String {
-    text.replace("SUSPECT", "SCUBA").replace("suspect", "scuba") // keep-name
+    text.replace("SUSPECT", "SCUBA").replace("suspect", "scuba")
 }
 
 #[derive(Serialize)]
@@ -328,7 +328,7 @@ mod tests {
         let s = crate::home::scratch::Scratch::new("scuba-bring-settings");
         let (from, to) = (Home { root: s.0.root.join("first") }, Home { root: s.0.root.join("ours") });
         for (home, name, text) in [
-            (&from, FIRST_SETTINGS, "[meta]\nprofile = \"custom\"\nschema_version = 1\n\n[display]\nhdr = true\n\n[raw_block]\nbvh_quality = \"ultra\"\n\n[suspect]\npicture_mode = \"ps5-pro\"\nfps_mode = \"on\"\n"), // keep-name
+            (&from, FIRST_SETTINGS, "[meta]\nprofile = \"custom\"\nschema_version = 1\n\n[display]\nhdr = true\n\n[raw_block]\nbvh_quality = \"ultra\"\n\n[suspect]\npicture_mode = \"ps5-pro\"\nfps_mode = \"on\"\n"),
             (&to, "scuba.toml", "[meta]\nschema_version = 1\n\n[graphics]\nlatency_mode = \"reflex\"\n\n[addons]\nvice_city_pack = true\n\n[scuba]\nfps_mode = \"off\"\n"),
         ] {
             std::fs::create_dir_all(home.data().join("7952987A/saves")).unwrap();
@@ -351,13 +351,13 @@ mod tests {
         let s = crate::home::scratch::Scratch::new("scuba-bring");
         let from = Home { root: s.0.root.join("first") };
         let to = Home { root: s.0.root.join("ours") };
-        let toml = "[graphics]\ndlss_nr = true\n\n[suspect]\nfps_mode = \"on\"\n\n[overrides]\nSUSPECT_X = \"1\"\n"; // keep-name
-        let config = r#"{"game_dir":"F:\\Game","selected":"v2.0.1","backups_dir":"C:\\x","dlss5_fix":false,"experiments":{"SUSPECT_A":"1"}}"#; // keep-name
+        let toml = "[graphics]\ndlss_nr = true\n\n[suspect]\nfps_mode = \"on\"\n\n[overrides]\nSUSPECT_X = \"1\"\n";
+        let config = r#"{"game_dir":"F:\\Game","selected":"v2.0.1","backups_dir":"C:\\x","dlss5_fix":false,"experiments":{"SUSPECT_A":"1"}}"#;
         let had = [
-            ("data/suspect.toml", toml), ("data/suspect.toml.running", "b"), ("data/7952987A/saves/x", "ccc"), ("data/7952987A/nr-session.owner", "n"), // keep-name
+            ("data/suspect.toml", toml), ("data/suspect.toml.running", "b"), ("data/7952987A/saves/x", "ccc"), ("data/7952987A/nr-session.owner", "n"),
             ("mods/trainer.dll", "d"), ("mods/trainer.log", "l"), ("mods/scuba-dlss5.dll", "old"), ("mods/scuba-dlss5.ini", "mine"),
             ("launcher/config.json", config), ("launcher/saves/copy-1/name.txt", "one"), ("logs/x.log", "f"), ("versions/v2.0.1/a", "e"),
-            ("suspect-cache-2/dstorage/data.bin", "big"), ("suspect-cache-2/pipelines/00", "ee"), // keep-name
+            ("suspect-cache-2/dstorage/data.bin", "big"), ("suspect-cache-2/pipelines/00", "ee"),
         ];
         for (path, text) in had {
             let p = from.root.join(path);

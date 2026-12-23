@@ -97,7 +97,7 @@ pub(crate) const ZERO_BUFFER_1024_NT_PROLOGUE: &[u8] = &[
 ];
 
 /// Stops right before `mov rdx, gs:[0x58]` so verification passes both before
-/// and after `victory_loader::tls::redirect`.
+/// and after `scuba_loader::tls::redirect`.
 pub(crate) const SET_TLS_ALLOCATOR_PROLOGUE: &[u8] = &[
     0x56, 0x48, 0x83, 0xec, 0x20, 0x8b, 0x05, 0xa1, 0xed, 0xe2, 0x01,
 ];
@@ -299,7 +299,7 @@ type TlsInitHelperFn = unsafe extern "win64" fn();
 
 #[inline(always)]
 unsafe fn title_tls_allocator_slot(base: usize) -> *mut usize {
-    // SAFETY: `victory_loader::tls::redirect` sets the title's `_tls_index` to
+    // SAFETY: `scuba_loader::tls::redirect` sets the title's `_tls_index` to
     // 0 and rewrites `mov reg, gs:[0x58]` to yield `&tls_array[image_tls_index()]`,
     // so both `[tls_array[_tls_index] + 8]` and `[tls_array[0] + 0x13a8]`
     // access the title's own TLS block (`current_title_tls_block()`).
@@ -345,7 +345,7 @@ pub(crate) const FREE_ENGINE_BLOCK_DIRECT_PROLOGUE: &[u8] = &[
 ];
 
 /// Stops at 13 bytes right before `mov r8, gs:[0x58]` so `tls::same_code`
-/// matches both before and after `victory_loader::tls::redirect`.
+/// matches both before and after `scuba_loader::tls::redirect`.
 pub(crate) const PUSH_SCOPED_MEM_TYPE_HEAP_PROLOGUE: &[u8] = &[
     0x56, 0x57, 0x53, 0x48, 0x83, 0xec, 0x20, 0x8b, 0x05, 0xef, 0xf1, 0xe3,
     0x01,

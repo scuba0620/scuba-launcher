@@ -87,9 +87,9 @@ MIT_OF = {
 # Code of others inside the engine's own source files: (title, file, first words of the notice, last words).
 PORTED = [
     ("AMD address library (addrlib, from Mesa): the texture layouts in crates/scuba-formats/src/texture.rs",
-     "engine/crates/suspect-formats/src/texture.rs", "Copyright (C) 2007-", "EXPRESS OR IMPLIED."),
+     "engine/crates/scuba-formats/src/texture.rs", "Copyright (C) 2007-", "EXPRESS OR IMPLIED."),
     ("Mesa's ACO compiler (aco_opcodes.py): the opcode names in crates/scuba-shader/src/gfx10/opcodes.rs",
-     "engine/crates/suspect-shader/src/gfx10/opcodes.rs", "Copyright (c) 2018 Valve", "IN THE SOFTWARE."),
+     "engine/crates/scuba-shader/src/gfx10/opcodes.rs", "Copyright (c) 2018 Valve", "IN THE SOFTWARE."),
 ]
 
 

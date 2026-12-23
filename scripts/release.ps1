@@ -66,20 +66,23 @@ else {
         $env:RUSTFLAGS = $null
         $EngineExe = Join-Path $repo 'target\engine\x86_64-pc-windows-msvc\release\scuba-engine.exe'
     }
-    # SDL, Direct3D, FSR and XeSS as they came with the engine this one is made from, by its SHA-256. Nothing of NVIDIA's.
+    # SDL, Direct3D, FSR and XeSS as they came with an earlier engine of this project, by its SHA-256. Nothing of NVIDIA's.
     if (!$RuntimeZip) {
         $RuntimeZip = Join-Path $out 'runtime.zip'
         $ProgressPreference = 'SilentlyContinue'
-        Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/DKSus17/Suspect/releases/download/v2.0.1/VIctory-Suspect-Engine-2.0.1.zip' -OutFile $RuntimeZip # keep-name
-        if ((Sha $RuntimeZip) -ne 'c864adb622d66e4b7263403806a6bf8d8f195dee6030e382ccc00460df36afd5') { throw 'The files the engine runs with are not the ones expected.' }
+        Invoke-WebRequest -UseBasicParsing -Uri "$page/v2.1.10/Scuba-Private-Engine-2.0.6.zip" -OutFile $RuntimeZip
+        if ((Sha $RuntimeZip) -ne '6489ee60e5347ed8edcac962b0ecafbf023e0a9ec44d58589ff57a85737657b0') { throw 'The files the engine runs with are not the ones expected.' }
     }
     $package = Join-Path $out 'engine'
     Expand-Archive -LiteralPath $RuntimeZip -DestinationPath $package
     Remove-Item -LiteralPath (Join-Path $out 'runtime.zip') -ErrorAction SilentlyContinue
     $theirs = & { try { ((& $read (Join-Path $package 'build-info.json')) | ConvertFrom-Json).shaders } catch { '' } }
-    Get-ChildItem -LiteralPath $package -File | Where-Object { $_.Extension -in '.exe', '.pdb' -or $_.Name -in 'build-info.json', 'SOURCE.txt', 'LICENSE', 'NOTICE.md' } | Remove-Item -Force
+    Get-ChildItem -LiteralPath $package -File | Where-Object { $_.Extension -in '.exe', '.pdb' -or $_.Name -in 'build-info.json', 'SOURCE.txt', 'LICENSE', 'NOTICE.md', 'discord-app-id.txt' } | Remove-Item -Force
     Copy-Item -LiteralPath $EngineExe -Destination (Join-Path $package 'scuba-engine.exe')
     Copy-Item -LiteralPath (Join-Path $engine 'LICENSE'), (Join-Path $engine 'NOTICE.md') -Destination $package
+    Copy-Item -Path (Join-Path $engine 'packaging\licenses\*') -Destination (Join-Path $package 'licenses') -Force
+    Copy-Item -LiteralPath (Join-Path $engine 'docs\upstream\CREDITS.md') -Destination (Join-Path $package 'licenses\UPSTREAM-CREDITS.md') -Force
+    Copy-Item -LiteralPath (Join-Path $engine 'docs\upstream\NOTICE-previous-engine.md') -Destination (Join-Path $package 'licenses\PREVIOUS-ENGINE-NOTICE.md') -Force
     & $write (Join-Path $package 'SOURCE.txt') "Scuba Engine $engineVersion. Licence: GPL-3.0-or-later (LICENSE, NOTICE.md).`nSource: https://github.com/$repoName at the tag v$version, the engine folder.`n"
     $exeSha = Sha (Join-Path $package 'scuba-engine.exe')
     $info = [ordered]@{ project = 'scuba-engine'; version = $engineVersion; commit = "v$version"; dirty = $false; cpuTarget = 'x86-64-v3'; profile = 'release'; sha256 = $exeSha; shaders = [string]$theirs }

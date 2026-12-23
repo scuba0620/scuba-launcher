@@ -381,7 +381,7 @@ window.WORD_TEXT = {
   'keys': ['Keyboard', 'Teclado'],
   'space': ['Space', 'Espacio'],
   'classic': ['Classic', 'Clásica'],
-  'vodka': ['VODKA', 'VODKA'],
+  'alternative': ['Alternative', 'Alternativo'],
   'square_dpad_down': ['Square / X + d-pad down', 'Cuadrado / X + cruceta abajo'],
   'stick_clicks': ['Both sticks (L3 + R3)', 'Los dos sticks (L3 + R3)'],
   'steam_grip': ['Steam right grip', 'Botón trasero derecho de Steam'],

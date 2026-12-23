@@ -2787,7 +2787,7 @@ mod tests {
             assert!(s.binary_hit(bytes), "{bytes:?}");
         }
         let misses: Vec<Vec<u8>> = vec![
-            b"C:\\Games\\suspect :/ :\\".to_vec(),
+            b"C:\\Games\\example :/ :\\".to_vec(),
             wide(r"C:\Users\Someone\x :/ :\"),
             b"Quintess".to_vec(),
             Vec::new(),
@@ -3192,7 +3192,7 @@ mod tests {
         std::fs::write(&log, "x".repeat(MAX_SPAWN as usize + 10) + "\nwarped from C:\\Users\\Quintessa\\scuba\n").unwrap();
         zip.add_text("state/spawn_spot.log", &log, MAX_SPAWN, &player(), &on_disk);
         let read = unzip(&zip.finish(0));
-        assert_eq!(read[0].raw, b"warped from <HOME>\\suspect\n");
+        assert_eq!(read[0].raw, b"warped from <HOME>\\example\n");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

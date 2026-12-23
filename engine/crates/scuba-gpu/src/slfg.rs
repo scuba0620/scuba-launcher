@@ -2287,7 +2287,7 @@ fn set_switch(functions: &Functions, state: &mut State, on: bool, wanted: u32, s
     let mut minimal = state.minimal_options;
     let try_set = |enable: bool, gen_count: u32, target: Option<u32>, minimal: &mut bool| -> i32 {
         let code = try_set_mode(enable, gen_count, target, *minimal);
-        // Only retry with minimal (v0.6.3/Vodka zeroed-format) options on gen_count == 1 so a
+        // Only retry with minimal (zeroed-format) options on gen_count == 1 so a
         // normal higher-multiplier step-down (e.g. 4x -> 2x) never double-calls slDLSSGSetOptions.
         if !dlssg_result_ok(code) && enable && gen_count == 1 && !*minimal {
             let retry = try_set_mode(enable, gen_count, target, true);

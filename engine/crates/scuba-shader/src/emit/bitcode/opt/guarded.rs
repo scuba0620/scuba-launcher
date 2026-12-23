@@ -1,7 +1,7 @@
 //! Recover structured fast-skip branches around expensive private lighting,
 //! shadow, and material dependency cones feeding one or more `Select` ops.
 //!
-//! Adapted from @frizzynero (nerofrizzy/Whiskey v0.1.1) and vodka-upstream.
+//! Adapted from @frizzynero (nerofrizzy/Whiskey v0.1.1) (NOTICE.md).
 //!
 //! Supports:
 //! - Statically wave-uniform predicates (`CondBr(cond, ...)`), merging via

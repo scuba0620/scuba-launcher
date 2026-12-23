@@ -11,7 +11,7 @@
 //! One weather choice, `SCUBA_WEATHER=off|fix|varied` ([`choice`]): `off` is
 //! the game's own weather, which follows the story chapters, and nothing here
 //! or in `scuba_weather` is installed; `fix` is these fixes; `varied` is the
-//! built-in varied weather (`scuba_weather`, ported from Beer 0.13.0). Never
+//! built-in varied weather (`scuba_weather`, credits in NOTICE.md). Never
 //! both: they drive the same weather and would fight. Unset or empty,
 //! `SCUBA_WEATHER_FIX` decides as it always did.
 //!

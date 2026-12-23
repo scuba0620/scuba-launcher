@@ -27,7 +27,7 @@
 //! With no budget reported the zone is [`Zone::Blind`]: the cache takes half
 //! the room.
 //!
-//! Ported from VIctory Suspect 2.0.0 (GPL-3.0-or-later).
+//! Ported (NOTICE.md) (GPL-3.0-or-later).
 use std::sync::atomic::{AtomicU8, AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock};
 

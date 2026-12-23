@@ -788,7 +788,7 @@ pub(crate) fn take(frame: FrameKey) -> Held {
     held
 }
 
-/// A Beer evaluate consumes only the submitted app frame (or earlier passes of
+/// A Always evaluate consumes only the submitted app frame (or earlier passes of
 /// its own list). Captures after this evaluate cannot be charged to it.
 pub(crate) fn take_for_eval(frame: FrameKey) -> Held {
     if matches!(frame, FrameKey::Legacy(_)) {
@@ -1711,7 +1711,7 @@ mod tests {
         // Bind the producer's key before translation. Evaluate can obtain the
         // same key while the preceding present advances the submission counter.
         let captured = translating(Some(key), None, || surface_capture_frame(Some(frame), &|_, _| {
-            panic!("Beer must not read the title frame")
+            panic!("Always must not read the title frame")
         }));
         assert_eq!(captured, Some(key));
         assert!(take(key).water.is_none());

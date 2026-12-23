@@ -21,7 +21,7 @@ try {
     $start.RedirectStandardOutput = $true
     $start.RedirectStandardError = $true
     # The engine's own defaults, and nothing of the player's folders.
-    foreach ($k in @($start.Environment.Keys)) { if ($k -match '^(SCUBA|VICTORY)_') { [void]$start.Environment.Remove($k) } }
+    foreach ($k in @($start.Environment.Keys)) { if ($k -match '^SCUBA_') { [void]$start.Environment.Remove($k) } }
     $start.Environment['SCUBA_DATA_DIR'] = "$work\data"
     $start.Environment['SCUBA_CACHE_DIR'] = "$work\cache"
     $p = [Diagnostics.Process]::Start($start)

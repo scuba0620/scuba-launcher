@@ -23,7 +23,7 @@ const SPARSE_EVERY: u32 = 256;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TitleMode {
     Off,
-    Beer,
+    Always,
     Hooks,
     Full,
 }
@@ -32,7 +32,7 @@ impl TitleMode {
     fn name(self) -> &'static str {
         match self {
             TitleMode::Off => "off",
-            TitleMode::Beer => "beer",
+            TitleMode::Always => "always",
             TitleMode::Hooks => "hooks",
             TitleMode::Full => "full",
         }
@@ -42,11 +42,11 @@ impl TitleMode {
 pub(crate) fn parse_title_mode(value: Option<&str>) -> TitleMode {
     match value.map(|v| v.trim().to_ascii_lowercase()).as_deref() {
         None | Some("" | "0" | "off") => TitleMode::Off,
-        Some("beer") => TitleMode::Beer,
+        Some("always") => TitleMode::Always,
         Some("hooks") => TitleMode::Hooks,
         Some("full") => TitleMode::Full,
         Some(other) => {
-            tracing::warn!("SCUBA_RR_RAW_TITLE={other}: expected beer, hooks or full; leaving off");
+            tracing::warn!("SCUBA_RR_RAW_TITLE={other}: expected always, hooks or full; leaving off");
             TitleMode::Off
         }
     }
@@ -117,12 +117,12 @@ pub(crate) fn backend_for(
 }
 
 fn asked_mode(title: TitleMode) -> TitleMode {
-    if title == TitleMode::Off { TitleMode::Beer } else { title }
+    if title == TitleMode::Off { TitleMode::Always } else { title }
 }
 
 fn gpu_mode(mode: TitleMode) -> scuba_gpu::rrraw::TitleMode {
     match mode {
-        TitleMode::Beer => scuba_gpu::rrraw::TitleMode::Beer,
+        TitleMode::Always => scuba_gpu::rrraw::TitleMode::Always,
         TitleMode::Full => scuba_gpu::rrraw::TitleMode::Full,
         TitleMode::Off | TitleMode::Hooks => scuba_gpu::rrraw::TitleMode::Hooks,
     }
@@ -141,7 +141,7 @@ pub(crate) enum Place {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Site {
     pub(crate) name: &'static str,
-    pub(crate) beer_site: u8,
+    pub(crate) always_site: u8,
     pub(crate) rva: usize,
     pub(crate) expect: &'static [u8],
     pub(crate) place: Place,
@@ -150,34 +150,34 @@ pub(crate) struct Site {
 const HALF_GRID: &[u8] = &[1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];
 const FULL_GRID: &[u8] = &[0; 12];
 
-pub(crate) const BEER_SITES: [Site; 7] = [
+pub(crate) const ALWAYS_SITES: [Site; 7] = [
     Site {
         name: "upscale_store",
-        beer_site: 1,
+        always_site: 1,
         rva: 0x015E_B674,
         expect: &[0x0f, 0x97, 0x05, 0xdd, 0x28, 0x56, 0x05],
         place: Place::Write(&[0xc6, 0x05, 0xdd, 0x28, 0x56, 0x05, 0x00]),
     },
     Site {
         name: "spatial_store",
-        beer_site: 2,
+        always_site: 2,
         rva: 0x01EE_D726,
         expect: &[0x8b, 0x8d, 0x38, 0x01, 0x00, 0x00],
         place: Place::Write(&[0x31, 0xc9, 0x0f, 0x1f, 0x40, 0x00]),
     },
     Site {
         name: "cut_each_frame",
-        beer_site: 3,
+        always_site: 3,
         rva: 0x0022_AF09,
         expect: &[0x0f, 0x84, 0x03, 0x01, 0x00, 0x00],
         place: Place::Write(&[0x66, 0x0f, 0x1f, 0x44, 0x00, 0x00]),
     },
-    Site { name: "grid_low", beer_site: 4, rva: 0x06B4_D780, expect: HALF_GRID, place: Place::Write(FULL_GRID) },
-    Site { name: "grid_medium", beer_site: 5, rva: 0x06B4_D880, expect: HALF_GRID, place: Place::Write(FULL_GRID) },
-    Site { name: "grid_high", beer_site: 6, rva: 0x06B4_D980, expect: HALF_GRID, place: Place::Write(FULL_GRID) },
+    Site { name: "grid_low", always_site: 4, rva: 0x06B4_D780, expect: HALF_GRID, place: Place::Write(FULL_GRID) },
+    Site { name: "grid_medium", always_site: 5, rva: 0x06B4_D880, expect: HALF_GRID, place: Place::Write(FULL_GRID) },
+    Site { name: "grid_high", always_site: 6, rva: 0x06B4_D980, expect: HALF_GRID, place: Place::Write(FULL_GRID) },
     Site {
         name: "no_screen_space",
-        beer_site: 7,
+        always_site: 7,
         rva: 0x0359_2879,
         expect: &[0x0f, 0x93, 0xc0],
         place: Place::Write(&[0xb0, 0x00, 0x90]),
@@ -187,49 +187,49 @@ pub(crate) const BEER_SITES: [Site; 7] = [
 pub(crate) const ROUTE_SITES: [Site; 7] = [
     Site {
         name: "route_pick",
-        beer_site: 0,
+        always_site: 0,
         rva: 0x007E_93FB,
         expect: &[0x75, 0x09, 0x83, 0x3d, 0x68, 0xf0, 0x3a, 0x07, 0x00, 0x74, 0x28, 0xe8, 0x35, 0xbd, 0x88, 0xff, 0x8a, 0x0d, 0x5b, 0xf0, 0x3a, 0x07, 0x80, 0xe1, 0x40, 0x80, 0xf9, 0x01, 0xb9, 0x07, 0x00, 0x00, 0x00, 0x83, 0xd9, 0x00, 0x84, 0xc0, 0xb8, 0x06, 0x00, 0x00, 0x00, 0x0f, 0x45, 0xc1, 0x48, 0x83, 0xc4, 0x28, 0xc3, 0xe8, 0xcd, 0x3a, 0xef, 0x04, 0x89, 0x05, 0x33, 0xf0, 0x3a, 0x07, 0xeb, 0xcb],
         place: Place::Check,
     },
     Site {
         name: "route_caps_fill",
-        beer_site: 0,
+        always_site: 0,
         rva: 0x056D_CF00,
         expect: &[0x56, 0x48, 0x83, 0xec, 0x30, 0x48, 0x8d, 0x74, 0x24, 0x24, 0x48, 0x8d, 0x4c, 0x24, 0x28, 0xc7, 0x06, 0x00, 0x00, 0x00, 0x00, 0x48, 0x89, 0x31, 0xe8, 0xf3, 0x91, 0x19, 0xfb, 0x8b, 0x06, 0x48, 0x83, 0xc4, 0x30, 0x5e, 0xc3],
         place: Place::Check,
     },
     Site {
         name: "route_caps_query",
-        beer_site: 0,
+        always_site: 0,
         rva: 0x0087_6110,
         expect: &[0x56, 0x48, 0x83, 0xec, 0x20, 0x48, 0x89, 0xce, 0x31, 0xc9, 0xe8, 0x91, 0x32, 0xf7, 0xff, 0x48, 0x85, 0xc0, 0x74, 0x0d, 0x48, 0x8b, 0x16, 0x4c, 0x8b, 0x00, 0x48, 0x89, 0xc1, 0x41, 0xff, 0x50, 0x08, 0xb9, 0x01, 0x00, 0x00, 0x00, 0xe8, 0x75, 0x32, 0xf7, 0xff, 0x48, 0x85, 0xc0, 0x74, 0x0d, 0x48, 0x8b, 0x16, 0x4c, 0x8b, 0x00, 0x48, 0x89, 0xc1, 0x41, 0xff, 0x50, 0x08, 0xb9, 0x02, 0x00, 0x00, 0x00, 0xe8, 0x59, 0x32, 0xf7, 0xff, 0x48, 0x85, 0xc0, 0x74, 0x0d, 0x48, 0x8b, 0x16, 0x4c, 0x8b, 0x00, 0x48, 0x89, 0xc1, 0x41, 0xff, 0x50, 0x08, 0xb9, 0x03, 0x00, 0x00, 0x00, 0xe8, 0x3d, 0x32, 0xf7, 0xff, 0x48, 0x85, 0xc0, 0x74, 0x0d, 0x48, 0x8b, 0x16, 0x4c, 0x8b, 0x00, 0x48, 0x89, 0xc1, 0x41, 0xff, 0x50, 0x08, 0xb9, 0x04, 0x00, 0x00, 0x00, 0xe8, 0x21, 0x32, 0xf7, 0xff, 0x48, 0x85, 0xc0, 0x74, 0x0d, 0x48, 0x8b, 0x16, 0x4c, 0x8b, 0x00, 0x48, 0x89, 0xc1, 0x41, 0xff, 0x50, 0x08, 0xb9, 0x05, 0x00, 0x00, 0x00, 0xe8, 0x05, 0x32, 0xf7, 0xff, 0x48, 0x85, 0xc0, 0x74, 0x0d, 0x48, 0x8b, 0x16, 0x4c, 0x8b, 0x00, 0x48, 0x89, 0xc1, 0x41, 0xff, 0x50, 0x08, 0xb9, 0x06, 0x00, 0x00, 0x00, 0xe8, 0xe9, 0x31, 0xf7, 0xff, 0x48, 0x85, 0xc0, 0x74, 0x0d, 0x48, 0x8b, 0x16, 0x4c, 0x8b, 0x00, 0x48, 0x89, 0xc1, 0x41, 0xff, 0x50, 0x08, 0xb9, 0x07, 0x00, 0x00, 0x00, 0xe8, 0xcd, 0x31, 0xf7, 0xff, 0x48, 0x85, 0xc0, 0x74, 0x15, 0x48, 0x8b, 0x08, 0x48, 0x8b, 0x16, 0x4c, 0x8b, 0x41, 0x08, 0x48, 0x89, 0xc1, 0x48, 0x83, 0xc4, 0x20, 0x5e, 0x49, 0xff, 0xe0, 0x90, 0x48, 0x83, 0xc4, 0x20, 0x5e, 0xc3],
         place: Place::Check,
     },
     Site {
         name: "route_providers",
-        beer_site: 0,
+        always_site: 0,
         rva: 0x007E_93B0,
         expect: &[0x48, 0x83, 0xec, 0x28, 0x83, 0xf9, 0x06, 0x75, 0x11, 0xe8, 0xd2, 0x00, 0x00, 0x00, 0x48, 0x8d, 0x05, 0x7b, 0xfc, 0x3a, 0x07, 0x48, 0x83, 0xc4, 0x28, 0xc3, 0x83, 0xf9, 0x07, 0x74, 0x04, 0x31, 0xc0, 0xeb, 0xf2, 0xe8, 0xe8, 0x07, 0xef, 0x04, 0x48, 0x8d, 0x05, 0x29, 0xfa, 0x3a, 0x07, 0xeb, 0xe4],
         place: Place::Check,
     },
     Site {
         name: "route_fidelityfx_once",
-        beer_site: 0,
+        always_site: 0,
         rva: 0x056D_9BC0,
         expect: &[0x48, 0x83, 0xec, 0x28, 0x8b, 0x0d, 0x62, 0xef, 0x72, 0x01, 0x65, 0x48, 0x8b, 0x14, 0x25, 0x58, 0x00, 0x00, 0x00, 0x8b, 0x05, 0x5f, 0xf4, 0x4b, 0x02, 0x48, 0x8b, 0x0c, 0xca, 0x3b, 0x81, 0x04, 0x00, 0x00, 0x00, 0x7e, 0x2a, 0x48, 0x8d, 0x0d, 0x4c, 0xf4, 0x4b, 0x02, 0xe8, 0xdb, 0x1c, 0xf0, 0xff, 0x83, 0x3d, 0x40, 0xf4, 0x4b, 0x02, 0xff, 0x75, 0x15, 0xe8, 0x21, 0x00, 0x00, 0x00, 0x48, 0x8d, 0x0d, 0x32, 0xf4, 0x4b, 0x02, 0x48, 0x83, 0xc4, 0x28, 0xe9, 0x25, 0x1d, 0xf0, 0xff, 0x90, 0x48, 0x83, 0xc4, 0x28, 0xc3],
         place: Place::Check,
     },
     Site {
         name: "route_fidelityfx_made",
-        beer_site: 0,
+        always_site: 0,
         rva: 0x056D_9C20,
         expect: &[0xc5, 0xf8, 0x28, 0x0d, 0x08, 0x9b, 0xa8, 0x00, 0xc5, 0xf8, 0x28, 0x1d, 0x10, 0x9b, 0xa8, 0x00, 0xc5, 0xf8, 0x28, 0x15, 0x18, 0x9b, 0xa8, 0x00, 0x31, 0xc0, 0xc5, 0xf8, 0x57, 0xc0, 0x48, 0x8d, 0x0d, 0x0b, 0x6f, 0xc2, 0x00, 0xc7, 0x05, 0xc1, 0xf1, 0x4b, 0x02, 0x07, 0x00, 0x00, 0x00, 0x48, 0x89, 0x05, 0xce, 0xf1, 0x4b, 0x02, 0xc5, 0xfc, 0x11, 0x05, 0xde, 0xf1, 0x4b, 0x02, 0xc5, 0xfc, 0x11, 0x05, 0xfa, 0xf1, 0x4b, 0x02, 0xc5, 0xfc, 0x11, 0x05, 0x0a, 0xf2, 0x4b, 0x02, 0x48, 0x89, 0x0d, 0x93, 0xf1, 0x4b, 0x02],
         place: Place::Check,
     },
     Site {
         name: "route_fidelityfx_caps",
-        beer_site: 0,
+        always_site: 0,
         rva: 0x05EB_E2D0,
         expect: &[0x80, 0x0a, 0x40, 0xc3],
         place: Place::Check,
@@ -238,7 +238,7 @@ pub(crate) const ROUTE_SITES: [Site; 7] = [
 
 pub(crate) const FRAME_HOOK: Site = Site {
     name: "frame_hook",
-    beer_site: 0,
+    always_site: 0,
     rva: 0x0022_AEF9,
     expect: &[0xe8, 0x62, 0x37, 0xe0, 0x01],
     place: Place::FrameHook,
@@ -246,7 +246,7 @@ pub(crate) const FRAME_HOOK: Site = Site {
 
 pub(crate) const TRACE_STUB: Site = Site {
     name: "trace_stub",
-    beer_site: 0,
+    always_site: 0,
     rva: 0x0359_2869,
     expect: &[
         0xc5, 0xfa, 0x10, 0x05, 0x4b, 0x90, 0x5b, 0x07, 0xc5, 0xf8, 0x2e, 0x05, 0x5f, 0x46, 0xa3, 0x02, 0x0f, 0x93,
@@ -257,7 +257,7 @@ pub(crate) const TRACE_STUB: Site = Site {
 
 pub(crate) const CUT_STUB: Site = Site {
     name: "cut_stub",
-    beer_site: 0,
+    always_site: 0,
     rva: 0x0022_AF02,
     expect: &[0x80, 0x3d, 0x2f, 0x31, 0x92, 0x06, 0x00],
     place: Place::CutStub,
@@ -265,7 +265,7 @@ pub(crate) const CUT_STUB: Site = Site {
 
 pub(crate) const SPATIAL_STUB: Site = Site {
     name: "spatial_stub",
-    beer_site: 0,
+    always_site: 0,
     rva: 0x01EE_D73E,
     expect: &[0x89, 0x0d, 0xec, 0x08, 0xc6, 0x04],
     place: Place::SpatialStub,
@@ -273,7 +273,7 @@ pub(crate) const SPATIAL_STUB: Site = Site {
 
 pub(crate) const FRAME_PUBLISH: Site = Site {
     name: "frame_publish",
-    beer_site: 0,
+    always_site: 0,
     rva: 0x0022_AF7F,
     expect: &[
         0xe8, 0x4c, 0xa4, 0xfd, 0x04, 0x8b, 0x0d, 0x16, 0x32, 0x54, 0x08, 0x41, 0xb8, 0xff, 0xff, 0x00, 0x00, 0xba,
@@ -286,7 +286,7 @@ pub(crate) const FRAME_PUBLISH: Site = Site {
 
 pub(crate) const FRAME_MASK: Site = Site {
     name: "frame_mask",
-    beer_site: 0,
+    always_site: 0,
     rva: FRAME_MASK_GETTER,
     expect: &[
         0xe9, 0x0b, 0x00, 0x00, 0x00, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0x56, 0x48,
@@ -310,9 +310,9 @@ fn checked(site: Site) -> Site {
 pub(crate) fn plan(mode: TitleMode) -> Vec<Site> {
     match mode {
         TitleMode::Off => Vec::new(),
-        TitleMode::Beer => [ROUTE_SITES.as_slice(), BEER_SITES.as_slice()].concat(),
+        TitleMode::Always => [ROUTE_SITES.as_slice(), ALWAYS_SITES.as_slice()].concat(),
         TitleMode::Hooks | TitleMode::Full => {
-            let [s1, s2, s3, s4, s5, s6, s7] = BEER_SITES;
+            let [s1, s2, s3, s4, s5, s6, s7] = ALWAYS_SITES;
             let hooked = [
                 checked(s2),
                 checked(s3),
@@ -356,13 +356,13 @@ impl ArmOutcome {
     }
 
     pub(crate) fn report(&self, mode: TitleMode, sites: &[Site]) -> scuba_gpu::rrraw::ArmReport {
-        let in_place = |(s, (&m, &p)): (&Site, (&bool, &bool))| m && s.beer_site > 0 && (self.code != "not_placed" || p);
+        let in_place = |(s, (&m, &p)): (&Site, (&bool, &bool))| m && s.always_site > 0 && (self.code != "not_placed" || p);
         let sites_in = sites
             .iter()
             .zip(self.matched.iter().zip(&self.placed))
             .filter(|&pair| in_place(pair))
-            .fold(0, |mask, (s, _)| mask | 1 << (s.beer_site - 1));
-        let guards_held = sites.iter().zip(&self.matched).all(|(s, &m)| m || s.beer_site > 0);
+            .fold(0, |mask, (s, _)| mask | 1 << (s.always_site - 1));
+        let guards_held = sites.iter().zip(&self.matched).all(|(s, &m)| m || s.always_site > 0);
         scuba_gpu::rrraw::ArmReport {
             sites: if guards_held { sites_in } else { 0 },
             hooks: if self.ok { self.hooks_mask(sites) } else { 0 },
@@ -383,8 +383,8 @@ impl ArmOutcome {
         sites
             .iter()
             .zip(&self.matched)
-            .filter(|(s, m)| **m && s.beer_site > 0)
-            .fold(0, |mask, (s, _)| mask | 1 << (s.beer_site - 1))
+            .filter(|(s, m)| **m && s.always_site > 0)
+            .fold(0, |mask, (s, _)| mask | 1 << (s.always_site - 1))
     }
 
     pub(crate) fn hooks_mask(&self, sites: &[Site]) -> u8 {
@@ -640,7 +640,7 @@ static PICK_SAID: AtomicBool = AtomicBool::new(false);
 
 const FIDELITYFX_PICK: u32 = 7;
 
-const MODES: [TitleMode; 4] = [TitleMode::Off, TitleMode::Beer, TitleMode::Hooks, TitleMode::Full];
+const MODES: [TitleMode; 4] = [TitleMode::Off, TitleMode::Always, TitleMode::Hooks, TitleMode::Full];
 
 fn armed_mode() -> TitleMode {
     MODES[usize::from(ARMED_MODE.load(Relaxed)) % MODES.len()]
@@ -655,7 +655,7 @@ pub fn armed() -> bool {
 /// the first pick other than FidelityFX is logged and disarms the host's raw chain for the rest of the boot.
 pub fn route_picked(answered: u32) -> bool {
     route_picked_with(answered, hand_to_host);
-    armed_mode() != TitleMode::Beer || answered == FIDELITYFX_PICK
+    armed_mode() != TitleMode::Always || answered == FIDELITYFX_PICK
 }
 
 pub(crate) fn route_picked_with(answered: u32, report: impl FnOnce(scuba_gpu::rrraw::ArmReport)) {
@@ -679,11 +679,11 @@ pub(crate) fn asked() -> bool {
 }
 
 pub(crate) fn asked_in(mode: TitleMode, frame_asked: bool) -> bool {
-    mode == TitleMode::Beer || frame_asked
+    mode == TitleMode::Always || frame_asked
 }
 
 pub(crate) fn token_for(mode: TitleMode, armed: bool) -> bool {
-    armed && matches!(mode, TitleMode::Beer | TitleMode::Hooks)
+    armed && matches!(mode, TitleMode::Always | TitleMode::Hooks)
 }
 
 pub(crate) fn next_frame(published: u32, wide: bool) -> u32 {
@@ -975,7 +975,7 @@ pub(crate) fn hooked_mode(mode: TitleMode) -> bool {
 
 pub(crate) unsafe fn on_reset(base: usize) {
     if hooked_mode(armed_mode()) {
-        for s in &BEER_SITES[3..6] {
+        for s in &ALWAYS_SITES[3..6] {
             unsafe { std::ptr::write_bytes((base + s.rva) as *mut u8, 0, FULL_GRID.len()) };
         }
     }
@@ -1123,7 +1123,7 @@ pub(crate) fn settings_applied(reflection: Option<f64>, gi: Option<f64>) {
 mod tests {
     use super::*;
 
-    const BEER_TABLE: [(usize, &[u8], &[u8]); 7] = [
+    const ALWAYS_TABLE: [(usize, &[u8], &[u8]); 7] = [
         (0x15e_b674, &[0x0f, 0x97, 0x05, 0xdd, 0x28, 0x56, 0x05], &[0xc6, 0x05, 0xdd, 0x28, 0x56, 0x05, 0x00]),
         (0x1ee_d726, &[0x8b, 0x8d, 0x38, 0x01, 0x00, 0x00], &[0x31, 0xc9, 0x0f, 0x1f, 0x40, 0x00]),
         (0x22_af09, &[0x0f, 0x84, 0x03, 0x01, 0x00, 0x00], &[0x66, 0x0f, 0x1f, 0x44, 0x00, 0x00]),
@@ -1248,20 +1248,20 @@ mod tests {
     }
 
     #[test]
-    fn the_site_table_is_beers_byte_for_byte() {
-        assert_eq!(BEER_SITES.len(), BEER_TABLE.len());
-        for (i, (s, (rva, expect, write))) in BEER_SITES.iter().zip(BEER_TABLE).enumerate() {
+    fn the_site_table_is_alwayss_byte_for_byte() {
+        assert_eq!(ALWAYS_SITES.len(), ALWAYS_TABLE.len());
+        for (i, (s, (rva, expect, write))) in ALWAYS_SITES.iter().zip(ALWAYS_TABLE).enumerate() {
             assert_eq!((s.rva, s.expect, write_of(s)), (rva, expect, write), "{}", s.name);
             assert_eq!(s.expect.len(), write.len(), "{}", s.name);
-            assert_eq!(usize::from(s.beer_site), i + 1, "{}", s.name);
+            assert_eq!(usize::from(s.always_site), i + 1, "{}", s.name);
         }
-        let beer: Vec<Site> = plan(TitleMode::Beer).into_iter().filter(|s| s.beer_site > 0).collect();
-        assert_eq!(beer, BEER_SITES.to_vec());
+        let always: Vec<Site> = plan(TitleMode::Always).into_iter().filter(|s| s.always_site > 0).collect();
+        assert_eq!(always, ALWAYS_SITES.to_vec());
     }
 
     #[test]
     fn a_stock_image_is_armed_at_every_site() {
-        let sites = plan(TitleMode::Beer);
+        let sites = plan(TitleMode::Always);
         let mut image = Image::stock(&sites);
         let (outcome, writes) = image.arm(&sites, None);
         assert!(outcome.ok, "{}", outcome.reason);
@@ -1278,7 +1278,7 @@ mod tests {
 
     #[test]
     fn one_flipped_byte_at_any_site_writes_nothing() {
-        for mode in [TitleMode::Beer, TitleMode::Hooks, TitleMode::Full] {
+        for mode in [TitleMode::Always, TitleMode::Hooks, TitleMode::Full] {
             let sites = plan(mode);
             for (i, s) in sites.iter().enumerate() {
                 let mut image = Image::stock(&sites);
@@ -1299,7 +1299,7 @@ mod tests {
 
     #[test]
     fn a_failed_placement_puts_back_every_site_already_placed() {
-        for mode in [TitleMode::Beer, TitleMode::Hooks, TitleMode::Full] {
+        for mode in [TitleMode::Always, TitleMode::Hooks, TitleMode::Full] {
             let sites = plan(mode);
             for (i, s) in sites.iter().enumerate() {
                 let mut image = Image::stock(&sites);
@@ -1318,7 +1318,7 @@ mod tests {
 
     #[test]
     fn a_failed_placement_whose_undo_also_fails_is_a_startup_error() {
-        for mode in [TitleMode::Beer, TitleMode::Hooks, TitleMode::Full] {
+        for mode in [TitleMode::Always, TitleMode::Hooks, TitleMode::Full] {
             let sites = plan(mode);
             let stuck_at = sites.iter().position(|s| s.place != Place::Check).expect("a placed site");
             let failing_at = sites.len() - 1;
@@ -1341,7 +1341,7 @@ mod tests {
 
     #[test]
     fn nothing_is_placed_without_the_settings_hook_the_reset_hook_or_an_image_base() {
-        for mode in [TitleMode::Beer, TitleMode::Hooks, TitleMode::Full] {
+        for mode in [TitleMode::Always, TitleMode::Hooks, TitleMode::Full] {
             let sites = plan(mode);
             for (base, settings_hooked, reset_hooked, reason) in [
                 (1, false, true, "settings_hook_missing"),
@@ -1517,7 +1517,7 @@ mod tests {
             assert_eq!(
                 order,
                 [
-                    BEER_SITES[0].place,
+                    ALWAYS_SITES[0].place,
                     Place::SpatialStub,
                     Place::CutStub,
                     Place::FrameHook,
@@ -1528,7 +1528,7 @@ mod tests {
                 ]
             );
             let checked: Vec<u8> =
-                sites.iter().filter(|s| s.place == Place::Check && !ROUTE_SITES.contains(s)).map(|s| s.beer_site).collect();
+                sites.iter().filter(|s| s.place == Place::Check && !ROUTE_SITES.contains(s)).map(|s| s.always_site).collect();
             assert_eq!(checked, [2, 3, 7, 0, 0]);
         }
     }
@@ -1538,23 +1538,23 @@ mod tests {
         let _serial = title_guard::serial();
         let sites = plan(TitleMode::Off);
         assert!(sites.is_empty());
-        let mut image = Image::stock(&BEER_SITES);
+        let mut image = Image::stock(&ALWAYS_SITES);
         let before = image.bytes.clone();
         let (outcome, touched) = image.arm(&sites, None);
         assert_eq!((touched, outcome.hooks_mask(&sites), outcome.sites_mask(&sites)), (0, 0, 0));
         assert_eq!(image.bytes, before);
         assert!(!armed());
-        for mode in [TitleMode::Off, TitleMode::Beer, TitleMode::Hooks, TitleMode::Full] {
+        for mode in [TitleMode::Off, TitleMode::Always, TitleMode::Hooks, TitleMode::Full] {
             assert!(!token_for(mode, false), "{mode:?}");
         }
     }
 
     #[test]
-    fn the_mode_is_off_unless_beer_hooks_or_full_is_asked() {
+    fn the_mode_is_off_unless_always_hooks_or_full_is_asked() {
         for off in [None, Some(""), Some("0"), Some("off"), Some("hook"), Some("1"), Some("arm")] {
             assert_eq!(parse_title_mode(off), TitleMode::Off, "{off:?}");
         }
-        assert_eq!(parse_title_mode(Some(" Beer ")), TitleMode::Beer);
+        assert_eq!(parse_title_mode(Some(" Always ")), TitleMode::Always);
         assert_eq!(parse_title_mode(Some("HOOKS")), TitleMode::Hooks);
         assert_eq!(parse_title_mode(Some("full")), TitleMode::Full);
     }
@@ -1571,8 +1571,8 @@ mod tests {
         assert_eq!(target(4, 8), i64::from(TRACE_INPUT));
         assert_eq!(&r[8..12], [0xc5, 0xf8, 0x2e, 0x05]);
         assert_eq!(target(12, 16), i64::from(TRACE_ONE));
-        assert_eq!(&r[16..], BEER_SITES[6].expect);
-        assert_eq!(TRACE_STUB.rva + 16, BEER_SITES[6].rva);
+        assert_eq!(&r[16..], ALWAYS_SITES[6].expect);
+        assert_eq!(TRACE_STUB.rva + 16, ALWAYS_SITES[6].rva);
     }
 
     #[test]
@@ -1631,7 +1631,7 @@ mod tests {
         assert_eq!(grid_row(3), Some(0x06B4_DA80));
         assert_eq!(grid_row(-1), None);
         assert_eq!(grid_row(4), None);
-        for (t, s) in BEER_SITES[3..6].iter().enumerate() {
+        for (t, s) in ALWAYS_SITES[3..6].iter().enumerate() {
             assert_eq!(grid_row(t as i32), Some(s.rva));
         }
     }
@@ -1797,11 +1797,11 @@ mod tests {
             }
             live.put(FRAME_HOOK_TARGET, &[0xc3]);
             live.put(FRAME_HOOK.rva + FRAME_HOOK.expect.len(), &[0x90; 4]);
-            live.put(BEER_SITES[2].rva + BEER_SITES[2].expect.len(), &[0xb0, 0x01, 0xc3]);
+            live.put(ALWAYS_SITES[2].rva + ALWAYS_SITES[2].expect.len(), &[0xb0, 0x01, 0xc3]);
             live.put(CUT_SKIPPED, &[0xb0, 0x00, 0xc3]);
             live.put(SPATIAL_STUB.rva + SPATIAL_STUB.expect.len(), &[0xc3]);
             live.put(TRACE_STUB.rva + TRACE_STUB.expect.len(), &[0xc3]);
-            live.put(BEER_SITES[0].rva + BEER_SITES[0].expect.len(), &[0xc3]);
+            live.put(ALWAYS_SITES[0].rva + ALWAYS_SITES[0].expect.len(), &[0xc3]);
             live.put(TRACE_ONE as usize, &1.0f32.to_le_bytes());
             live.put(SR_UPSCALE, &[1]);
             live.put(SR_SPATIAL, &spatial.to_le_bytes());
@@ -2041,7 +2041,7 @@ mod tests {
         live.frame();
         unsafe { on_reset(live.base) };
         assert_eq!(live.byte(SR_UPSCALE), 1);
-        live.run(BEER_SITES[0].rva);
+        live.run(ALWAYS_SITES[0].rva);
         assert_eq!(live.byte(SR_UPSCALE), 0);
         assert_eq!(FRAME.title_upscale.load(Relaxed), 2);
     }
@@ -2118,17 +2118,17 @@ mod tests {
     }
 
     #[test]
-    fn a_beer_boot_is_asked_on_every_frame_and_a_hooked_boot_only_when_its_frame_asks() {
+    fn a_always_boot_is_asked_on_every_frame_and_a_hooked_boot_only_when_its_frame_asks() {
         for mode in [TitleMode::Off, TitleMode::Hooks, TitleMode::Full] {
             assert!(!asked_in(mode, false), "{mode:?}");
             assert!(asked_in(mode, true), "{mode:?}");
         }
-        assert!(asked_in(TitleMode::Beer, false));
+        assert!(asked_in(TitleMode::Always, false));
     }
 
     #[test]
     fn undo_puts_back_only_the_bytes_it_placed() {
-        let s = BEER_SITES[0];
+        let s = ALWAYS_SITES[0];
         let placed = write_of(&s);
         let mut bytes = placed.to_vec();
         bytes[0] ^= 0x01;
@@ -2184,15 +2184,15 @@ mod tests {
         mock.guard(0, 0x0880_0000);
         let applies = APPLIES.load(Relaxed);
         let mut reports = Vec::new();
-        for title in [TitleMode::Off, TitleMode::Hooks, TitleMode::Beer] {
+        for title in [TitleMode::Off, TitleMode::Hooks, TitleMode::Always] {
             let asked = asked_at(title, true, ProbeMode::Off);
             let rr = || startup_backend(Some(scuba_gpu::dlss::DLSS_RR));
             assert_eq!(arm_asked(mock.base, asked, true, rr, |r| reports.push(r)), Ok(()), "{title:?}");
         }
         let hooks = scuba_gpu::rrraw::TitleMode::Hooks;
-        let beer = scuba_gpu::rrraw::TitleMode::Beer;
+        let always = scuba_gpu::rrraw::TitleMode::Always;
         let not_there = |title| gpu_report(0, 0, title, "rr_not_there");
-        assert_eq!(reports, [not_there(beer), not_there(hooks), not_there(beer)]);
+        assert_eq!(reports, [not_there(always), not_there(hooks), not_there(always)]);
         assert_eq!(mock.hits(), 0);
         assert!(!armed());
         assert_eq!(BASE.load(Relaxed), 0);
@@ -2212,7 +2212,7 @@ mod tests {
         let applies = APPLIES.load(Relaxed);
         let mut reports = Vec::new();
         let mut read = 0;
-        for title in [TitleMode::Beer, TitleMode::Hooks, TitleMode::Full] {
+        for title in [TitleMode::Always, TitleMode::Hooks, TitleMode::Full] {
             let asked = asked_at(title, false, ProbeMode::Off);
             let backend = || {
                 read += 1;
@@ -2226,7 +2226,7 @@ mod tests {
         assert_eq!(APPLIES.load(Relaxed), applies);
         assert_eq!(mock.hits(), 0);
         assert!(!armed());
-        assert_eq!(arm_asked(0, asked_at(TitleMode::Beer, false, ProbeMode::Sparse), true, || Ok(()), |_| {}), Ok(()));
+        assert_eq!(arm_asked(0, asked_at(TitleMode::Always, false, ProbeMode::Sparse), true, || Ok(()), |_| {}), Ok(()));
         settings_applied(Some(3.0), Some(2.0));
         assert!(APPLIES.load(Relaxed) > applies);
         TELEMETRY.store(false, Relaxed);
@@ -2290,7 +2290,7 @@ mod tests {
         const FIDELITYFX: usize = 0x07B9_8E08;
         const FIDELITYFX_TABLE: usize = 0x0630_0B50;
         const FIDELITYFX_CAPS: usize = 0x05EB_E2D0;
-        for mode in [TitleMode::Beer, TitleMode::Hooks, TitleMode::Full] {
+        for mode in [TitleMode::Always, TitleMode::Hooks, TitleMode::Full] {
             assert_eq!(plan(mode)[..ROUTE_SITES.len()], ROUTE_SITES, "{mode:?}");
         }
         let at = |s: &Site, disp: usize, next: usize| {
@@ -2324,7 +2324,7 @@ mod tests {
 
     #[test]
     fn an_armed_boot_notes_its_pick_and_disarms_the_host_once_on_the_first_pick_that_is_not_fidelityfx() {
-        for mode in [TitleMode::Beer, TitleMode::Hooks, TitleMode::Full] {
+        for mode in [TitleMode::Always, TitleMode::Hooks, TitleMode::Full] {
             let _serial = title_guard::serial();
             clear_globals();
             let mock = title_guard::Guarded::new(0x0880_0000);
@@ -2372,16 +2372,16 @@ mod tests {
         use scuba_gpu::rrraw::{self, state};
         let _serial = title_guard::serial();
         clear_globals();
-        let beer = scuba_gpu::rrraw::TitleMode::Beer;
-        assert!(rrraw::arm(gpu_report(rrraw::ArmReport::ALL_SITES, 0, beer, "ok")));
-        let _armed = title_guard::ArmedAs::new(TitleMode::Beer);
+        let always = scuba_gpu::rrraw::TitleMode::Always;
+        assert!(rrraw::arm(gpu_report(rrraw::ArmReport::ALL_SITES, 0, always, "ok")));
+        let _armed = title_guard::ArmedAs::new(TitleMode::Always);
         route_picked(7);
         assert!(rrraw::armed());
         let lines = logged(|| assert!(!route_picked(6)));
         assert!(!rrraw::armed());
         let host = starting(&lines, "SCUBA_RR_RAW_ARM ok=");
         assert_eq!(host.len(), 1, "{lines:?}");
-        assert!(host[0].starts_with("SCUBA_RR_RAW_ARM ok=0 sites=0000000 hooks=00 title=beer "), "{}", host[0]);
+        assert!(host[0].starts_with("SCUBA_RR_RAW_ARM ok=0 sites=0000000 hooks=00 title=always "), "{}", host[0]);
         assert!(host[0].ends_with(" reason=route_not_fidelityfx"), "{}", host[0]);
         let later = logged(|| assert!(route_picked(7)));
         assert!(starting(&later, "SCUBA_RR_RAW_ARM").is_empty());
@@ -2424,7 +2424,7 @@ mod tests {
     #[test]
     fn the_route_guard_holds_on_a_title_whose_tls_loads_the_loader_redirected_and_refuses_any_other_change() {
         let thunks_after = 0x1000;
-        for mode in [TitleMode::Beer, TitleMode::Hooks, TitleMode::Full] {
+        for mode in [TitleMode::Always, TitleMode::Hooks, TitleMode::Full] {
             let sites = plan(mode);
             let mut image = Image::stock(&sites);
             let start = image.bytes.as_mut_ptr() as usize;
@@ -2441,7 +2441,7 @@ mod tests {
                 log.extend(runs);
             }
             log.sort_by_key(|r| r.at);
-            let expected: &[&str] = if mode == TitleMode::Beer {
+            let expected: &[&str] = if mode == TitleMode::Always {
                 &["route_fidelityfx_once"]
             } else {
                 &["route_fidelityfx_once", "frame_mask"]
@@ -2496,9 +2496,9 @@ mod tests {
         const CASE: &str = "SCUBA_TEST_RR_RAW_BOOT";
         let Some(case) = std::env::var_os(CASE) else {
             let cases: [(&str, &[(&str, &str)]); 3] = [
-                ("arm", &[("SCUBA_RR_RAW", "1"), ("SCUBA_RR_RAW_TITLE", "beer")]),
+                ("arm", &[("SCUBA_RR_RAW", "1"), ("SCUBA_RR_RAW_TITLE", "always")]),
                 ("refuse", &[("SCUBA_RR_RAW", "1")]),
-                ("title_only", &[("SCUBA_RR_RAW_TITLE", "beer")]),
+                ("title_only", &[("SCUBA_RR_RAW_TITLE", "always")]),
             ];
             for (case, env) in cases {
                 let output = std::process::Command::new(std::env::current_exe().unwrap())
@@ -2534,17 +2534,17 @@ mod tests {
         match case.to_str() {
             Some("arm") => {
                 let lines = logged(|| assert_eq!(arm_at_boot(base, true), Ok(())));
-                assert_eq!(starting(&lines, "SCUBA_RR_RAW_TITLE"), [refused("beer", "boot_upscaler_not_rr")]);
+                assert_eq!(starting(&lines, "SCUBA_RR_RAW_TITLE"), [refused("always", "boot_upscaler_not_rr")]);
                 host(&lines, "boot_upscaler_not_rr");
             }
             Some("refuse") => {
                 let lines = logged(|| refuse_at_boot("not_retail_build"));
-                assert_eq!(starting(&lines, "SCUBA_RR_RAW_TITLE"), [refused("beer", "not_retail_build")]);
+                assert_eq!(starting(&lines, "SCUBA_RR_RAW_TITLE"), [refused("always", "not_retail_build")]);
                 host(&lines, "not_retail_build");
             }
             Some("title_only") => {
                 let lines = logged(|| refuse_at_boot("not_retail_build"));
-                assert_eq!(starting(&lines, "SCUBA_RR_RAW_TITLE"), [refused("beer", "rr_raw_unset")]);
+                assert_eq!(starting(&lines, "SCUBA_RR_RAW_TITLE"), [refused("always", "rr_raw_unset")]);
                 assert_eq!(starting(&lines, "SCUBA_RR_RAW_ARM"), Vec::<&str>::new());
             }
             other => panic!("{other:?}"),
@@ -2568,10 +2568,10 @@ mod tests {
             (TitleMode::Off, false, false),
             (TitleMode::Hooks, false, true),
             (TitleMode::Full, false, true),
-            (TitleMode::Beer, false, true),
+            (TitleMode::Always, false, true),
             (TitleMode::Hooks, false, false),
             (TitleMode::Hooks, true, false),
-            (TitleMode::Beer, true, false),
+            (TitleMode::Always, true, false),
         ] {
             assert_eq!(arm_for(mock.base, boot(title, requested, rr_boot), |r| reports.push(r)), Ok(()), "{title:?}");
         }
@@ -2579,8 +2579,8 @@ mod tests {
         assert!(!armed());
         assert_eq!(BASE.load(Relaxed), 0);
         let hooks = scuba_gpu::rrraw::TitleMode::Hooks;
-        let beer = scuba_gpu::rrraw::TitleMode::Beer;
-        assert_eq!(reports, [gpu_report(0, 0, hooks, "boot_upscaler_not_rr"), gpu_report(0, 0, beer, "boot_upscaler_not_rr")]);
+        let always = scuba_gpu::rrraw::TitleMode::Always;
+        assert_eq!(reports, [gpu_report(0, 0, hooks, "boot_upscaler_not_rr"), gpu_report(0, 0, always, "boot_upscaler_not_rr")]);
         let refused = arm_line(TitleMode::Hooks, &[], &ArmOutcome::refused("rr_raw_unset"));
         assert_eq!(refused, "SCUBA_RR_RAW_TITLE mode=hooks ok=0 sites=0000000 hooks=00 stubs=00 held=none reason=rr_raw_unset");
         let _ = unsafe { ((mock.base + SR_UPSCALE) as *const u8).read_volatile() };
@@ -2593,7 +2593,7 @@ mod tests {
         clear_globals();
         let mock = title_guard::Guarded::new(0x0880_0000);
         mock.guard(0, 0x0880_0000);
-        let mut boot = boot(TitleMode::Beer, true, true);
+        let mut boot = boot(TitleMode::Always, true, true);
         boot.backend = Err("alias_pool_shared");
         assert_eq!(boot_mode(boot.title, boot.requested, boot.backend), Err("alias_pool_shared"));
         let mut report = None;
@@ -2601,27 +2601,27 @@ mod tests {
         assert_eq!(mock.hits(), 0);
         assert!(!armed());
         let report = report.unwrap();
-        assert_eq!(report, gpu_report(0, 0, scuba_gpu::rrraw::TitleMode::Beer, "alias_pool_shared"));
+        assert_eq!(report, gpu_report(0, 0, scuba_gpu::rrraw::TitleMode::Always, "alias_pool_shared"));
         let line = arm_line(boot.title, &[], &ArmOutcome::refused(report.reason));
         assert!(line.contains("ok=0 sites=0000000") && line.ends_with("reason=alias_pool_shared"));
     }
 
     #[test]
-    fn rr_raw_arms_beer_unless_the_title_mode_names_another_and_only_on_an_rr_boot() {
-        for title in [TitleMode::Off, TitleMode::Beer, TitleMode::Hooks, TitleMode::Full] {
+    fn rr_raw_arms_always_unless_the_title_mode_names_another_and_only_on_an_rr_boot() {
+        for title in [TitleMode::Off, TitleMode::Always, TitleMode::Hooks, TitleMode::Full] {
             assert_eq!(boot_mode(title, false, Ok(())), Err("rr_raw_unset"), "{title:?}");
             assert!(raw_asked(title, true), "{title:?}");
             assert_eq!(raw_asked(title, false), title != TitleMode::Off, "{title:?}");
         }
-        assert_eq!(boot_mode(TitleMode::Off, true, Ok(())), Ok(TitleMode::Beer));
-        for title in [TitleMode::Beer, TitleMode::Hooks, TitleMode::Full] {
+        assert_eq!(boot_mode(TitleMode::Off, true, Ok(())), Ok(TitleMode::Always));
+        for title in [TitleMode::Always, TitleMode::Hooks, TitleMode::Full] {
             assert_eq!(boot_mode(title, true, Ok(())), Ok(title));
         }
         assert_eq!(boot_mode(TitleMode::Hooks, true, Err("rr_not_there")), Err("rr_not_there"));
     }
 
     #[test]
-    fn an_rr_raw_boot_arms_hooks_or_beer_and_hands_a_complete_report_of_that_mode_on() {
+    fn an_rr_raw_boot_arms_hooks_or_always_and_hands_a_complete_report_of_that_mode_on() {
         {
             let live = Live::stock(TitleMode::Hooks, 4);
             let mut reports = Vec::new();
@@ -2636,13 +2636,13 @@ mod tests {
             assert_eq!(live.frame(), 1);
             assert_eq!(live.word(SR_SPATIAL), 0);
         }
-        let live = Live::stock(TitleMode::Beer, 4);
+        let live = Live::stock(TitleMode::Always, 4);
         let mut reports = Vec::new();
-        assert_eq!(arm_for(live.base, boot(TitleMode::Beer, true, true), |r| reports.push(r)), Ok(()));
-        let complete = gpu_report(0x7f, 0, scuba_gpu::rrraw::TitleMode::Beer, "ok");
+        assert_eq!(arm_for(live.base, boot(TitleMode::Always, true, true), |r| reports.push(r)), Ok(()));
+        let complete = gpu_report(0x7f, 0, scuba_gpu::rrraw::TitleMode::Always, "ok");
         assert_eq!(reports, [complete]);
         assert!(complete.complete());
-        assert_eq!(armed_mode(), TitleMode::Beer);
+        assert_eq!(armed_mode(), TitleMode::Always);
         assert!(asked());
         assert_eq!(FRAME.hook_frames.load(Relaxed), 0);
     }
@@ -2650,9 +2650,9 @@ mod tests {
     #[test]
     fn the_arm_report_is_complete_only_when_every_site_and_the_modes_hooks_are_in() {
         let complete = |mode: TitleMode, outcome: &ArmOutcome, sites: &[Site]| outcome.report(mode, sites).complete();
-        for mode in [TitleMode::Hooks, TitleMode::Full, TitleMode::Beer] {
+        for mode in [TitleMode::Hooks, TitleMode::Full, TitleMode::Always] {
             let sites = plan(mode);
-            if mode != TitleMode::Beer {
+            if mode != TitleMode::Always {
                 let (outcome, _) = Image::stock(&sites).arm(&sites, None);
                 assert!(complete(mode, &outcome, &sites), "{mode:?}");
                 let report = outcome.report(mode, &sites);
@@ -2662,8 +2662,8 @@ mod tests {
             let (failed, _) = Image::stock(&sites).arm(&sites, Some(last));
             assert!(!complete(mode, &failed, &sites), "{mode:?}");
             assert_eq!(failed.report(mode, &sites).reason, "not_placed");
-            let first_beer = sites.iter().find(|s| s.beer_site > 0).expect("a beer site");
-            for flipped in [&sites[0], first_beer] {
+            let first_always = sites.iter().find(|s| s.always_site > 0).expect("a always site");
+            for flipped in [&sites[0], first_always] {
                 let mut bad = Image::stock(&sites);
                 let at = bad.offset(flipped.rva);
                 bad.bytes[at] ^= 1;
@@ -2672,7 +2672,7 @@ mod tests {
                 assert_eq!(differ.report(mode, &sites).reason, "bytes_differ");
             }
         }
-        assert!(!ArmOutcome::refused("no_image_base").report(TitleMode::Beer, &[]).complete());
+        assert!(!ArmOutcome::refused("no_image_base").report(TitleMode::Always, &[]).complete());
     }
 }
 

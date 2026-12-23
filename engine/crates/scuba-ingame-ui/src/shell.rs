@@ -975,7 +975,7 @@ impl OverlayShell {
                 return Err(e);
             }
         };
-        let beer_rr_enabled = id == SettingId::RrRaw && v == value::ON;
+        let raw_reflections_enabled = id == SettingId::RrRaw && v == value::ON;
         self.settings = next;
         self.effective[id.index()] = when;
         let live = when != When::Start;
@@ -990,14 +990,14 @@ impl OverlayShell {
             self.undo = None;
             self.notify(ToastKind::SaveFailed(id), FAILED_SECONDS, t, host);
         } else if show_feedback && self.sheet_open {
-            let notice = if beer_rr_enabled {
-                ToastKind::BeerRrEnabled
+            let notice = if raw_reflections_enabled {
+                ToastKind::RawReflectionsEnabled
             } else {
                 ToastKind::SettingSaved(id, when)
             };
-            self.notify(notice, if beer_rr_enabled { 4.0 } else { 2.5 }, t, host);
+            self.notify(notice, if raw_reflections_enabled { 4.0 } else { 2.5 }, t, host);
         }
-        if beer_rr_enabled {
+        if raw_reflections_enabled {
             for prerequisite in [
                 SettingId::Upscaler,
                 SettingId::RayReconstruction,
@@ -1979,7 +1979,7 @@ mod tests {
     }
 
     #[test]
-    fn beer_rr_shows_the_combo_and_preserves_an_existing_rt_mode() {
+    fn raw_reflections_shows_the_combo_and_preserves_an_existing_rt_mode() {
         for (initial, selected) in [
             (value::RT_STOCK, value::RT_CRISP),
             (value::RT_MAX, value::RT_MAX),
@@ -2005,7 +2005,7 @@ mod tests {
                 assert_eq!(settings.get(SettingId::RayReconstruction), value::ON);
                 assert_eq!(settings.get(SettingId::RtQuality), selected);
                 if expected == value::ON {
-                    assert_eq!(r.host.toasts.last(), Some(&ToastKind::BeerRrEnabled));
+                    assert_eq!(r.host.toasts.last(), Some(&ToastKind::RawReflectionsEnabled));
                 }
             }
             assert_eq!(

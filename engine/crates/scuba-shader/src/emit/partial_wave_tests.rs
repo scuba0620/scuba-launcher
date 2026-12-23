@@ -1,5 +1,5 @@
-//! Regression tests for masked binary16 wave sums on 64-lane hosts (vodka PR #1629)
-//! and AMD WGP globally coherent UAV lowering (`SCUBA_COHERENT_VIEWS`, larp #1119).
+//! Regression tests for masked binary16 wave sums on 64-lane hosts (NOTICE.md)
+//! and AMD WGP globally coherent UAV lowering (`SCUBA_COHERENT_VIEWS`, NOTICE.md).
 
 use super::{HostShader, lower};
 use crate::native::{

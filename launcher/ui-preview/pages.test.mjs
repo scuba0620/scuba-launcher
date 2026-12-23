@@ -130,48 +130,6 @@ for (const query of ['?later&menu&rich&updates&stable', '?later&files&card=50&nr
   assert.ok(!later.main.textContent.includes(later.words.exp[1]) && !later.main.textContent.includes(later.words.vram_guard[1]));
 }
 
-// ---- the menu in the game ----
-
-{
-  const words = later.words;
-  const mods = async (query) => {
-    const w = await open(query);
-    w.use('en');
-    await w.go('mods');
-    const menu = () => w.main.querySelector('section.panel');
-    return { ...w, menu, state: () => menu().querySelector('[role=status]')?.textContent ?? '', put: () => menu().querySelectorAll('button').find((b) => b.textContent === words.mm_put[0]) };
-  };
-  const held = 'vise_shared:VISE conflict: xinput1_4.dll';
-  for (const [query, state, offered] of [
-    ['?later&menu&vise', words.mm_ready[0], false],
-    ['?later&menu', words.mm_next[0], true],
-    [`?later&menu&menuproblem=${held}`, words.e_vise_shared[0].replace('{0}', 'VISE conflict: xinput1_4.dll'), true],
-    // The menu of before is still there: this one waits.
-    ['?later&menu&menuproblem=mods:in use', words.e_mods[0].replace('{0}', 'in use'), false],
-    ['?later&vise&radio&menuproblem=mod_changed', words.mm_needed[0], false],
-    ['?later&vise&radio=off&menuproblem=mod_changed', words.mm_stuck[0], false],
-    ['?later&vise', '', false],
-    ['?later', '', false],
-    ['?new&menu', '', false],
-  ]) {
-    const w = await mods(query);
-    assert.equal(w.state(), state, query);
-    assert.equal(!!w.put(), offered, query);
-    assert.deepEqual(w.main.querySelectorAll('h2').map((t) => t.textContent), ['SCUBA Menu', ...['cm_title', 'clean_title', 'mo_title', 'mm_credits'].map((k) => words[k][0])], query);
-    assert.equal(w.main.querySelectorAll('button').some((b) => b.textContent === words.mm_licences[0]), query.includes('&vise'), `${query}: its licences once they are there`);
-  }
-  // The button puts it there now; the switch is only noted, for the next start.
-  const w = await mods('?later&menu');
-  const asked = (name) => [...w.calls].filter((c) => c[0] === name).map((c) => JSON.parse(JSON.stringify(c[1])));
-  await w.put().fire('click');
-  assert.deepEqual(asked('community_bundle'), [{ tag: 'v2.0.0', action: 'shared' }]);
-  assert.deepEqual([w.state(), w.put()], [words.mm_ready[0], undefined]);
-  const box = w.menu().querySelector('input');
-  box.checked = false;
-  await box.fire('change');
-  assert.deepEqual([asked('save_config').at(-1).config.mod_menu, asked('community_bundle').length, w.state()], [false, 1, '']);
-}
-
 // ---- what a press asks for ----
 
 const asked = (name) => later.calls.filter((c) => c[0] === name).map((c) => JSON.parse(JSON.stringify(c[1])));

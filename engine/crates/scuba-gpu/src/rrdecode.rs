@@ -296,7 +296,7 @@ fn ensure_hit_filter_init() {
 
 pub(crate) fn parse_hit_filter(raw: Option<&str>) -> HitFilter {
     match raw.map(|v| v.trim().to_ascii_lowercase()).as_deref() {
-        Some("nearest" | "point" | "vodka") => HitFilter::Nearest,
+        Some("nearest" | "point") => HitFilter::Nearest,
         Some("legacy" | "harmonic" | "harmonic5") => HitFilter::Legacy,
         _ => HitFilter::Bilateral3,
     }

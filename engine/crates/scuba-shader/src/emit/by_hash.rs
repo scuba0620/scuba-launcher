@@ -362,7 +362,7 @@ pub(super) enum Rule {
 
 const WHOLE: &[(u64, Rule)] = include!("by_hash/whole.rs");
 
-/// Opaque RT reflection denoiser shaders (`SCUBA_RR_RT_BLEND`, rickestrickster/larp v1.3.0-rr-release).
+/// Opaque RT reflection denoiser shaders (`SCUBA_RR_RT_BLEND`, NOTICE.md).
 const RT_OPAQUE: [u64; 3] = include!("by_hash/rt_opaque.rs");
 pub const RT_OPAQUE_TEMPORAL_RESOLVE: u64 = RT_OPAQUE[0];
 pub const RT_OPAQUE_SPATIAL_FILTER_STD: u64 = RT_OPAQUE[1];

@@ -4,7 +4,7 @@
 //! ahead of detail asked for earlier. With the option on, their reads start in the order the title submitted them,
 //! and a short batch the title stands waiting for ([`Polls`]) goes first, at most [`MOST_JUMPS`] times in a row.
 //!
-//! The idea of both is VODKA's (the polled barrier's rule and its limits from 0.9.0, the submission order from the
+//! The idea of both comes from the work named in NOTICE.md (the polled barrier's rule and its limits from 0.9.0, the submission order from the
 //! notes of 0.9.1), GPL-3.0-or-later. The rule that tells a waiting title from a frame's own look is Scuba's.
 
 use std::sync::OnceLock;

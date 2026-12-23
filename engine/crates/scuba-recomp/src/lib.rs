@@ -850,7 +850,7 @@ pub fn log_summary() {
 /// Applies all requested surgical recompilations to the title image at
 /// `[base, base + size)`.
 ///
-/// - `marks_addr`: address of `victory_gpu::port_descriptors::MARKS` (or 0 if
+/// - `marks_addr`: address of `scuba_gpu::port_descriptors::MARKS` (or 0 if
 ///   renderer port #2 is disabled).
 /// - `cbv_min_align`: minimum alignment enforced inside recompiled
 ///   `vic_ConstantRingAllocGraphics`/`vic_ConstantRingAllocCompute` (pass `256`

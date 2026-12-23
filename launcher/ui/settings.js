@@ -47,7 +47,7 @@ const OPTION_PAGES = {
   ],
   achievements: [['notices', ['achievements.*']]],
   settings: [
-    ['start', ['graphics.movies', 'scuba.discord_presence']],
+    ['start', ['graphics.movies']],
     ['addons', ['addons.*']],
   ],
   presets: [['presets', ['meta.profile']]],

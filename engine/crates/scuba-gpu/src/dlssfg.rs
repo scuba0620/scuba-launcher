@@ -1152,12 +1152,12 @@ struct Inputs {
     late_input: Option<framewarp::Input>,
 }
 
-/// Copy-slot pool for depth + motion vectors (`COPY_SLOTS = 12` matches Vodka
+/// Copy-slot pool for depth + motion vectors (`COPY_SLOTS = 12` matches the
 /// headroom for record-ahead lists, submitted inputs, and Streamline/pacer holds).
 const COPY_SLOTS: usize = 12;
 static COPIES: Mutex<VecDeque<Arc<InputCopies>>> = Mutex::new(VecDeque::new());
 
-// Deferred retirement and capture epochs (ported from Vodka #2918 / 0e53bc9).
+// Deferred retirement and capture epochs (ported, see NOTICE.md).
 // `PENDING` serializes queue changes and publication; `COPIES` never nests with
 // `PENDING`. A recorder thread may outlive an FG toggle-off or generator switch.
 static INPUT_EPOCH: AtomicU64 = AtomicU64::new(0);

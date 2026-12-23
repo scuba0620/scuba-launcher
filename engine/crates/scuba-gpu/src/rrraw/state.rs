@@ -100,22 +100,22 @@ pub fn role_in(program: u64, stock_only: &[u64]) -> Option<Role> {
 }
 
 /// How the title drives the raw state on this boot: `Hooks` asks `issue_token` once per frame and obeys it, `Full` asks and
-/// stays stock whatever the answer, `Beer` is raw on every frame and never asks.
+/// stays stock whatever the answer, `Always` is raw on every frame and never asks.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TitleMode {
     Hooks,
     Full,
-    Beer,
+    Always,
 }
 
 impl TitleMode {
-    const ALL: [Self; 3] = [Self::Hooks, Self::Full, Self::Beer];
+    const ALL: [Self; 3] = [Self::Hooks, Self::Full, Self::Always];
 
     /// The hook bits a complete report of this mode carries: both where the title asks per frame, none where it never asks.
     pub const fn hooks(self) -> u8 {
         match self {
             Self::Hooks | Self::Full => ArmReport::ALL_HOOKS,
-            Self::Beer => 0,
+            Self::Always => 0,
         }
     }
 }
@@ -125,7 +125,7 @@ impl fmt::Display for TitleMode {
         f.write_str(match self {
             Self::Hooks => "hooks",
             Self::Full => "full",
-            Self::Beer => "beer",
+            Self::Always => "always",
         })
     }
 }
@@ -318,7 +318,7 @@ pub enum StageRefusal {
     NotArmed,
     Diagnostics,
     TitleFull,
-    TitleBeer,
+    TitleAlways,
 }
 
 impl fmt::Display for StageRefusal {
@@ -327,7 +327,7 @@ impl fmt::Display for StageRefusal {
             Self::NotArmed => "not_armed",
             Self::Diagnostics => "diagnostics",
             Self::TitleFull => "title_full",
-            Self::TitleBeer => "title_beer",
+            Self::TitleAlways => "title_always",
         })
     }
 }
@@ -743,7 +743,7 @@ pub(crate) struct BootFrame {
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-struct BeerPasses {
+struct AlwaysPasses {
     programs: u8,
     siblings: u8,
     rays: bool,
@@ -752,7 +752,7 @@ struct BeerPasses {
     layer_attempts: u32,
 }
 
-impl BeerPasses {
+impl AlwaysPasses {
     fn ready(self) -> bool {
         self.energy == 1 && EVERY_FRAME.into_iter().all(|program| self.siblings & program_bit(program) != 0)
     }
@@ -782,10 +782,10 @@ impl BeerPasses {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct BeerWork {
+struct AlwaysWork {
     frame: BootFrame,
-    recorded: BeerPasses,
-    completed: BeerPasses,
+    recorded: AlwaysPasses,
+    completed: AlwaysPasses,
     hit: bool,
     reconstructed: bool,
     stamp: Option<bool>,
@@ -794,7 +794,7 @@ struct BeerWork {
     failure: Option<Taint>,
 }
 
-impl BeerWork {
+impl AlwaysWork {
     fn evaluated(self) -> bool {
         self.hit && self.reconstructed && self.failure.is_none()
     }
@@ -856,11 +856,11 @@ impl BeerWork {
     }
 }
 
-struct Beer {
+struct Always {
     generation: u64,
     next_id: u64,
     reset_pending: bool,
-    frames: std::collections::VecDeque<BeerWork>,
+    frames: std::collections::VecDeque<AlwaysWork>,
     reports: std::collections::VecDeque<BootReport>,
 }
 
@@ -876,7 +876,7 @@ pub(crate) enum BootNote {
     Producer(Producer),
 }
 
-impl Beer {
+impl Always {
     const fn new() -> Self {
         Self { generation: 1, next_id: 0, reset_pending: true, frames: std::collections::VecDeque::new(), reports: std::collections::VecDeque::new() }
     }
@@ -901,8 +901,8 @@ impl Beer {
         };
         let frame = BootFrame { generation, sequence, id: self.next_id, token };
         self.frames.retain(|work| work.frame.sequence.saturating_add(64) >= sequence);
-        self.frames.push_back(BeerWork {
-            frame, recorded: BeerPasses::default(), completed: BeerPasses::default(),
+        self.frames.push_back(AlwaysWork {
+            frame, recorded: AlwaysPasses::default(), completed: AlwaysPasses::default(),
             hit: false, reconstructed: false, stamp: None, stamp_logged: None, pending_reports: 0, failure: None,
         });
         frame
@@ -932,7 +932,7 @@ impl Beer {
         }
     }
 
-    fn completed_stamp(&mut self, id: u64, matched: bool) -> Option<&mut BeerWork> {
+    fn completed_stamp(&mut self, id: u64, matched: bool) -> Option<&mut AlwaysWork> {
         let work = self.frames.iter_mut().find(|work| work.frame.id == id)?;
         work.stamp = Some(work.stamp.unwrap_or(true) && matched);
         if !matched {
@@ -941,19 +941,19 @@ impl Beer {
         Some(work)
     }
 
-    fn work(&mut self, frame: BootFrame) -> Option<&mut BeerWork> {
+    fn work(&mut self, frame: BootFrame) -> Option<&mut AlwaysWork> {
         self.frames.iter_mut().find(|work| work.frame == frame)
     }
 }
 
-static BEER: Mutex<Beer> = Mutex::new(Beer::new());
+static ALWAYS: Mutex<Always> = Mutex::new(Always::new());
 
-fn beer() -> MutexGuard<'static, Beer> {
-    BEER.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+fn always() -> MutexGuard<'static, Always> {
+    ALWAYS.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
 pub(crate) fn boot_mode() -> bool {
-    BEER_BOOT.load(Relaxed)
+    ALWAYS_BOOT.load(Relaxed)
 }
 
 pub(crate) fn boot_surfaces() -> bool {
@@ -961,28 +961,28 @@ pub(crate) fn boot_surfaces() -> bool {
 }
 
 pub(crate) fn boot_frame() -> Option<BootFrame> {
-    boot_mode().then(|| beer().frame(crate::queue::presented() + 1, boot_knobs()))
+    boot_mode().then(|| always().frame(crate::queue::presented() + 1, boot_knobs()))
 }
 
 pub(crate) fn boot_generation() -> u64 {
-    beer().generation
+    always().generation
 }
 
 pub(crate) fn reset_boot_generation() {
     if boot_mode() {
-        let mut beer = beer();
-        beer.generation += 1;
-        beer.reset_pending = true;
+        let mut always = always();
+        always.generation += 1;
+        always.reset_pending = true;
         super::guides::surfaces::clear();
     }
 }
 
 pub(crate) fn boot_eval_reset() -> bool {
-    std::mem::take(&mut beer().reset_pending)
+    std::mem::take(&mut always().reset_pending)
 }
 
-fn submitted_boot_frame(beer: &mut Beer, frame: BootFrame) -> BootFrame {
-    beer.frame_in(frame.generation, crate::queue::presented() + 1, frame.token.knobs)
+fn submitted_boot_frame(always: &mut Always, frame: BootFrame) -> BootFrame {
+    always.frame_in(frame.generation, crate::queue::presented() + 1, frame.token.knobs)
 }
 
 #[derive(Clone, Copy)]
@@ -1000,13 +1000,13 @@ pub(crate) fn boot_note(list: &crate::host::HostList, frame: BootFrame, note: Bo
         if fence.queue != crate::queues::GRAPHICS || fence.value == u64::MAX {
             return;
         }
-        let mut beer = beer();
-        let frame = submitted_boot_frame(&mut beer, frame);
-        if let Some(work) = beer.work(frame) {
+        let mut always = always();
+        let frame = submitted_boot_frame(&mut always, frame);
+        if let Some(work) = always.work(frame) {
             let _ = work.recorded.note(note);
             work.pending_reports += 1;
-            beer.reports.push_back(BootReport { frame, note, count: count.map(|count| (fence, count)) });
-            beer.poll_reports();
+            always.reports.push_back(BootReport { frame, note, count: count.map(|count| (fence, count)) });
+            always.poll_reports();
         }
     });
 }
@@ -1017,31 +1017,31 @@ pub(crate) fn boot_producer(list: &crate::host::HostList, frame: BootFrame, prod
 
 pub(crate) fn poll_boot_reports() {
     if boot_mode() {
-        beer().poll_reports();
+        always().poll_reports();
     }
 }
 
 pub(crate) fn boot_refused(frame: BootFrame, why: &'static str) {
-    if let Some(work) = beer().work(frame) {
+    if let Some(work) = always().work(frame) {
         work.failure.get_or_insert(Taint::Refused(why));
     }
 }
 
 pub(crate) fn boot_evaluated(frame: BootFrame, hit: bool, reconstructed: bool, submitted: bool) {
-    let mut beer = beer();
-    let frame = if submitted { submitted_boot_frame(&mut beer, frame) } else { frame };
-    if let Some(work) = beer.work(frame) {
+    let mut always = always();
+    let frame = if submitted { submitted_boot_frame(&mut always, frame) } else { frame };
+    if let Some(work) = always.work(frame) {
         work.hit = hit;
         work.reconstructed = reconstructed;
     }
-    if !(hit && reconstructed) && frame.generation == beer.generation {
-        beer.reset_pending = true;
+    if !(hit && reconstructed) && frame.generation == always.generation {
+        always.reset_pending = true;
     }
 }
 
 pub(crate) fn stamp_serial(serial: u16) -> u64 {
     if boot_mode()
-        && let Some(work) = beer().frames.iter().rev().find(|work| work.frame.token.serial == serial)
+        && let Some(work) = always().frames.iter().rev().find(|work| work.frame.token.serial == serial)
     {
         return work.frame.id;
     }
@@ -1052,9 +1052,9 @@ pub(crate) fn stamp_serial(serial: u16) -> u64 {
 /// the stamp readback with the app frame the command list actually entered.
 pub(crate) fn submitted_stamp_serial(serial: u64) -> u64 {
     if boot_mode() {
-        let mut beer = beer();
-        if let Some(frame) = beer.frames.iter().find(|work| work.frame.id == serial).map(|work| work.frame) {
-            return submitted_boot_frame(&mut beer, frame).id;
+        let mut always = always();
+        if let Some(frame) = always.frames.iter().find(|work| work.frame.id == serial).map(|work| work.frame) {
+            return submitted_boot_frame(&mut always, frame).id;
         }
     }
     serial
@@ -1062,8 +1062,8 @@ pub(crate) fn submitted_stamp_serial(serial: u64) -> u64 {
 
 pub(crate) fn stamped(serial: u64, matched: bool) {
     if boot_mode() {
-        let mut beer = beer();
-        if let Some(work) = beer.completed_stamp(serial, matched) {
+        let mut always = always();
+        if let Some(work) = always.completed_stamp(serial, matched) {
             // The original present may already have logged while its fence was pending.
             work.log_stamp_verdict();
         }
@@ -1413,7 +1413,7 @@ impl Chain {
             self.counters.raw_tokens += 1;
         } else {
             self.counters.stock_tokens += 1;
-            self.counters.held_title_stock_frames += u64::from(self.title == TitleMode::Beer && !same_entry);
+            self.counters.held_title_stock_frames += u64::from(self.title == TitleMode::Always && !same_entry);
             self.last_reason = reason;
         }
         self.ring[usize::from(self.serial) % RING] = token;
@@ -1426,7 +1426,7 @@ impl Chain {
 
     #[cfg(test)]
     fn self_issue(&mut self, observed: u32, inputs: Inputs, dither: bool) -> Option<Token> {
-        let unexplained = self.title == TitleMode::Beer && !(dither && self.dither_by_guess) && self.slot_of(observed).is_none();
+        let unexplained = self.title == TitleMode::Always && !(dither && self.dither_by_guess) && self.slot_of(observed).is_none();
         unexplained.then(|| self.issue(observed, inputs))
     }
 
@@ -1678,7 +1678,7 @@ impl Chain {
         }
         match (self.title, wanted) {
             (TitleMode::Full, true) => return Err("title_full"),
-            (TitleMode::Beer, false) => return Err("title_beer"),
+            (TitleMode::Always, false) => return Err("title_always"),
             _ => {}
         }
         if self.wanted != wanted {
@@ -1759,7 +1759,7 @@ impl Probe {
         }
         match (self.title, request.wanted) {
             (TitleMode::Full, Some(true)) => return Some(StageRefusal::TitleFull),
-            (TitleMode::Beer, Some(_)) => return Some(StageRefusal::TitleBeer),
+            (TitleMode::Always, Some(_)) => return Some(StageRefusal::TitleAlways),
             _ => {}
         }
         (!self.knobs.selectable(self.diagnostics, request)).then_some(StageRefusal::Diagnostics)
@@ -1955,7 +1955,7 @@ static TAINT_SAID: Mutex<Option<Taint>> = Mutex::new(None);
 static TAINT_SHOWN: Mutex<Option<Taint>> = Mutex::new(None);
 static ARM_BITS: AtomicU32 = AtomicU32::new(0);
 static ARM_DECIDED: AtomicBool = AtomicBool::new(false);
-static BEER_BOOT: AtomicBool = AtomicBool::new(false);
+static ALWAYS_BOOT: AtomicBool = AtomicBool::new(false);
 
 const WANTED_FROM_BOOT: u8 = 0;
 const WANTED_OFF: u8 = 1;
@@ -2056,7 +2056,7 @@ fn arm_when(asked: bool, report: ArmReport) -> bool {
         (chain.ledger.siblings_made(chain.boot_keep), chain.ledger.host_made())
     };
     ARM_BITS.store(report.bits(), Relaxed);
-    BEER_BOOT.store(armed && report.title == TitleMode::Beer && wanted, Relaxed);
+    ALWAYS_BOOT.store(armed && report.title == TitleMode::Always && wanted, Relaxed);
     if armed {
         WANTED.store(if wanted { WANTED_ON } else { WANTED_OFF }, Relaxed);
     }
@@ -2067,7 +2067,7 @@ fn arm_when(asked: bool, report: ArmReport) -> bool {
         say_readiness(&chain());
     }
     if armed && scuba_shader::emit::rr_rt_blend() != scuba_shader::emit::RrRtBlend::Off {
-        tracing::info!("Beer RR overrides SCUBA_RR_RT_BLEND while raw reflections are enabled");
+        tracing::info!("raw reflections overrides SCUBA_RR_RT_BLEND while raw reflections are enabled");
     }
     armed
 }
@@ -2084,7 +2084,7 @@ fn wanted_at_boot(mode: Mode, title: TitleMode) -> bool {
     match title {
         TitleMode::Hooks => mode == Mode::Wanted,
         TitleMode::Full => false,
-        TitleMode::Beer => mode != Mode::Off,
+        TitleMode::Always => mode != Mode::Off,
     }
 }
 
@@ -2562,10 +2562,10 @@ pub fn probe() -> Probe {
     }
     let mut probe = chain().probe();
     if boot_mode() {
-        let beer = beer();
+        let always = always();
         let submitted = crate::queue::presented();
-        if let Some(work) = beer.frames.iter().filter(|work| {
-            work.frame.generation == beer.generation && work.frame.sequence <= submitted && work.stamp.is_some()
+        if let Some(work) = always.frames.iter().filter(|work| {
+            work.frame.generation == always.generation && work.frame.sequence <= submitted && work.stamp.is_some()
         }).max_by_key(|work| work.frame.sequence) {
             probe.engaged = work.raw();
             probe.reason = work.failure.map_or(
@@ -2573,7 +2573,7 @@ pub fn probe() -> Probe {
                 Reason::Tainted,
             );
             let mut sequence = work.frame.sequence;
-            while beer.frames.iter().any(|previous| previous.frame.generation == beer.generation
+            while always.frames.iter().any(|previous| previous.frame.generation == always.generation
                 && previous.frame.sequence == sequence && previous.raw()) {
                 probe.streak += 1;
                 sequence = sequence.saturating_sub(1);
@@ -2596,12 +2596,12 @@ pub fn present_row() -> Option<Row> {
     }
     if boot_mode() {
         crate::rrraw::poll_stamps();
-        let beer = beer();
+        let always = always();
         let sequence = crate::queue::presented();
-        let work = beer.frames.iter().rev().find(|work| work.frame.sequence == sequence);
+        let work = always.frames.iter().rev().find(|work| work.frame.sequence == sequence);
         return Some(Row {
             words: WORDS.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).take(),
-            ..work.copied().map_or(Row::UNARMED, BeerWork::present_row)
+            ..work.copied().map_or(Row::UNARMED, AlwaysWork::present_row)
         });
     }
     let take = |counter: &AtomicU32| counter.swap(0, Relaxed);
@@ -2635,14 +2635,14 @@ mod tests {
     }
 
     #[test]
-    fn beer_present_row_takes_word_counts_when_enabled() {
+    fn always_present_row_takes_word_counts_when_enabled() {
         const CASE: &str = "SCUBA_TEST_RR_RAW_BOOT_WORDS";
         if std::env::var_os(CASE).is_none() {
             let output = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", std::thread::current().name().unwrap(), "--nocapture"])
                 .env(CASE, "1")
                 .env("SCUBA_RR_RAW", "1")
-                .env("SCUBA_RR_RAW_TITLE", "beer")
+                .env("SCUBA_RR_RAW_TITLE", "always")
                 .env("SCUBA_RR_RAW_WORDS", "1")
                 .output()
                 .unwrap();
@@ -2655,12 +2655,12 @@ mod tests {
         assert!(arm(ArmReport {
             sites: ArmReport::ALL_SITES,
             hooks: 0,
-            title: TitleMode::Beer,
+            title: TitleMode::Always,
             reason: "ok",
         }));
         assert!(boot_mode());
         assert!(words_asked());
-        let frame = beer().frame(crate::queue::presented(), Knobs::BOOT);
+        let frame = always().frame(crate::queue::presented(), Knobs::BOOT);
         let words = Words { serial: frame.token.serial, sentinel: 12, canon_nan: 0 };
         note_words(words);
         let row = present_row().unwrap();
@@ -2721,14 +2721,14 @@ mod tests {
     }
 
     #[test]
-    fn rr_raw_beer_boot_uses_host_sequence_without_title_bytes() {
-        let mut beer = Beer::new();
-        let first = beer.frame(70_001, Knobs::BOOT);
+    fn rr_raw_always_boot_uses_host_sequence_without_title_bytes() {
+        let mut always = Always::new();
+        let first = always.frame(70_001, Knobs::BOOT);
         assert!(first.token.raw);
-        assert_eq!(beer.frame(70_001, Knobs::BOOT), first);
-        assert_ne!(beer.frame(70_002, Knobs::BOOT), first);
-        beer.generation += 1;
-        let resized = beer.frame(70_002, Knobs::BOOT);
+        assert_eq!(always.frame(70_001, Knobs::BOOT), first);
+        assert_ne!(always.frame(70_002, Knobs::BOOT), first);
+        always.generation += 1;
+        let resized = always.frame(70_002, Knobs::BOOT);
         assert_eq!(resized.generation, first.generation + 1);
         assert!(resized.token.raw);
     }
@@ -2766,9 +2766,9 @@ mod tests {
 
         for (i, (input, pooled_output)) in [(true, false), (false, true), (false, false)].into_iter().enumerate() {
             let frame = {
-                let mut beer = beer();
-                let frame = beer.frame(u64::MAX - i as u64, Knobs::BOOT);
-                let work = beer.work(frame).unwrap();
+                let mut always = always();
+                let frame = always.frame(u64::MAX - i as u64, Knobs::BOOT);
+                let work = always.work(frame).unwrap();
                 work.completed.energy = 1;
                 work.completed.siblings = program_bit(OPAQUE) | program_bit(MATERIAL);
                 work.stamp = Some(true);
@@ -2797,7 +2797,7 @@ mod tests {
             });
             assert_eq!(result, if pooled { Err(SHARED_BINDING) } else { Ok(()) });
             assert_eq!(list.untouched(), pooled);
-            assert_eq!(beer().work(frame).unwrap().raw(), !pooled);
+            assert_eq!(always().work(frame).unwrap().raw(), !pooled);
             list.close();
         }
     }
@@ -2835,7 +2835,7 @@ mod tests {
         })).unwrap();
         fixture.run();
 
-        let frame = beer().frame(u64::MAX - 10, Knobs::BOOT);
+        let frame = always().frame(u64::MAX - 10, Knobs::BOOT);
         for layer in [layers::Layer::Water, layers::Layer::Alpha] {
             boot_layer(&list, frame, layer, Ok(Layered {
                 samples: samples.clone(), owners: owners.clone(), outputs: outputs.clone(), extent,
@@ -2844,17 +2844,17 @@ mod tests {
         assert!(!list.untouched());
         list.close();
         host.wait_for_t4_test(&[&list]);
-        let mut beer = beer();
-        let submitted = submitted_boot_frame(&mut beer, frame);
-        let work = beer.work(submitted).unwrap();
+        let mut always = always();
+        let submitted = submitted_boot_frame(&mut always, frame);
+        let work = always.work(submitted).unwrap();
         assert_eq!(work.layer_counts(), (2, 2));
     }
 
     #[test]
     fn the_verdict_reports_blocked_layers() {
-        let mut beer = Beer::new();
-        let frame = beer.frame(123, Knobs::BOOT);
-        let work = beer.work(frame).unwrap();
+        let mut always = Always::new();
+        let frame = always.frame(123, Knobs::BOOT);
+        let work = always.work(frame).unwrap();
         work.hit = true;
         work.reconstructed = true;
         work.stamp = Some(true);
@@ -2868,24 +2868,24 @@ mod tests {
     }
 
     #[test]
-    fn rr_raw_beer_frame_collects_inverted_reports_without_early_credit() {
-        let mut beer = Beer::new();
-        let frame = beer.frame(123, Knobs::BOOT);
-        let work = beer.work(frame).unwrap();
+    fn rr_raw_always_frame_collects_inverted_reports_without_early_credit() {
+        let mut always = Always::new();
+        let frame = always.frame(123, Knobs::BOOT);
+        let work = always.work(frame).unwrap();
         work.hit = true;
         work.reconstructed = true;
         assert!(!work.raw());
         work.completed.energy = 1;
         work.completed.siblings = program_bit(OPAQUE) | program_bit(MATERIAL);
         assert!(!work.raw());
-        assert!(beer.completed_stamp(frame.id, true).unwrap().raw());
+        assert!(always.completed_stamp(frame.id, true).unwrap().raw());
     }
 
     #[test]
-    fn rr_raw_beer_present_reports_recorded_work_while_stamp_is_pending() {
-        let mut beer = Beer::new();
-        let frame = beer.frame(14376, Knobs::BOOT);
-        let work = beer.work(frame).unwrap();
+    fn rr_raw_always_present_reports_recorded_work_while_stamp_is_pending() {
+        let mut always = Always::new();
+        let frame = always.frame(14376, Knobs::BOOT);
+        let work = always.work(frame).unwrap();
         work.completed.energy = 1;
         work.completed.layers = 2;
         work.completed.siblings = program_bit(OPAQUE) | program_bit(MATERIAL);
@@ -2909,45 +2909,45 @@ mod tests {
 
         let mut indirect = *work;
         indirect.recorded = indirect.completed;
-        indirect.completed = BeerPasses::default();
+        indirect.completed = AlwaysPasses::default();
         indirect.pending_reports = 1;
         let row = indirect.present_row();
         assert_eq!(row.reason, Reason::StampPending);
         assert_eq!((row.siblings_bound, row.energy_dispatches, row.layer_dispatches), (2, 1, 2));
         assert!(!row.engaged);
 
-        let matched = beer.completed_stamp(frame.id, true).unwrap().present_row();
+        let matched = always.completed_stamp(frame.id, true).unwrap().present_row();
         assert_eq!(matched.reason, Reason::None);
         assert!(matched.engaged);
-        let mismatch = beer.completed_stamp(frame.id, false).unwrap().present_row();
+        let mismatch = always.completed_stamp(frame.id, false).unwrap().present_row();
         assert_eq!(mismatch.reason, Reason::Tainted(Taint::Stamp));
         assert!(mismatch.token && mismatch.hit_bound && !mismatch.engaged);
         assert_eq!(mismatch.stamp_mismatch, 1);
     }
 
     #[test]
-    fn rr_raw_beer_never_credits_missing_energy_hit_or_ngx_result() {
+    fn rr_raw_always_never_credits_missing_energy_hit_or_ngx_result() {
         for (energy, hit, reconstructed) in [(0, true, true), (1, false, true), (1, true, false)] {
-            let mut beer = Beer::new();
-            let frame = beer.frame(124, Knobs::BOOT);
-            let work = beer.work(frame).unwrap();
+            let mut always = Always::new();
+            let frame = always.frame(124, Knobs::BOOT);
+            let work = always.work(frame).unwrap();
             work.completed.energy = energy;
             work.hit = hit;
             work.reconstructed = reconstructed;
             work.completed.siblings = program_bit(OPAQUE) | program_bit(MATERIAL);
-            assert!(!beer.completed_stamp(frame.id, true).unwrap().raw());
+            assert!(!always.completed_stamp(frame.id, true).unwrap().raw());
         }
     }
 
     #[test]
-    fn rr_raw_beer_late_stamp_never_taints_the_current_frame() {
-        let mut beer = Beer::new();
-        let old = beer.frame(124, Knobs::BOOT);
-        beer.generation += 1;
-        let new = beer.frame(125, Knobs::BOOT);
-        assert_eq!(beer.completed_stamp(old.id, false).unwrap().failure, Some(Taint::Stamp));
-        assert_eq!(beer.work(new).unwrap().failure, None);
-        assert_eq!(beer.work(new).unwrap().stamp, None);
+    fn rr_raw_always_late_stamp_never_taints_the_current_frame() {
+        let mut always = Always::new();
+        let old = always.frame(124, Knobs::BOOT);
+        always.generation += 1;
+        let new = always.frame(125, Knobs::BOOT);
+        assert_eq!(always.completed_stamp(old.id, false).unwrap().failure, Some(Taint::Stamp));
+        assert_eq!(always.work(new).unwrap().failure, None);
+        assert_eq!(always.work(new).unwrap().stamp, None);
     }
 
     #[test]
@@ -4000,19 +4000,19 @@ mod tests {
         assert_eq!((boot(TitleMode::Hooks).refusal(on), boot(TitleMode::Hooks).refusal(off)), (None, None), "the control: a hooked boot takes both");
         assert_eq!((boot(TitleMode::Full).refusal(on), boot(TitleMode::Full).refusal(off)), (Some(StageRefusal::TitleFull), None));
         assert_eq!(
-            (boot(TitleMode::Beer).refusal(on), boot(TitleMode::Beer).refusal(off)),
-            (Some(StageRefusal::TitleBeer), Some(StageRefusal::TitleBeer)),
+            (boot(TitleMode::Always).refusal(on), boot(TitleMode::Always).refusal(off)),
+            (Some(StageRefusal::TitleAlways), Some(StageRefusal::TitleAlways)),
             "refused in both directions"
         );
-        assert_eq!(boot(TitleMode::Beer).refusal(keep_request(DEFAULT_KEEP)), None);
+        assert_eq!(boot(TitleMode::Always).refusal(keep_request(DEFAULT_KEEP)), None);
         assert_eq!(boot(TitleMode::Hooks).refusal(keep_request(0x244)), Some(StageRefusal::Diagnostics));
         assert_eq!(Probe { diagnostics: true, ..boot(TitleMode::Hooks) }.refusal(keep_request(0x244)), None);
         assert_eq!(
-            [StageRefusal::NotArmed, StageRefusal::Diagnostics, StageRefusal::TitleFull, StageRefusal::TitleBeer].map(|refusal| refusal.to_string()),
-            ["not_armed", "diagnostics", "title_full", "title_beer"]
+            [StageRefusal::NotArmed, StageRefusal::Diagnostics, StageRefusal::TitleFull, StageRefusal::TitleAlways].map(|refusal| refusal.to_string()),
+            ["not_armed", "diagnostics", "title_full", "title_always"]
         );
 
-        for title in [TitleMode::Full, TitleMode::Beer] {
+        for title in [TitleMode::Full, TitleMode::Always] {
             let mut chain = armed_chain(false);
             chain.title = title;
             assert!(chain.stage(on).is_err(), "{title}");
@@ -4052,9 +4052,9 @@ mod tests {
                 assert!(!report(title, hooks).complete(), "{title} without both hook bits ({hooks:02b})");
             }
         }
-        assert!(report(TitleMode::Beer, 0).complete());
+        assert!(report(TitleMode::Always, 0).complete());
         for hooks in [0b01, 0b10, 0b11] {
-            assert!(!report(TitleMode::Beer, hooks).complete(), "beer with a hook bit set ({hooks:02b})");
+            assert!(!report(TitleMode::Always, hooks).complete(), "always with a hook bit set ({hooks:02b})");
         }
         for title in TitleMode::ALL {
             let missing = ArmReport { sites: 0b101_1111, ..report(title, title.hooks()) };
@@ -4062,7 +4062,7 @@ mod tests {
             let kept = ArmReport::from_bits(report(title, title.hooks()).bits());
             assert_eq!((kept.title, kept.hooks, kept.sites), (title, title.hooks(), ArmReport::ALL_SITES));
         }
-        assert_eq!(TitleMode::ALL.map(|title| title.to_string()), ["hooks", "full", "beer"]);
+        assert_eq!(TitleMode::ALL.map(|title| title.to_string()), ["hooks", "full", "always"]);
     }
 
     #[test]
@@ -4072,10 +4072,10 @@ mod tests {
             arm_line(true, report, 0, 4, "ok"),
             "SCUBA_RR_RAW_ARM ok=1 sites=1111111 hooks=11 title=hooks siblings=0/5 host_pso=4/4 reason=ok"
         );
-        let failed = ArmReport { sites: 0b101_1111, hooks: 0, title: TitleMode::Beer, reason: "site 6 bytes differ" };
+        let failed = ArmReport { sites: 0b101_1111, hooks: 0, title: TitleMode::Always, reason: "site 6 bytes differ" };
         assert_eq!(
             arm_line(false, failed, 0, 0, failed.reason),
-            "SCUBA_RR_RAW_ARM ok=0 sites=1011111 hooks=00 title=beer siblings=0/5 host_pso=0/4 reason=site_6_bytes_differ"
+            "SCUBA_RR_RAW_ARM ok=0 sites=1011111 hooks=00 title=always siblings=0/5 host_pso=0/4 reason=site_6_bytes_differ"
         );
         assert!(!failed.complete());
         assert_eq!(sibling_line(OPAQUE, 0, Ok(())), "SCUBA_RR_RAW_SIBLING hash=fd8393c7f4e0e3da result=ok");
@@ -4630,7 +4630,7 @@ mod tests {
         for mode in [Mode::Off, Mode::Arm, Mode::Wanted] {
             assert_eq!(wanted_at_boot(mode, TitleMode::Hooks), mode == Mode::Wanted, "{mode:?}");
             assert!(!wanted_at_boot(mode, TitleMode::Full), "{mode:?}: a full title replacement is never asked");
-            assert_eq!(wanted_at_boot(mode, TitleMode::Beer), mode != Mode::Off, "{mode:?}: a held title is asked on every armed boot");
+            assert_eq!(wanted_at_boot(mode, TitleMode::Always), mode != Mode::Off, "{mode:?}: a held title is asked on every armed boot");
         }
     }
 
@@ -4654,10 +4654,10 @@ mod tests {
 
     #[test]
     fn rr_raw_held_title_issues_its_own_token_on_first_sight_and_engages_after_the_confirmation_run() {
-        let mut chain = title_chain(TitleMode::Beer, Mode::Arm);
+        let mut chain = title_chain(TitleMode::Always, Mode::Arm);
         assert!(chain.wanted);
-        assert_eq!(chain.set_wanted(false), Err("title_beer"));
-        assert_eq!(chain.stage(Request { wanted: Some(false), ..Request::default() }), Err(StageRefusal::TitleBeer));
+        assert_eq!(chain.set_wanted(false), Err("title_always"));
+        assert_eq!(chain.stage(Request { wanted: Some(false), ..Request::default() }), Err(StageRefusal::TitleAlways));
 
         let first = chain.self_issue(100, at(100), true).expect("a frame value no token explains is issued on first sight");
         assert_eq!((first.title_frame, first.raw, first.issued), (100, false, true));

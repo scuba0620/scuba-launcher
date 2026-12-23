@@ -73,7 +73,6 @@ Then open <http://127.0.0.1:4173/?lang=en&later>. The options at the top of `ser
 | `engine/apps`, `engine/crates` | The engine |
 | `engine/shaders` | Shaders compiled into the engine |
 | `addon` | The DLSS 5 color fix |
-| `shared/payload`, `vise` | The built-in mod menu and the changes made to it |
 | `scripts` | Build, packaging and measurement tools |
 
 Releases are described in [RELEASING.md](RELEASING.md).

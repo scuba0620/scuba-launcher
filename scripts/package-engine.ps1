@@ -2,7 +2,7 @@
 # Makes Scuba-Private-Engine-<version>.zip and SHA256SUMS.txt from a build-engine.ps1 folder, into
 # dist\engine\v<version>\ (or -Folder: an earlier package of the same version stays; or -OutDirectory, any
 # other folder). Third-party runtime files are taken from -RuntimeDlls and checked against pinned SHA-256s.
-# The mod menu is not in it: the launcher brings VISE's (shared\payload). Builds nothing and publishes nothing.
+# Builds nothing and publishes nothing.
 param(
     [Parameter(Mandatory)][string]$Artifact,
     # The same engine built with -CpuTarget znver5: it goes along as scuba-engine-znver5.exe, and the launcher
@@ -76,8 +76,7 @@ foreach ($rel in $pinned.Keys) {
     New-Item -ItemType Directory -Force (Split-Path -Parent $to) | Out-Null
     Copy-Item -LiteralPath $from -Destination $to
 }
-# discord-app-id.txt: the public id under which Discord shows what is played (the engine's discord.rs reads it).
-Copy-Item -LiteralPath (Join-Path $engine 'LICENSE'), (Join-Path $engine 'NOTICE.md'), (Join-Path $engine 'packaging\discord-app-id.txt') -Destination $package
+Copy-Item -LiteralPath (Join-Path $engine 'LICENSE'), (Join-Path $engine 'NOTICE.md') -Destination $package
 Copy-Item -Recurse -LiteralPath (Join-Path $engine 'packaging\licenses') -Destination $package
 # The credits of the programs this engine comes from, word for word (NOTICE.md names them).
 Copy-Item -LiteralPath (Join-Path $engine 'docs\upstream\CREDITS.md') -Destination (Join-Path $package 'licenses\UPSTREAM-CREDITS.md')

@@ -32,7 +32,7 @@ pub(crate) const fn of(id: SettingId) -> Option<&'static Canon> {
         SettingId::Resolution => Some(&Canon { section: "display", key: "resolution", tokens: &["match_monitor", "5120x2160", "3840x2160", "5120x1440", "3840x1600", "3440x1440", "2560x1600", "2560x1440", "2560x1080", "1920x1200", "1920x1080", "1664x936", "1280x720", "3840x2400", "1680x1050", "1280x800"] }),
         SettingId::Vsync => Some(&Canon { section: "display", key: "vsync", tokens: &["off", "on"] }),
         SettingId::RtGiUltra => Some(&Canon { section: "graphics", key: "rt_gi_ultra", tokens: &["off", "on"] }),
-        SettingId::ControlPreset => Some(&Canon { section: "controls", key: "preset", tokens: &["default", "vodka", "classic", "custom"] }),
+        SettingId::ControlPreset => Some(&Canon { section: "controls", key: "preset", tokens: &["default", "alternative", "classic", "custom"] }),
         SettingId::FirstPerson => Some(&Canon { section: "controls", key: "first_person", tokens: &["off", "on"] }),
         SettingId::TouchpadMap => Some(&Canon { section: "controls", key: "ds_touchpad_map", tokens: &["off", "on"] }),
         SettingId::PadFirstPerson => Some(&Canon { section: "controls", key: "pad_first_person", tokens: &["off", "square_dpad_down", "stick_clicks", "steam_grip"] }),

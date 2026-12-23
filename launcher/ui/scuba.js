@@ -4,7 +4,7 @@
 'use strict';
 
 /** This program's own version; S.boot.version is that of the release it is made from. */
-const SCUBA = '2.1.10';
+const SCUBA = '2.1.11';
 
 const SIDE = [
   [null, ['play']],
@@ -13,7 +13,7 @@ const SIDE = [
   ['Tools', ['diag', 'bench', 'pc', 'news']],
 ];
 /** The entry that is lit for pages reached from inside another one. */
-const SIDE_OF = { overlay: 'settings', options: 'settings', presets: 'settings', discord: 'settings' };
+const SIDE_OF = { overlay: 'settings', options: 'settings', presets: 'settings' };
 const SIDE_NAME = { play: 'Home', display: 'Screen & HDR', nvidia: 'DLSS & NVIDIA', controls: 'Controls', bench: 'Benchmarks', diag: 'Sessions', news: "What's new" };
 const TITLES = { ...SIDE_NAME };
 const pageName = (p) => (lang === 'en' && TITLES[p]) || say(`nav_${p}`);
@@ -209,6 +209,7 @@ function engineBuilt() {
 }
 
 const NEWS = [
+  ['2.1.11', 'December 2026', ['The built-in mod menu is gone. Your own mods stay as they are']],
   ['2.1.10', 'December 2026', ['Fixed flickering grain, like static, in some interiors with Ray Reconstruction on']],
   ['2.1.9', 'December 2026', ['Changing the DLSS mode while you play no longer fills up the video memory, which could drop the game to 1 FPS until a restart', 'Hair no longer flashes grey or the wrong color at around 30 FPS']],
   ['2.1.8', 'December 2026', ['HDR can be set in the game’s own menu again: brightness, black level and peak', 'Raw reflections stay on when you change the DLSS mode while playing', 'New, off until you turn them on: “Steady water and glass” in Ray tracing and “Road detail in order” in Performance']],
@@ -222,7 +223,7 @@ const NEWS = [
   ['2.0.1', 'December 2026', ['The button that brings your setup over from 1.1 shows up when the engine was built first']],
   ['2.0', 'December 2026', ['New look: black liquid glass in this window, the F10 menu and the F9 monitor', 'New logo: a Mini American Shepherd puppy with a dive mask',
     'Its own engine name, folders, settings and saves, apart from 1.1', 'Everything is called Scuba now']],
-  ['1.1', 'December 2026', ['DLSS 5 and frame generation switch on and off in the game', 'WorldSmith works fully', 'New F10 menu, made for a controller']],
+  ['1.1', 'December 2026', ['DLSS 5 and frame generation switch on and off in the game', 'Mods can run their commands', 'New F10 menu, made for a controller']],
   ['1.0', 'December 2026', ['First version, with the DLSS 5 color fix']],
 ];
 const newsPage = () => [head('news'), h('div', { class: 'stack' }, NEWS.map(([version, date, lines]) =>

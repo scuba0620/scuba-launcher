@@ -1403,7 +1403,7 @@ if ($curUpscaler -eq 'dlss-rr') { $env:SCUBA_RR_HIT_DISTANCE = '1' }
 if ($opt['rr_rt_blend'] -eq 'off' -and -not $env:SCUBA_RR_RT_BLEND) { $env:SCUBA_RR_RT_BLEND = 'off' }
 if ($opt['rr_raw'] -eq 'on') {
     if (-not $env:SCUBA_RR_RAW) { $env:SCUBA_RR_RAW = '1' }
-    if ($curUpscaler -eq 'dlss-rr' -and -not $env:SCUBA_RR_RAW_TITLE) { $env:SCUBA_RR_RAW_TITLE = 'beer' }
+    if ($curUpscaler -eq 'dlss-rr' -and -not $env:SCUBA_RR_RAW_TITLE) { $env:SCUBA_RR_RAW_TITLE = 'always' }
 }
 # Screen surfaces kept in video memory first (WDDM priorities; default: cards over 12 GB, crates\scuba-gpu\src\residency.rs).
 if ($opt['vram_priority'] -ne 'default' -and -not $env:SCUBA_RESIDENCY_PRIORITY) { $env:SCUBA_RESIDENCY_PRIORITY = $(if ($opt['vram_priority'] -eq 'on') { '1' } else { '0' }) }

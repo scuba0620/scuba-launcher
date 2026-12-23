@@ -349,7 +349,7 @@ impl FastFpMode {
 }
 
 /// Pure policy helper for [`fast_fp_mode`].
-/// Default ON (`Full`) on non-AMD (NVIDIA/offline) and OFF on AMD, matching Vodka `mod.rs:315-328`.
+/// Default ON (`Full`) on non-AMD (NVIDIA/offline) and OFF on AMD.
 pub(crate) fn parse_fast_fp_mode(value: Option<&str>, is_amd: bool) -> FastFpMode {
     let default = if is_amd { FastFpMode::Off } else { FastFpMode::Full };
     let Some(raw) = value.map(str::trim).filter(|s| !s.is_empty()) else {
@@ -364,7 +364,7 @@ pub(crate) fn parse_fast_fp_mode(value: Option<&str>, is_amd: bool) -> FastFpMod
 }
 
 /// Pure policy helper for [`flm3_fast_enabled`].
-/// Default ON on non-AMD (NVIDIA/offline) and OFF on AMD, matching Vodka `mod.rs:315-328`.
+/// Default ON on non-AMD (NVIDIA/offline) and OFF on AMD.
 pub(crate) fn parse_flm3_fast(value: Option<&str>, is_amd: bool) -> bool {
     let default = !is_amd;
     let Some(raw) = value.map(str::trim).filter(|s| !s.is_empty()) else {
@@ -401,7 +401,7 @@ pub fn with_fast_fp<R>(mode: FastFpMode, f: impl FnOnce() -> R) -> R {
     crate::with_translation_setting(&FAST_FP_OVR, Some(mode), f)
 }
 
-/// Whether Vodka-style depth-3 finite-taint legacy-mul pruning (`SCUBA_FLM3_FAST`) is active.
+/// Whether depth-3 finite-taint legacy-mul pruning (`SCUBA_FLM3_FAST`) is active.
 /// `0`/`off` keeps strictly sound `FLM3` (`Log` positive-bound fix + 2048 budget);
 /// `1`/`on` enables depth-3 finite-taint while strictly preserving `SOUND_LEGACY_MULS`
 /// and `CLASS_CONE_MUL` (`isSpecialFloat`/`ord`/`uno`) protection.
@@ -506,7 +506,7 @@ thread_local! {
     static GFX_REG_OPT_OVR: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) };
 }
 
-/// Master switch for Wave C Lane 4 (Vodka Bucket D) default-ON `opt.rs` passes (`SCUBA_WAVEC_OPT`).
+/// Master switch for Wave C Lane 4 (Bucket D) default-ON `opt.rs` passes (`SCUBA_WAVEC_OPT`).
 /// Default ON on NVIDIA/non-AMD, OFF on AMD (`=0`/`off` disables all Bucket D `opt.rs` passes).
 pub fn wavec_opt_enabled() -> bool {
     if let Some(v) = WAVEC_OPT_OVR.with(|c| c.get()) {

@@ -1337,7 +1337,7 @@ try {
         }
     }
 
-    Test-Case 'PS5 Pro enables Beer RR and Crisp with its explicit ray-tracing rows' {
+    Test-Case 'PS5 Pro enables raw reflections and Crisp with its explicit ray-tracing rows' {
         foreach ($name in 'Apply-LaunchProfileOptions', 'Read-PresetSnapshot', 'Resolve-PresetFile') {
             . (Get-TestFunction $launch $name)
         }
@@ -1365,7 +1365,7 @@ try {
             Assert-Equal 'dlss-rr' $curUpscaler
             . $setBeerRr
             Assert-Equal '1' $env:SCUBA_RR_RAW
-            Assert-Equal 'beer' $env:SCUBA_RR_RAW_TITLE
+            Assert-Equal 'always' $env:SCUBA_RR_RAW_TITLE
             $env:SCUBA_RR_RAW_TITLE = 'hooks'
             . $setBeerRr
             Assert-Equal 'hooks' $env:SCUBA_RR_RAW_TITLE

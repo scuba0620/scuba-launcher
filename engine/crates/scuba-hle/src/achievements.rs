@@ -241,7 +241,7 @@ fn parse_percent(val: &json::Value) -> Option<u8> {
     }
 }
 
-/// Parses LarpCity-compatible `achievements.txt` (`<id>\t<percent>` per line).
+/// Parses shared-format `achievements.txt` (`<id>\t<percent>` per line).
 pub fn parse_achievements_txt(text: &str) -> BTreeMap<u32, u8> {
     let mut out = BTreeMap::new();
     for raw in text.lines() {
@@ -584,7 +584,7 @@ impl AchievementStore {
         out
     }
 
-    /// Serializes LarpCity-compatible `achievements.txt` (`<id>\t<percent>\n`) for
+    /// Serializes shared-format `achievements.txt` (`<id>\t<percent>\n`) for
     /// base achievements `1..=54` (skipping synthetic Platinum `1000`).
     pub fn serialize_txt(&self) -> String {
         let mut out = String::with_capacity(self.entries.len() * 12);
@@ -1608,7 +1608,7 @@ mod tests {
     }
 
     #[test]
-    fn larpcity_achievements_txt_auto_imports_quietly() {
+    fn an_achievements_txt_auto_imports_quietly() {
         let nonce = std::time::SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap()

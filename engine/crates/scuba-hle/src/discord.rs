@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Discord Rich Presence (ported from victory-beta22
-//! `apps/victory/src/discord_presence.rs`, unchanged in what it does): an
+//! Discord Rich Presence (ported, see NOTICE.md;
+//! unchanged in what it does): an
 //! optional local helper, isolated from rendering and title memory. It is
 //! PowerShell 7 running the embedded, reviewed script
 //! `discord_presence.ps1`, which speaks only to the local Discord IPC pipe
@@ -181,10 +181,10 @@ mod tests {
     #[test]
     fn presence_helper_never_runs_a_pwsh_beside_the_runtime() {
         use std::path::{Path, PathBuf};
-        let own = Path::new(r"D:\Games\victory-beta7");
+        let own = Path::new(r"D:\Games\scuba-test");
         let path = std::env::join_paths([
-            r"D:\Games\victory-beta7\",
-            r"d:\games\VICTORY-BETA7",
+            r"D:\Games\scuba-test\",
+            r"d:\games\SCUBA-TEST",
             ".",
             r"tools",
             r"E:\Profile\Microsoft\WindowsApps",

@@ -8,10 +8,10 @@ pub const TRANSLATOR_DOMAIN: &[u8] = b"suspect-translator-v1";
 pub const SCOPED_DOMAIN: &[u8] = b"suspect-scoped-source-v1";
 pub const SELF_DOMAIN: &[u8] = b"suspect-shader-cache-source-v1";
 
-/// The names of VIctory Suspect again (keep-name), as `scripts/rename.py` found them: the key of the shader cache is made
-/// of these words, and only the names changed. A cache made under the former ones stays good.
+/// The former names again: the key of the shader cache is made of these words, and only the names changed. A cache made
+/// under the former ones stays good.
 fn former_names(token: String) -> String {
-    const NAMES: [(&str, &str); 3] = [("SCUBA", "SUSPECT"), ("Scuba", "Suspect"), ("scuba", "suspect")]; // keep-name
+    const NAMES: [(&str, &str); 3] = [("SCUBA", "SUSPECT"), ("Scuba", "Suspect"), ("scuba", "suspect")];
     NAMES.iter().fold(token, |token, (now, former)| if token.contains(now) { token.replace(now, former) } else { token })
 }
 

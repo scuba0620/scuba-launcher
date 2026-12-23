@@ -109,7 +109,7 @@ switch ($Mode) {
         $start.WorkingDirectory = $engine
         $start.UseShellExecute = $false
         $start.RedirectStandardError = $true
-        foreach ($k in @($start.Environment.Keys)) { if ($k -match '^(SCUBA|VICTORY)_') { [void]$start.Environment.Remove($k) } }
+        foreach ($k in @($start.Environment.Keys)) { if ($k -match '^SCUBA_') { [void]$start.Environment.Remove($k) } }
         $start.Environment['SCUBA_DATA_DIR'] = $data
         $start.Environment['SCUBA_CACHE_DIR'] = Join-Path $play 'cache'
         $start.Environment['LLVM_PROFILE_FILE'] = Join-Path $session '%m_%p.profraw'

@@ -48,7 +48,7 @@ const BUTTONS: [(u32, u32); 9] = [
 ];
 const BOTH: u32 = VIEW | MENU;
 
-/// View and Menu of one pad. (Both on one pad: after readmet3xt-lab/Beer-by-Foxhound 58ac30e, GPL-3.0-or-later.)
+/// View and Menu of one pad. (Both on one pad: see NOTICE.md, GPL-3.0-or-later.)
 #[derive(Clone, Copy, Default)]
 struct Chord {
     /// Of the two, what was held at the last poll.

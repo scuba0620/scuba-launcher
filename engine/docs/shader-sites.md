@@ -29,7 +29,7 @@ expects. To do that it must know, per site:
 And per program: `unread` and `own_lanes` (assertions, see section 5) and `unrolled` (loops
 after the walks to take pass by pass).
 
-The meanings are defined in `crates/suspect-shader/src/emit/sites.rs` (`Site`, `Body`, `Meaning`,
+The meanings are defined in `crates/scuba-shader/src/emit/sites.rs` (`Site`, `Body`, `Meaning`,
 `Field`); the 64 entries of the reference shader set are in `sites/table/<hash>.rs`.
 
 ## 2. Entry verification
@@ -44,16 +44,16 @@ source program. Use a visual check for those values (section 6).
 
 ## 3. The finder writes the entry
 
-    suspect sites <shader-archive> --out <folder>
+    scuba sites <shader-archive> --out <folder>
 
 runs the site finder (`sites/derive.rs`) over every program, prints one line per program with a
 node test, and writes each entry the checker accepts to `<folder>\<hash>.sites`. Without
-`--out` the folder is `sites` in suspect's data folder.
+`--out` the folder is `sites` in scuba's data folder.
 
     sites b0f711280e298008: ACCEPTED, 4 sites
     sites 0123456789abcdef: REFUSED: structure memory: an unlisted access at 0x1334
 
-- Programs suspect's table already lists are checked but not written; `--listed` writes them too.
+- Programs scuba's table already lists are checked but not written; `--listed` writes them too.
 - `--only <hash,hash>` (the start of a hash is enough) limits the run. The whole archive takes
   about five minutes.
 - A refusal leaves `<hash>.refused.txt` with the reason.
@@ -65,8 +65,8 @@ forms it has not seen.
 
 ## 4. When the finder is refused
 
-    suspect sites <shader-archive> --out <folder> --only <hash> --verbose
-    suspect sites <shader-archive> --out <folder> --dump <whole hash> --listed
+    scuba sites <shader-archive> --out <folder> --only <hash> --verbose
+    scuba sites <shader-archive> --out <folder> --dump <whole hash> --listed
 
 `--verbose` prints every line of the finder's reading (`RT-DERIVE <hash>: ...`): the sites
 found, each query's flags, mask and t min with what it saw, the commit's registers, the field
@@ -85,14 +85,14 @@ Then either:
 
 ## 5. Check an entry
 
-    suspect sites <shader-archive> --out <folder> --check [--alone] [--only <hash>]
+    scuba sites <shader-archive> --out <folder> --check [--alone] [--only <hash>]
 
 translates with the folder's entries and validates the result:
 
     RT-LOCAL b0f711280e298008: 4 sites read from ...\b0f711280e298008.sites
     RT-HOST b0f711280e298008: 4 sites as host ray queries, in place of the walks
 
-`RT-HOST ...: translated with its walks: <why>` is the checker's refusal. `--alone` sets suspect's
+`RT-HOST ...: translated with its walks: <why>` is the checker's refusal. `--alone` sets scuba's
 own table aside so that a file for a listed program is the one used.
 
 Two fields are **assertions** the checker takes on trust, and the finder says when it makes
@@ -105,7 +105,7 @@ Read the code around the offsets they name before accepting them.
 
 ## 6. Run it
 
-Set `SUSPECT_SITES_LOCAL=<folder>` to load local entries at runtime. Each entry is
+Set `SCUBA_SITES_LOCAL=<folder>` to load local entries at runtime. Each entry is
 checked again at translation and contributes to its program's shader cache key. The runtime
 logs the local load and substitution verdicts.
 
@@ -120,37 +120,37 @@ body's alpha test and its loads).
 
 Both traversal forms abort after 4,095 candidates and retain the committed hit. Heap queries
 require a valid acceleration-structure marker before tracing. The triangle-only traversal
-flag is enabled by default. Set `SUSPECT_RT_SKIP_PROCEDURAL=0` for debugging procedural geometry.
+flag is enabled by default. Set `SCUBA_RT_SKIP_PROCEDURAL=0` for debugging procedural geometry.
 
 On devices with shader model 6.10, queries that need triangle corners fetch them from the
 acceleration structure. Shader model 6.6 translations read the host positions pool. Set
-`SUSPECT_SM_6_10=0` to select the pool path on a device that supports the native fetch.
+`SCUBA_SM_6_10=0` to select the pool path on a device that supports the native fetch.
 
 ## 7. Into the build
 
-1. Put the file in `crates/suspect-shader/src/emit/sites/table/<hash>.rs` and add its
+1. Put the file in `crates/scuba-shader/src/emit/sites/table/<hash>.rs` and add its
    `include!` line to `sites/table.rs`. Start the file with a comment that says what the
    program is and how each field was read (the existing files show the form).
-2. `cargo test --release -p suspect-shader --lib sites::` (the table's files must read back as
+2. `cargo test --release -p scuba-shader --lib sites::` (the table's files must read back as
    their entries; the checks on the table as a whole).
-3. Measure the finder against the table: `SUSPECT_SITES_DERIVE=1 suspect translate <shader-archive> --list`,
+3. Measure the finder against the table: `SCUBA_SITES_DERIVE=1 scuba translate <shader-archive> --list`,
    and count `check: the entry as found: ACCEPTED` and the `equal:` lines. A finder change
    that lowers either number for a listed program is a regression.
-4. `suspect translate <shader-archive> --list --validate` with an empty replacements folder: every compute
+4. `scuba translate <shader-archive> --list --validate` with an empty replacements folder: every compute
    program must still validate.
 5. Record any new runtime switch in `docs/environment-variables.md`.
 
 ## 8. Programs that are not ray tracing
 
 A program that needs no traversal but translates wrongly is fixed by a rule keyed on its hash
-(`crates/suspect-shader/src/emit/by_hash/`), not by a replacement shader. The rules are data like
+(`crates/scuba-shader/src/emit/by_hash/`), not by a replacement shader. The rules are data like
 the entries: read by the translator, applied to the user's own copy, part of that program's
 cache key. See `by_hash.rs` for the available rule types.
 
 ## Switches
 
-`suspect sites` sets these; they can be set by hand for `suspect translate` (finder switches) or the runtime (local overrides): `SUSPECT_SITES_DERIVE`, `SUSPECT_SITES_WRITE`,
-`SUSPECT_SITES_WRITE_LISTED`, `SUSPECT_SITES_LOCAL`, `SUSPECT_SITES_LOCAL_ONLY`,
-`SUSPECT_SITES_DERIVE_DUMP`, `SUSPECT_SITES_DERIVE_DUMP_AFTER`, `SUSPECT_TRANSLATE_ONLY`.
+`scuba sites` sets these; they can be set by hand for `scuba translate` (finder switches) or the runtime (local overrides): `SCUBA_SITES_DERIVE`, `SCUBA_SITES_WRITE`,
+`SCUBA_SITES_WRITE_LISTED`, `SCUBA_SITES_LOCAL`, `SCUBA_SITES_LOCAL_ONLY`,
+`SCUBA_SITES_DERIVE_DUMP`, `SCUBA_SITES_DERIVE_DUMP_AFTER`, `SCUBA_TRANSLATE_ONLY`.
 
 The table format, initial entries, and finder incorporate upstream work under GPL-3.0.

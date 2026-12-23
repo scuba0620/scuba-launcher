@@ -2,7 +2,7 @@
 # Builds Scuba-Private-Launcher.exe into dist\launcher\v<version>\ with SHA256SUMS.txt. Needs only
 # cargo (the window's files are plain HTML, CSS and JavaScript, built into the program). -Label names
 # another folder than the version's, so that a released one stays as it is. build-info.json says which
-# commit it is. The mod menu inside it is VISE's (shared\payload).
+# commit it is.
 param([ValidatePattern('^[A-Za-z0-9.-]*$')][string]$Label)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest

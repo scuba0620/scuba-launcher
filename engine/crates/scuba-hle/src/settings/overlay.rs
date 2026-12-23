@@ -162,7 +162,7 @@ fn link(id: SettingId) -> Link {
         },
         SettingId::Vsync => Link::Kept { key: "vsync", var: Some("SCUBA_VSYNC"), values: &["0", "1"], takes: Takes::Now },
         SettingId::RtGiUltra => Link::Kept { key: "rt_gi_ultra", var: Some("SCUBA_RT_GI_ULTRA"), values: &["0", "1"], takes: Takes::Start },
-        SettingId::ControlPreset => Link::Kept { key: "preset", var: None, values: &["default", "vodka", "classic", "custom"], takes: Takes::Now },
+        SettingId::ControlPreset => Link::Kept { key: "preset", var: None, values: &["default", "alternative", "classic", "custom"], takes: Takes::Now },
         SettingId::FirstPerson => Link::Opt { key: "first_person", picks: &["off", "on"] },
         SettingId::TouchpadMap => Link::Kept { key: "ds_touchpad_map", var: Some("SCUBA_DS_TOUCHPAD_MAP"), values: &["0", "1"], takes: Takes::Now },
         SettingId::PadFirstPerson => Link::Kept {
@@ -718,7 +718,7 @@ fn profile_index(profile: crate::modules::gameinput::mouse::Profile) -> u16 {
     use crate::modules::gameinput::mouse::Profile;
     match profile {
         Profile::Modern => 0,
-        Profile::Vodka => 1,
+        Profile::Alternative => 1,
         Profile::Classic => 2,
         Profile::Custom => 3,
     }
@@ -1272,7 +1272,7 @@ enum PendingUnifiedEdit {
     GameSettings(Vec<(&'static str, &'static str)>),
     Achievements(crate::achievements::AchievementsConfig),
     Canonical { section: &'static str, key: &'static str, value: Option<core::UnifiedValue> },
-    BeerRr { crisp: bool },
+    RawReflections { crisp: bool },
     Template { template: Option<Template>, profile: String },
 }
 
@@ -1297,7 +1297,7 @@ fn apply_pending_unified_edit(doc: &mut UnifiedDocument, edit: Option<PendingUni
             }
             *doc = UnifiedDocument::from_file_text(&canonical.to_toml());
         }
-        Some(PendingUnifiedEdit::BeerRr { crisp }) => {
+        Some(PendingUnifiedEdit::RawReflections { crisp }) => {
             let mut canonical = doc.canonical_doc();
             canonical.set("graphics", "rr_raw", core::UnifiedValue::Bool(true));
             canonical.set("graphics", "rr_rt_blend", "off");
@@ -1360,7 +1360,7 @@ fn stage_unified_persist(
             let upscaler = opt(s, UPSCALER)?;
             s.file.set(UPSCALER, DLSS_RR, s.opts[upscaler].def.page);
             let crisp = shown(s, SettingId::RtQuality) == Some(value::RT_CRISP);
-            return Ok(Some(PendingUnifiedEdit::BeerRr { crisp }));
+            return Ok(Some(PendingUnifiedEdit::RawReflections { crisp }));
         }
         Link::Canon => return canon_edit(id, v).map(Some),
         Link::Template => return template_edit(s, v).map(Some),

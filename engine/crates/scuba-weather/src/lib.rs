@@ -1,7 +1,7 @@
 //! Varied weather, built into scuba (`SCUBA_WEATHER=varied`): more, and more varied, weather for the
 //! Xbox Series build 1.0.2.1.
 //!
-//! Ported from Beer 0.13.0 by Foxhound (`crates/beer-weather`, GPL-3.0-or-later), which vendored
+//! Ported (NOTICE.md, GPL-3.0-or-later), which vendored
 //! GPL-3.0-or-later source at its version 0.1.1 and modified it to run inside the host process:
 //! scuba passes the title's image base once it has mapped it ([`start`]), in place of the
 //! original's search of the process's modules; the settings come from scuba ([`Settings`]) in

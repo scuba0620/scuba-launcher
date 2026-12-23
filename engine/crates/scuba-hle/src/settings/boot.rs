@@ -451,8 +451,8 @@ fn nr_ready(intent: &PipelineIntent, caps: &SystemCaps, exe_dir: &Path, nr_overr
     env
 }
 
-/// Returns the Beer RR startup variables only when DLSS Ray Reconstruction resolved on.
-pub fn beer_rr_env(
+/// Returns the raw reflections startup variables only when DLSS Ray Reconstruction resolved on.
+pub fn raw_reflections_env(
     doc: &UnifiedDoc,
     effective: &EffectivePipeline,
 ) -> impl Iterator<Item = (&'static str, String)> {
@@ -460,7 +460,7 @@ pub fn beer_rr_env(
         && effective.upscaler.effective == "dlss"
         && effective.ray_reconstruction.effective == "on";
     enabled
-        .then_some([("SCUBA_RR_RAW", "1"), ("SCUBA_RR_RAW_TITLE", "beer")])
+        .then_some([("SCUBA_RR_RAW", "1"), ("SCUBA_RR_RAW_TITLE", "always")])
         .into_iter()
         .flatten()
         .map(|(key, value)| (key, value.to_owned()))
@@ -693,7 +693,7 @@ mod tests {
     }
 
     #[test]
-    fn beer_rr_presets_arm_only_with_resolved_dlss_rr() {
+    fn raw_reflections_presets_arm_only_with_resolved_dlss_rr() {
         use super::super::unified_config::{UnifiedDocument, StartupEnv, build_startup_plan};
         use scuba_settings_core::presets::{BUILTIN_PRESETS, apply_preset};
 
@@ -714,10 +714,10 @@ mod tests {
 
             let effective = resolve_pipeline(&PipelineIntent::from_unified(&doc), &rtx);
             assert_eq!(
-                beer_rr_env(&doc, &effective).collect::<Vec<_>>(),
+                raw_reflections_env(&doc, &effective).collect::<Vec<_>>(),
                 [
                     ("SCUBA_RR_RAW", "1".to_owned()),
-                    ("SCUBA_RR_RAW_TITLE", "beer".to_owned())
+                    ("SCUBA_RR_RAW_TITLE", "always".to_owned())
                 ],
                 "{}",
                 preset.name,
@@ -735,7 +735,7 @@ mod tests {
                 };
                 let effective = resolve_pipeline(&PipelineIntent::from_unified(&doc), &caps);
                 assert_eq!(
-                    beer_rr_env(&doc, &effective).count(),
+                    raw_reflections_env(&doc, &effective).count(),
                     0,
                     "{vendor:?} {arch:?}"
                 );
@@ -749,7 +749,7 @@ mod tests {
         ] {
             let doc = UnifiedDoc::parse(text);
             let effective = resolve_pipeline(&PipelineIntent::from_unified(&doc), &rtx);
-            assert_eq!(beer_rr_env(&doc, &effective).count(), 0, "{text}");
+            assert_eq!(raw_reflections_env(&doc, &effective).count(), 0, "{text}");
         }
     }
 

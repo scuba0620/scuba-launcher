@@ -963,7 +963,7 @@ pub(crate) fn parse_runtime_rr_rt_blend(value: Option<&str>) -> scuba_shader::em
     scuba_shader::emit::parse_rr_rt_blend(value)
 }
 
-/// The legacy denoiser override must yield before Beer RR prepares its pipelines.
+/// The legacy denoiser override must yield before raw reflections prepares its pipelines.
 pub(crate) fn rr_rt_blend() -> scuba_shader::emit::RrRtBlend {
     if crate::rrraw::requested() || crate::rrraw::armed() {
         scuba_shader::emit::RrRtBlend::Off
@@ -2287,7 +2287,7 @@ pub(crate) mod shed_tests {
         assert!(!make::is_ready(&pending));
     }
     #[test]
-    fn beer_rr_takes_precedence_over_an_explicit_legacy_blend() {
+    fn raw_reflections_takes_precedence_over_an_explicit_legacy_blend() {
         use scuba_shader::emit::RrRtBlend;
 
         const CASE: &str = "SCUBA_TEST_RAW_BLEND_POLICY";
@@ -2297,7 +2297,7 @@ pub(crate) mod shed_tests {
                     .args(["--exact", std::thread::current().name().unwrap()])
                     .env(CASE, raw)
                     .env("SCUBA_RR_RAW", raw)
-                    .env("SCUBA_RR_RAW_TITLE", "beer")
+                    .env("SCUBA_RR_RAW_TITLE", "always")
                     .env("SCUBA_RR_RT_BLEND", "on")
                     .output()
                     .unwrap();

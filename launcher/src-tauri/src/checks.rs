@@ -40,8 +40,6 @@ pub struct Facts<'a> {
     pub nvidia_missing: usize,
     /// The engine's value in NVIDIA's driver profile: there or not, None when it could not be read.
     pub driver_profile: Option<bool>,
-    /// The mod menu goes into the game.
-    pub menu: bool,
 }
 
 pub fn checks(f: &Facts) -> Vec<Check> {
@@ -89,9 +87,6 @@ pub fn checks(f: &Facts) -> Vec<Check> {
     if let Some(set) = f.driver_profile {
         say("driver_profile", if set { "ok" } else { "warn" }, none());
     }
-    if f.menu {
-        say("menu", "info", none());
-    }
     if let Some(gb) = f.free_disk_gb {
         say("disk", if gb >= LOW_DISK_GB { "ok" } else { "warn" }, gb.to_string());
     }
@@ -122,11 +117,11 @@ mod tests {
     fn should_stop_only_for_what_cannot_work() {
         let (good, none) = (pc(), Pc { features: features(None, None), ..Pc::default() });
         let engine = Installed { tag: "v1".into(), ..Installed::default() };
-        let base = Facts { pc: &good, running: "", game_dir: "", engine: Some(&engine), prepared: Some(false), free_disk_gb: Some(3), nvidia_missing: 10, driver_profile: None, menu: true };
+        let base = Facts { pc: &good, running: "", game_dir: "", engine: Some(&engine), prepared: Some(false), free_disk_gb: Some(3), nvidia_missing: 10, driver_profile: None };
         assert_eq!((level(&base, "folder"), level(&base, "gpu"), level(&base, "disk")), (Some("block"), Some("ok"), Some("warn")));
-        assert_eq!((level(&base, "will_prepare"), level(&base, "nvidia_files"), level(&base, "menu")), (Some("info"), Some("info"), Some("info")));
+        assert_eq!((level(&base, "will_prepare"), level(&base, "nvidia_files")), (Some("info"), Some("info")));
         assert_eq!(level(&Facts { running: "scuba", ..base }, "running"), Some("block"));
-        let base = Facts { pc: &none, running: "other", game_dir: "", engine: None, prepared: Some(false), free_disk_gb: None, nvidia_missing: 0, driver_profile: None, menu: false };
+        let base = Facts { pc: &none, running: "other", game_dir: "", engine: None, prepared: Some(false), free_disk_gb: None, nvidia_missing: 0, driver_profile: None };
         assert_eq!((level(&base, "no_nvidia"), level(&base, "no_engine"), level(&base, "other_running")), (Some("block"), Some("block"), Some("warn")));
     }
 
@@ -137,7 +132,7 @@ mod tests {
         std::fs::write(dir.join(crate::home::GAME_EXE), "x").unwrap();
         let (p, at) = (pc(), dir.display().to_string());
         let look = || {
-            let f = Facts { pc: &p, running: "", game_dir: &at, engine: None, prepared: Some(false), free_disk_gb: None, nvidia_missing: 0, driver_profile: None, menu: false };
+            let f = Facts { pc: &p, running: "", game_dir: &at, engine: None, prepared: Some(false), free_disk_gb: None, nvidia_missing: 0, driver_profile: None };
             checks(&f).into_iter().find(|c| c.code == "game_files")
         };
         let all = look().unwrap();
@@ -155,7 +150,7 @@ mod tests {
     fn should_warn_about_the_driver_profile_only_when_it_is_known_to_be_missing() {
         let p = pc();
         for (known, said) in [(None, None), (Some(true), Some("ok")), (Some(false), Some("warn"))] {
-            let f = Facts { pc: &p, running: "", game_dir: "", engine: None, prepared: Some(false), free_disk_gb: None, nvidia_missing: 0, driver_profile: known, menu: false };
+            let f = Facts { pc: &p, running: "", game_dir: "", engine: None, prepared: Some(false), free_disk_gb: None, nvidia_missing: 0, driver_profile: known };
             assert_eq!(level(&f, "driver_profile"), said);
         }
     }
@@ -165,7 +160,7 @@ mod tests {
         let mut p = pc();
         p.card.as_mut().unwrap().budget_mb = 5000;
         p.free_ram_mb = 2000;
-        let f = Facts { pc: &p, running: "", game_dir: "", engine: None, prepared: Some(false), free_disk_gb: None, nvidia_missing: 0, driver_profile: None, menu: false };
+        let f = Facts { pc: &p, running: "", game_dir: "", engine: None, prepared: Some(false), free_disk_gb: None, nvidia_missing: 0, driver_profile: None };
         assert_eq!((level(&f, "vram_taken"), level(&f, "ram")), (Some("warn"), Some("warn")));
     }
 }

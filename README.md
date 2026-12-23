@@ -40,7 +40,6 @@
 
 **Mods**
 - A mods folder you can open from the home page
-- An optional built-in mod menu for story mode, based on VISE
 - One-time starts without mods, for tracking down a problem
 
 **Updates**
@@ -120,9 +119,7 @@ Bug reports, ideas and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBU
 
 ## Credits
 
-Scuba is a modified version of [VIctory Suspect](https://github.com/DKSus17/Suspect) 2.0.1, whose engine is based on [larp-more-better](https://github.com/larp-more-better/larp-more-better) and larp-frontier. It would not exist without the work of their authors.
-
-It also includes [VISE](https://github.com/letilav0/VISE) by letilav0, [ViceHook](https://github.com/0x000NULL/vicehook) by Ethan Aldrich and [MinHook](https://github.com/TsudaKageyu/minhook) by Tsuda Kageyu. Full credits are in the notices for the [launcher](launcher/NOTICE.md) and the [engine](engine/NOTICE.md).
+Scuba is a modified version of earlier free software and would not exist without the work of its authors. Who they are, what was changed and every license are in the notices for the [launcher](launcher/NOTICE.md) and the [engine](engine/NOTICE.md).
 
 ## License
 

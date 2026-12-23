@@ -88,7 +88,7 @@ const UNLOCKED_STATE: u64 = 0xffff_ffff_0000_0000;
 
 /// First 18 bytes of `+0x4b40` (stops right before `mov rax, gs:[0x58]` at
 /// `+0x4b52` so verification passes identically both before and after
-/// `victory_loader::tls::redirect`).
+/// `scuba_loader::tls::redirect`).
 pub(crate) const CRIT_SECTION_LOCK_PROLOGUE: &[u8] = &[
     0x41, 0x57, 0x41, 0x56, 0x56, 0x57, 0x55, 0x53, 0x48, 0x83, 0xec, 0x28,
     0x8b, 0x69, 0x1c, 0x48, 0x8b, 0x19,
@@ -140,7 +140,7 @@ pub(crate) const MARK_STREAMING_RAW_PROLOGUE: &[u8] = &[
 ];
 
 /// Stops right before `mov rax, gs:[0x58]` so verification passes both before
-/// and after `victory_loader::tls::redirect`.
+/// and after `scuba_loader::tls::redirect`.
 pub(crate) const RWLOCK_ACQ_READ_PROLOGUE: &[u8] = &[
     0x41, 0x57, 0x41, 0x56, 0x41, 0x54, 0x56, 0x57, 0x53, 0x48, 0x83, 0xec,
     0x28, 0x48, 0x8b, 0x59, 0x18,

@@ -1,6 +1,6 @@
 //! Stream the pinned file through Windows CNG, without loading a model or
 //! copying an entire model into memory. Accept only the launcher's pinned
-//! openNR 310.9.16.0 package. From VIctory Suspect 2.0.0 (GPL-3.0-or-later).
+//! openNR 310.9.16.0 package. From earlier work (GPL-3.0-or-later, NOTICE.md).
 use std::ffi::c_void;
 use std::io::Read;
 use std::ptr::{null, null_mut};

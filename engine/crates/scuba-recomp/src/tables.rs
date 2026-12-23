@@ -18,7 +18,7 @@ use std::sync::atomic::{AtomicBool, AtomicPtr, AtomicU8, AtomicU64, AtomicUsize,
 
 use super::{FunctionTarget, RecompStatus};
 
-/// Matches `victory_gpu::port_descriptors::Marks` (`#[repr(C)]`, 32 bytes).
+/// Matches `scuba_gpu::port_descriptors::Marks` (`#[repr(C)]`, 32 bytes).
 #[repr(C)]
 pub struct Marks {
     pub start: AtomicU64,
@@ -264,9 +264,9 @@ pub(crate) fn table_stats() -> (u64, u64, u64, u64, u64, u64) {
     (gfx, cmp, persistent, written, skipped, cbv_elided)
 }
 
-/// `victory_gpu::descriptor::VIEW_TAG` (`b"vVIE"` in little-endian dword 0).
+/// `scuba_gpu::descriptor::VIEW_TAG` (`b"vVIE"` in little-endian dword 0).
 const VIEW_TAG_U32: u32 = u32::from_le_bytes(*b"vVIE");
-/// `victory_gpu::descriptor::CONSTANT` (`1` in bits 30..32 of dword 2).
+/// `scuba_gpu::descriptor::CONSTANT` (`1` in bits 30..32 of dword 2).
 const CONSTANT_KIND: u32 = 1;
 
 #[inline(always)]

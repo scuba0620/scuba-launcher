@@ -82,7 +82,7 @@ hdr_vignette = "0.50"
 lod_scale = "1.5"
 
 [controls]
-preset = "vodka"
+preset = "alternative"
 first_person = true
 ds_haptics = false
 

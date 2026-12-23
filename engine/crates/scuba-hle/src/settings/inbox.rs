@@ -2156,7 +2156,7 @@ fn apply_live_or_reset_setting(
             let kept: &'static str = match lower.as_str() {
                 "default" => "default",
                 "classic" => "classic",
-                "vodka" => "vodka",
+                "alternative" => "alternative",
                 "custom" => "custom",
                 _ => return SettingResult::bad(key, raw, format!("invalid controls.preset: {raw:?}")),
             };
@@ -3272,7 +3272,7 @@ bad_line_without_equals
         let after_rr = scuba_settings_core::toml::UnifiedDoc::parse(&std::fs::read_to_string(&unified).unwrap());
         assert_eq!(after_rr.get("graphics", "rr_raw"), Some(&UnifiedValue::Bool(true)));
 
-        // 3. @persist = true: PS5 Pro enables Beer RR, clears leaked LOD scale,
+        // 3. @persist = true: PS5 Pro enables raw reflections, clears leaked LOD scale,
         //    and preserves the user's frame rate cap.
         let p2 = parse_batch("@persist = true\npreset = ps5_pro\n");
         let (r2, _) = apply_batch(&p2, Some(&mut s));

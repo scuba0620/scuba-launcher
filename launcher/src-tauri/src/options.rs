@@ -118,7 +118,6 @@ pub const ROWS: &[Row] = &[
     row("settings", "game", "first_person_fov", Need::Any, &["80", "90", "100", "110", "120"]),
     row("settings", "game", "weather_fix", Need::Any, OFF_ON),
     row("settings", "game", "rain_fix", Need::Any, OFF_ON),
-    row("settings", "game", "discord_presence", Need::Any, OFF_ON),
     row("settings", "game", "panel_scale", Need::Any, &["75%", "100%", "125%", "150%", "200%"]),
     // Where F9's monitor is. Its size (`monitor`) is not a row here: F9 saves it without a
     // `launcher_passed` note, so a value sent at each start would undo the player's F9 choice.

@@ -34,7 +34,7 @@ use scuba_gpu::qa_remote;
 use crate::spawn_spot::{Native, PLAYER_PED_ID, call_native, float_bits, from_vector, vector_cells};
 
 // Verified GTA VI Series X 1.0.2.1 script native handlers (cross-checked against
-// `natives-1794606036.json` and `larp-frontier/docs/title-interfaces.md`).
+// `natives-1794606036.json` and the notes named in NOTICE.md).
 const IS_SCREEN_FADED_IN: Native = Native { rva: 0x3CD48C0, cells: 0 };
 const CREATE_CAMERA_WITH_PARAMS: Native = Native { rva: 0x3CCFEE0, cells: 8 };
 const SET_CAM_ACTIVE: Native = Native { rva: 0x3CD64A0, cells: 2 };

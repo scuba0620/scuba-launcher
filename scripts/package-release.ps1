@@ -76,9 +76,7 @@ try {
     Copy-Item -Path (Join-Path $Licenses '*') -Destination (Join-Path $texts 'licenses') -Recurse
     Copy-Item -Path (Join-Path $Engine 'package\licenses\*') -Destination (Join-Path $texts 'licenses') -Recurse
     Copy-Item -LiteralPath (Join-Path $repo 'launcher\NOTICE.md') -Destination (Join-Path $texts 'licenses\LAUNCHER-NOTICE.md')
-    # The mod menu inside the launcher (VISE, Dear ImGui and the rest), VI Emotes, and RenoDX in the engine.
-    Copy-Item -Path (Join-Path $repo 'shared\payload\community\*.txt') -Destination (Join-Path $texts 'licenses')
-    Copy-Item -LiteralPath (Join-Path $repo 'launcher\src-tauri\src\community\VI-Emotes-MIT.txt') -Destination (Join-Path $texts 'licenses')
+    # RenoDX in the engine.
     Copy-Item -LiteralPath (Join-Path $repo 'engine\shaders\hdr\renodx\LICENSE') -Destination (Join-Path $texts 'licenses\RenoDX-LICENSE.txt')
     $about = "$Name-source.zip is the source of both programs (commit $Commit).", "scuba-engine.exe was built from $($info.commit) and the launcher from $($launcherInfo.commit); what they are built from is the same.", 'How to build them: README.md inside it.'
     $source = Join-Path $root "$Name-source.zip"

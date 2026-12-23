@@ -34,7 +34,7 @@ try {
     $start.CreateNoWindow = $true
     $start.RedirectStandardOutput = $true
     $start.RedirectStandardError = $true
-    foreach ($k in @($start.Environment.Keys)) { if ($k -match '^(SCUBA|VICTORY)_') { [void]$start.Environment.Remove($k) } }
+    foreach ($k in @($start.Environment.Keys)) { if ($k -match '^SCUBA_') { [void]$start.Environment.Remove($k) } }
     $start.Environment['SCUBA_DATA_DIR'] = "$copy\data"
     $start.Environment['SCUBA_CACHE_DIR'] = $copy
     $p = [Diagnostics.Process]::Start($start)

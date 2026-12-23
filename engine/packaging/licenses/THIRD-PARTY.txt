@@ -1,7 +1,7 @@
-VIctory Suspect - third-party files in this package
+Scuba - third-party files in this package
 ==================================================
 
-The program (victory-suspect.exe) is GPL-3.0: see LICENSE, NOTICE.md, UPSTREAM-CREDITS.md and PREVIOUS-ENGINE-NOTICE.md
+The program (scuba-engine.exe) is GPL-3.0: see LICENSE, NOTICE.md, UPSTREAM-CREDITS.md and PREVIOUS-ENGINE-NOTICE.md
 (the GPL-3.0 programs it is based on and their authors).
 
 Files shipped as received from their makers (SHA-256 pinned in scripts\package-engine.ps1):
@@ -30,5 +30,5 @@ Memory Allocator (D3D12MemoryAllocator-LICENSE.txt), and the tone mapping method
 (https://github.com/clshortfuse/renodx, MIT, Copyright (c) 2023-2026 Carlos Lopez (clshortfuse) and contributors)
 with its shader library (RenoDX-LICENSE.txt).
 
-All trademarks belong to their owners. VIctory Suspect is not affiliated with or endorsed by any game
+All trademarks belong to their owners. Scuba is not affiliated with or endorsed by any game
 publisher, NVIDIA, AMD or Microsoft. No game files are included.

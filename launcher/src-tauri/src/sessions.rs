@@ -50,7 +50,7 @@ pub fn load(home: &Home) -> Vec<Session> {
 /// An earlier launcher noted a session with the name of the menu it had ("<name> + 2").
 fn menu_of_then(mods: &mut String) {
     let name = mods.split(" + ").next().unwrap_or_default();
-    if name != crate::mods::MENU && name.parse::<u32>().is_err() {
+    if name.parse::<u32>().is_err() {
         mods.replace_range(..name.len(), "Mod menu");
     }
 }
@@ -200,7 +200,7 @@ mod tests {
             add(&s.0, Session { settings, ..session(1, 30.0) }).unwrap();
         }
         let now: Vec<String> = load(&s.0).iter().map(|s| s.settings["mods"].clone()).collect();
-        assert_eq!(now, ["3", "SCUBA Menu", "SCUBA Menu + 1", "Mod menu", "Mod menu + 2"]);
+        assert_eq!(now, ["3", "Mod menu", "Mod menu + 1", "Mod menu", "Mod menu + 2"]);
     }
 
     #[test]

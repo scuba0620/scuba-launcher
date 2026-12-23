@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Start without the launcher: a desktop shortcut to this program with `--play`, as VODKA's
+//! Start without the launcher: a desktop shortcut to this program with `--play`, as others'
 //! launcher makes one (its `shortcut.rs`, "Create shortcut" in Settings). The same `--play` goes in
 //! Steam's launch options. The shortcut names this program, so a start always uses the saved
 //! settings. It is made and removed only when the player presses the button, and a file this

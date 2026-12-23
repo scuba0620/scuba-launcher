@@ -3842,7 +3842,7 @@ extern "system" fn upscaler_mode_picked() -> u32 {
     let answered = map_upscaler_mode(picked, caps, scuba_hle::dlss::answers());
     scuba_hle::dlss::mode_picked(picked, answered);
     if !scuba_hle::rrtitle::route_picked(answered) {
-        tracing::error!(answered, "Beer RR raw lost the FidelityFX route and requires a restart");
+        tracing::error!(answered, "raw reflections: lost the FidelityFX route and requires a restart");
         std::process::exit(1);
     }
     answered

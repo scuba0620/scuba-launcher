@@ -1798,15 +1798,15 @@ fn notice_message(
             Line::format(format_args!("Screenshot saved to {}", path.as_str())),
         (ToastKind::Screenshot(ScreenshotNotice::Failed(error)), _, _) =>
             Line::format(format_args!("Couldn't save screenshot: {}", error.as_str())),
-        (ToastKind::BeerRrEnabled, _, _) => {
+        (ToastKind::RawReflectionsEnabled, _, _) => {
             let quality = SettingId::RtQuality;
             match settings.known(quality) {
                 Some(mode) if mode != value::RT_STOCK => Line::format(format_args!(
-                    "Beer RR on: DLSS + Ray Reconstruction + RT {} (restart to apply)",
+                    "Raw reflections on: DLSS + Ray Reconstruction + RT {} (restart to apply)",
                     settings.label(quality)
                 )),
                 _ => Line::format(format_args!(
-                    "Beer RR on: DLSS + Ray Reconstruction (restart to apply)"
+                    "Raw reflections on: DLSS + Ray Reconstruction (restart to apply)"
                 )),
             }
         }
@@ -2937,16 +2937,16 @@ mod tests {
     }
 
     #[test]
-    fn the_beer_rr_toast_reports_the_rt_mode_that_was_saved() {
+    fn the_raw_reflections_toast_reports_the_rt_mode_that_was_saved() {
         let crisp = Settings::defaults().with(SettingId::RtQuality, value::RT_CRISP);
         assert_eq!(
-            notice_message(ToastKind::BeerRrEnabled, None, 0, &crisp).as_str(),
-            "Beer RR on: DLSS + Ray Reconstruction + RT Crisp (restart to apply)"
+            notice_message(ToastKind::RawReflectionsEnabled, None, 0, &crisp).as_str(),
+            "Raw reflections on: DLSS + Ray Reconstruction + RT Crisp (restart to apply)"
         );
         let max = crisp.with(SettingId::RtQuality, value::RT_MAX);
         assert_eq!(
-            notice_message(ToastKind::BeerRrEnabled, None, 0, &max).as_str(),
-            "Beer RR on: DLSS + Ray Reconstruction + RT Max (restart to apply)"
+            notice_message(ToastKind::RawReflectionsEnabled, None, 0, &max).as_str(),
+            "Raw reflections on: DLSS + Ray Reconstruction + RT Max (restart to apply)"
         );
     }
 

@@ -114,7 +114,7 @@ pub fn plan(home: &Home, cfg: &Config, pc: &Pc, extra: &Extra, version: Installe
     } else {
         env.insert("SCUBA_MODS_DIR".into(), home.mods().display().to_string());
         env.extend(crate::scuba::variables(cfg));
-        if let Some(mods) = crate::mods::noted(home, &root) {
+        if let Some(mods) = crate::mods::noted(home) {
             noted.insert("mods".into(), mods);
         }
     }
@@ -298,13 +298,10 @@ pub fn before(home: &Home, cfg: &Config, start: &Start) -> Result<Running, Strin
         }
     }
     let running = Running { _using: using, own: start.config_text.is_some().then(|| start.config.clone()) };
-    let doc = settings::load(&start.config)?;
+    settings::load(&start.config)?;
     if !start.settings.contains_key("safe") {
         place_unlocker(&start.root, crate::unlocker::usable(&cfg.mfg_unlocker).ok().as_deref()).map_err(|e| format!("mfg:{e}"))?;
     }
-    let keyboard = override_of(&doc, "SCUBA_CONTROLS").map_or_else(|| word(&doc, "controls.kbm_enabled") == "on", |v| !matches!(v.trim(), "0" | "off" | "false" | "no"));
-    // Another input plugin left in place would only press each key twice: not a reason not to play.
-    let _ = settle_keyboard_plugin(&start.root, keyboard);
     register(&start.exe);
     match std::fs::remove_file(&start.progress) {
         Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(format!("log: {e}")),
@@ -359,26 +356,6 @@ pub fn set_aside(file: &Path) -> Result<(), String> {
     let name = file.file_name().unwrap_or_default().to_string_lossy();
     let aside = (1..).map(|n| file.with_file_name(format!("{name}.yours-{n}"))).find(|p| !p.exists()).ok_or("no name")?;
     std::fs::rename(file, aside).map_err(|e| e.to_string())
-}
-
-/// VISE's keyboard and mouse plugin sends the same keys as the engine: it waits in `plugins\.disabled` while the
-/// engine's keyboard and mouse are on, and comes back when the player turns them off.
-fn settle_keyboard_plugin(root: &Path, engines: bool) -> Result<(), String> {
-    const PLUGIN: &str = "vise-mnk.asi";
-    let plugins = root.join("plugins");
-    let (live, aside) = (plugins.join(PLUGIN), plugins.join(".disabled").join(PLUGIN));
-    let file = |p: &Path| std::fs::symlink_metadata(p).is_ok_and(|m| m.is_file());
-    let moved = if engines && file(&live) {
-        std::fs::create_dir_all(plugins.join(".disabled")).map_err(|e| e.to_string())?;
-        std::fs::rename(&live, &aside)
-    } else if !engines && file(&aside) && !live.exists() {
-        let back = std::fs::rename(&aside, &live);
-        let _ = std::fs::remove_dir(plugins.join(".disabled"));
-        back
-    } else {
-        Ok(())
-    };
-    moved.map_err(|e| e.to_string())
 }
 
 const GPU_CHOICES: &str = r"Software\Microsoft\DirectX\UserGpuPreferences";
@@ -516,7 +493,7 @@ mod tests {
     // of here.
     const COMMAND: [&str; 10] = ["run", "<title>", "--execute", "--console", "<console>", "--config", "<config>", "--progress-file", "<progress>", "--"];
     const FOLDERS: [&str; 2] = ["SCUBA_CACHE_DIR", "SCUBA_DATA_DIR"];
-    const CLEAN: [(&str, &str); 3] = [("SCUBA_NO_MODS", "1"), ("VISE_XINPUT_NO_BOOTSTRAP", "1"), ("VISE_DISABLE_BOOTSTRAP", "1")];
+    const CLEAN: [(&str, &str); 1] = [("SCUBA_NO_MODS", "1")];
     /// Folders this launcher names besides: with one folder per version they would be lost with it.
     const OURS: [&str; 5] = ["SCUBA_SCREENSHOTS", "SCUBA_BUG_REPORTS", "SCUBA_MODS_DIR", "SCUBA_NO_SPAWN_SPOT_HOOK", "SCUBA_LIVE_SWITCHES"];
 
@@ -636,7 +613,7 @@ mod tests {
         assert_eq!(of(&Extra::default()), normal);
     }
 
-    /// Once without mods: the switches of the engine and of VISE's loader, and everything else as the player has it.
+    /// Once without mods: the engine's switch, and everything else as the player has it.
     #[test]
     fn a_run_without_mods_keeps_the_settings() {
         let (s, cfg) = ready("toml-clean");
@@ -957,27 +934,6 @@ mod tests {
     }
 
     #[test]
-    fn the_other_keyboard_plugin_waits_while_the_engines_is_on() {
-        let s = Scratch::new("toml-mnk");
-        let root = s.0.root.join("v");
-        let (live, aside) = (root.join("plugins").join("vise-mnk.asi"), root.join("plugins").join(".disabled").join("vise-mnk.asi"));
-        settle_keyboard_plugin(&root, true).unwrap();
-        assert!(!root.exists(), "without VISE nothing is made");
-        std::fs::create_dir_all(live.parent().unwrap()).unwrap();
-        std::fs::write(&live, "plugin").unwrap();
-        settle_keyboard_plugin(&root, false).unwrap();
-        assert!(live.is_file());
-        settle_keyboard_plugin(&root, true).unwrap();
-        assert!(!live.exists() && aside.is_file());
-        // VISE installed again puts it back: it waits again, once.
-        std::fs::write(&live, "newer").unwrap();
-        settle_keyboard_plugin(&root, true).unwrap();
-        assert!(!live.exists() && std::fs::read(&aside).unwrap() == b"newer");
-        settle_keyboard_plugin(&root, false).unwrap();
-        assert!(live.is_file() && !aside.parent().unwrap().exists());
-    }
-
-    #[test]
     fn windows_is_told_of_the_program_without_undoing_the_players_choice() {
         assert_eq!(gpu_choice(None).as_deref(), Some("GpuPreference=2;"));
         assert_eq!(gpu_choice(Some("SwapEffectUpgradeEnable=1;")).as_deref(), Some("SwapEffectUpgradeEnable=1;GpuPreference=2;"));
@@ -1038,15 +994,13 @@ mod tests {
     fn a_start_puts_everything_in_its_place() {
         let (s, mut cfg) = ready("toml-before");
         let root = s.0.versions().join("v2.0.0");
-        std::fs::create_dir_all(root.join("plugins")).unwrap();
-        std::fs::write(root.join("plugins").join("vise-mnk.asi"), "x").unwrap();
         let dll = s.0.root.join("MFGUnlocker.dll");
         std::fs::write(&dll, "x").unwrap();
         cfg.mfg_unlocker = dll.display().to_string();
         let machine = pc(Arch::Ampere, 32_000);
         let one = start(&s, &cfg, &machine, &Extra::default());
         let running = before(&s.0, &cfg, &one).unwrap();
-        assert!(root.join("mfg").join("MFGUnlocker.dll").is_file() && !root.join("plugins").join("vise-mnk.asi").exists());
+        assert!(root.join("mfg").join("MFGUnlocker.dll").is_file());
         assert!(settings::change(&s.0, &[settings::Change { id: "graphics.vignette".into(), value: Some("off".into()) }]).is_err(), "the file is the engine's while it runs");
         assert_eq!(before(&s.0, &cfg, &one).err().as_deref(), Some("running"));
         drop(running);
@@ -1054,7 +1008,7 @@ mod tests {
         settings::set_variable(&s.0, "SCUBA_CONTROLS", Some("0")).unwrap();
         cfg.mfg_unlocker.clear();
         drop(before(&s.0, &cfg, &start(&s, &cfg, &machine, &Extra::default())).unwrap());
-        assert!(!root.join("mfg").exists() && root.join("plugins").join("vise-mnk.asi").is_file());
+        assert!(!root.join("mfg").exists());
         assert_eq!(settings::load(&settings::path(&s.0)).unwrap().get(settings::OVERRIDES, "SCUBA_CONTROLS"), Some(&UnifiedValue::from("0")));
     }
 }

@@ -191,7 +191,7 @@ fn redirect_allowed(previous: &[reqwest::Url], next: &reqwest::Url) -> bool {
         if let Some((tag, asset)) = next.as_str().strip_prefix(RELEASES).and_then(|v| v.split_once('/')) {
             return !tag.is_empty() && !tag.starts_with('.') && asset == name && own_address(next.as_str(), RELEASES);
         }
-    } else if !own_address(url, RELEASES) && !matches!(url, crate::community::packages::VISE | crate::community::packages::EMOTES | crate::community::packages::RADIO) && url != crate::nvfiles::SDK.0 {
+    } else if !own_address(url, RELEASES) && url != crate::nvfiles::SDK.0 {
         return false;
     }
     matches!(next.host_str(), Some("release-assets.githubusercontent.com" | "objects.githubusercontent.com"))
@@ -792,7 +792,7 @@ mod tests {
     #[test]
     fn should_refuse_another_project_channel_or_address() {
         for change in [
-            (|m: &mut Manifest| m.project = "victory-other".into()) as fn(&mut Manifest),
+            (|m: &mut Manifest| m.project = "another-project".into()) as fn(&mut Manifest),
             |m| m.channel = "experimental".into(),
             |m| m.engines[0].url = "https://example.com/other/v2.5.0/x.zip".into(),
             |m| m.engines[0].url = format!("{RELEASES}../other/x.zip"),
@@ -864,7 +864,7 @@ mod tests {
         assert_eq!(release(b"one").unwrap(), "v1.0.0");
         assert_eq!(release(b"one").unwrap_err(), "version_there");
         assert!(release(b"two").unwrap().starts_with("v1.0.0-local-"));
-        let other = info.replace(PROJECT, "victory-other");
+        let other = info.replace(PROJECT, "another-project");
         package(&zip, &[(ENGINE_EXE, b"program"), ("build-info.json", other.as_bytes())]);
         assert_eq!(install_local(&s.0, &zip).unwrap_err(), "not_engine");
     }

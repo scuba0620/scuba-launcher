@@ -351,7 +351,7 @@ fn asked_for() -> u64 {
 pub fn ask_upscaler(which: Option<u32>) {
     let which = which.filter(|w| matches!(*w, OWN | DLSS | FSR | DITTO | XESS | DLSS_RR)).unwrap_or(DEFAULT);
     if crate::rrraw::state::boot_mode() && which != DLSS_RR {
-        tracing::warn!("changing the upscaler while Beer RR raw is armed requires a restart");
+        tracing::warn!("changing the upscaler while raw reflections: is armed requires a restart");
         return;
     }
     ASKED_UPSCALER.store(which, Relaxed);
@@ -896,7 +896,7 @@ pub fn resetting() {
     let asked = asked_for();
     let next_upscaler = upscaler_of(asked);
     if crate::rrraw::state::boot_mode() && next_upscaler != DLSS_RR {
-        crate::host::fail(format_args!("Beer RR raw lost its DLSS RR backend at frame reset"));
+        crate::host::fail(format_args!("raw reflections: lost its DLSS RR backend at frame reset"));
     }
     if next_upscaler == DLSS_RR {
         crate::rrraw::state::reset_boot_generation();
@@ -972,7 +972,7 @@ fn lit_scale(width: i32, height: i32, scale: f64) -> f64 {
 
 /// Each side `scale` of the output's, to the nearest line of the title's
 /// grid ([`GRID`]) that is not past the output's. Native 1.0x DLAA preserves
-/// exact output dimensions (e.g. `1920x1080` instead of truncating to `1920x1072`, Vodka `b419376`).
+/// exact output dimensions (e.g. `1920x1080` instead of truncating to `1920x1072`).
 fn scaled_size(width: i32, height: i32, scale: f64) -> (i32, i32) {
     let unit = if scale == 1.0 { 1 } else { GRID };
     let side = |output: i32| {
@@ -3456,7 +3456,7 @@ pub extern "system" fn dispatch(context: *mut *mut c_void, desc: *const u8) -> u
             list.hold(Box::new(owned.clone()));
             let result = inputs.replay(|| dispatch_recorded(&owned, description.as_ptr(), back));
             if result != FFX_OK {
-                crate::host::fail(format_args!("deferred Beer RR evaluation failed ({result})"));
+                crate::host::fail(format_args!("deferred raw reflections evaluation failed ({result})"));
             }
         });
         return if accepted { FFX_OK } else { FFX_PARAMETER };

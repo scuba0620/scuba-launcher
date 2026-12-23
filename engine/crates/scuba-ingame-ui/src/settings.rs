@@ -756,7 +756,7 @@ pub const CATALOG: [SettingSpec; SETTING_COUNT] = [
     },
     SettingSpec {
         id: SettingId::RrRaw,
-        label: "Beer RR (Raw Reflections)",
+        label: "Raw reflections",
         home: Tab::Graphics,
         advanced: false,
         when: When::Start,
@@ -1231,7 +1231,7 @@ pub const CATALOG: [SettingSpec; SETTING_COUNT] = [
         advanced: false,
         when: When::Now,
         control: Control::Choice,
-        options: &["Stock", "Vodka", "Classic", "Custom"],
+        options: &["Stock", "Alternative", "Classic", "Custom"],
         default: 0,
         blurb: ["Selects the keyboard and mouse layout.", "Changes apply immediately."],
     },
@@ -1598,7 +1598,7 @@ pub const CATALOG: [SettingSpec; SETTING_COUNT] = [
         control: Control::Choice,
         options: &["Off"],
         default: 0,
-        blurb: ["Legacy RT reflection denoiser bypass.", "Use Beer RR for raw reflections."],
+        blurb: ["Legacy RT reflection denoiser bypass.", "Use Raw reflections instead."],
     },
     SettingSpec {
         id: SettingId::DirectionalShadowQuality,
@@ -3333,7 +3333,7 @@ mod tests {
     }
 
     #[test]
-    fn beer_rr_is_beside_ray_reconstruction_and_searchable() {
+    fn raw_reflections_is_beside_ray_reconstruction_and_searchable() {
         let rows = Rows::for_tab(Tab::Graphics, false);
         assert!(rows.as_slice().windows(3).any(|rows| {
             rows == [
@@ -3342,7 +3342,7 @@ mod tests {
                 SettingId::RtQuality,
             ]
         }));
-        for query in ["beer", "rr", "raw", "reflections"] {
+        for query in ["rr", "raw", "reflections"] {
             assert!(
                 Rows::search(query, false)
                     .as_slice()

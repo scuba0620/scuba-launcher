@@ -3,7 +3,7 @@
 //! part of its settings block beside gamma. Written into a live block they change nothing; the title takes them at its
 //! settings manager's apply, so a change goes the way of the title's own menu ([`super::asking`]).
 //!
-//! What they do, measured on HDR10 captures of one scene for VIctory Suspect 2.0.0 (where this comes from): a peak of
+//! What they do, measured on HDR10 captures of one scene for the work this comes from (NOTICE.md): a peak of
 //! 400, 1000 and 2000 took the brightest pixel to about 450, 1050 and 1950 nits; a black level of 0, 50 and 100 the
 //! darkest to about 0.21, 0.34 and 1.1; a brightness of 0, 50 and 100 the median to about 9, 55 and 91. The engine's own
 //! tone mappers work after them with their own peak and brightness.
@@ -141,7 +141,7 @@ pub(super) unsafe fn applying(block: *mut u8) {
 static GAME_MENU: AtomicBool = AtomicBool::new(false);
 
 /// The title sometimes misses its saved HDR settings at the start and shows a dim picture until one of them changes
-/// (the finding and the way out are VODKA's, GPL-3.0-or-later). So once the city has been drawn for two seconds, its
+/// (the finding and the way out are credited in NOTICE.md, GPL-3.0-or-later). So once the city has been drawn for two seconds, its
 /// black level goes one step off for one apply and back.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Nudge {

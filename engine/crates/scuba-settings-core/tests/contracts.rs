@@ -1703,7 +1703,7 @@ fn rr_raw_registry_bounds_and_low_spec_export_import_roundtrip() {
     let rr_raw = setting(SettingId::RrRaw);
     assert_eq!(rr_raw.section, "graphics");
     assert_eq!(rr_raw.key, "rr_raw");
-    assert_eq!(rr_raw.label, "Beer RR (Raw Reflections)");
+    assert_eq!(rr_raw.label, "Raw reflections");
     assert_eq!(rr_raw.when, When::Restart);
     assert_eq!(rr_raw.surface, Surface::Both);
     assert_eq!(rr_raw.preset_scope, PresetScope::Quality);
@@ -1723,7 +1723,7 @@ fn rr_raw_registry_bounds_and_low_spec_export_import_roundtrip() {
     assert_eq!(setting(SettingId::VramLimit).backend, Backend::Engine("SCUBA_CARD_BUDGET_PERCENT"));
     assert_eq!(setting(SettingId::CardBudget).preset_scope, PresetScope::UserPersonal);
 
-    // The low-spec preset round-trips its memory settings and the explicit Beer RR choice.
+    // The low-spec preset round-trips its memory settings and the explicit raw reflections choice.
     let low = BUILTIN_PRESETS
         .iter()
         .find(|p| p.name == "low_spec_8gb")

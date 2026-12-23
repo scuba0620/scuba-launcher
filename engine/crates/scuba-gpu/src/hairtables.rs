@@ -1,5 +1,5 @@
-//! Hair colours read when the title records their upload. Follows VODKA 0.9.2 (GPL-3.0-or-later,
-//! `crates/larp-gpu/src/hairtables.rs`; credits in the engine's NOTICE).
+//! Hair colours read when the title records their upload. Follows earlier work (GPL-3.0-or-later,
+//! credits in the engine's NOTICE).
 //!
 //! The title fills two small textures from a buffer every frame. Each character
 //! references rows whose positions can change as characters come and go. At

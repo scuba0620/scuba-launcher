@@ -176,9 +176,6 @@ pub struct Config {
     /// User opt-in only. Never inferred from the GPU, a preset or a previous engine.
     pub fsr4xyz_enabled: bool,
     pub skip_intro: bool,
-    /// The menu in the game (`mods.rs`): on for every player (the owner's choice), who can turn it
-    /// off on the Mods page.
-    pub mod_menu: bool,
     /// Scuba's DLSS 5 color fix (`scuba.rs`).
     pub dlss5_fix: bool,
     /// DLSS 5 and frame generation are made ready at each start, so that the game's menu switches them (`scuba.rs`).
@@ -220,7 +217,6 @@ impl Default for Config {
             mfg_unlocker: String::new(),
             fsr4xyz_enabled: false,
             skip_intro: true,
-            mod_menu: true,
             dlss5_fix: true,
             live_switches: true,
             built_engine: String::new(),
@@ -247,7 +243,7 @@ impl Config {
             Ok(mut c) => {
                 c.picture = crate::options::picture_name(&c.picture).to_string();
                 let round = c.defaults_round;
-                new_defaults(home, &mut c);
+                new_defaults(&mut c);
                 // A file of an earlier launcher is written back at once, renamed switches included
                 // (round 2), so it says what this launcher starts with.
                 if c.defaults_round != round {
@@ -272,27 +268,17 @@ impl Config {
 }
 
 /// Rounds of new defaults given once to a saved file of an earlier launcher:
-/// 1 (v1.0.1): the mod menu on, which v1.0.0 wrote down as off for everyone.
 /// 2 (v1.1): the engine switches the player chose, under their new names (`SCUBA_*`), with
 /// the values chosen.
-/// 3 (v2.0.0): the switch was about another menu until now. Off stays off, except for a player
-/// who has VISE's in an engine: it would go with the first start.
 pub const DEFAULTS_ROUND: u32 = 3;
 
-/// The new defaults a saved file has not had yet, each round once: a player who turns the mod
-/// menu off afterwards keeps it off.
-fn new_defaults(home: &Home, c: &mut Config) {
-    if c.defaults_round < 1 {
-        c.mod_menu = true;
-    }
+/// The new defaults a saved file has not had yet, each round once.
+fn new_defaults(c: &mut Config) {
     if c.defaults_round < 2 {
         c.experiments = std::mem::take(&mut c.experiments)
             .into_iter()
             .map(|(k, v)| (crate::engine::current_name(&k), v))
             .collect();
-    }
-    if c.defaults_round < 3 && !c.mod_menu {
-        c.mod_menu = crate::engine::installed(home).iter().any(|i| crate::community::vise_on(&home.versions().join(&i.tag)));
     }
     c.defaults_round = c.defaults_round.max(DEFAULTS_ROUND);
 }
@@ -363,43 +349,6 @@ mod tests {
         assert_eq!(Config::load(&s.0), Config::default());
         let kept = std::fs::read_dir(s.0.launcher()).unwrap().flatten().any(|e| e.file_name().to_string_lossy().contains("broken"));
         assert!(kept, "the unreadable file is kept aside");
-    }
-
-    #[test]
-    fn should_turn_the_mod_menu_on_once_for_a_file_of_an_earlier_launcher() {
-        let s = scratch::Scratch::new("defaults");
-        assert!(Config::default().mod_menu, "a new player has the menu on");
-        std::fs::create_dir_all(s.0.launcher()).unwrap();
-        std::fs::write(s.0.config_file(), r#"{"selected": "v1.0.0", "mod_menu": false}"#).unwrap();
-        let mut c = Config::load(&s.0);
-        assert_eq!((c.mod_menu, c.defaults_round, c.selected.as_str()), (true, DEFAULTS_ROUND, "v1.0.0"));
-        c.mod_menu = false;
-        c.save(&s.0).unwrap();
-        assert!(!Config::load(&s.0).mod_menu, "turned off after the round: it stays off");
-        std::fs::write(s.0.config_file(), r#"{"mod_menu": false, "defaults_round": 7}"#).unwrap();
-        let later = Config::load(&s.0);
-        assert_eq!((later.mod_menu, later.defaults_round), (false, 7), "a later launcher's round is kept");
-    }
-
-    #[test]
-    fn a_player_with_vise_keeps_its_menu_whatever_the_earlier_switch_said() {
-        let s = scratch::Scratch::new("defaults-vise");
-        let version = s.0.versions().join("v2.0.0");
-        for dir in [&version, &s.0.launcher()] {
-            std::fs::create_dir_all(dir).unwrap();
-        }
-        std::fs::write(version.join(ENGINE_EXE), "x").unwrap();
-        let earlier = || {
-            std::fs::write(s.0.config_file(), r#"{"mod_menu": false, "defaults_round": 2}"#).unwrap();
-            Config::load(&s.0)
-        };
-        assert_eq!((earlier().mod_menu, earlier().defaults_round), (false, DEFAULTS_ROUND), "off stays off");
-        crate::shared_vise::install(&version).unwrap();
-        let mut c = earlier();
-        assert!(c.mod_menu);
-        c.mod_menu = false;
-        c.save(&s.0).unwrap();
-        assert!(!Config::load(&s.0).mod_menu, "once");
     }
 
     #[test]

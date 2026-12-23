@@ -287,7 +287,7 @@ impl MouseHistory {
     }
 }
 
-// Pose conditioning adapted from tomk134/vodka-fw via vodka@0f331e0
+// Pose conditioning adapted, see NOTICE.md
 // (GPL-3.0-or-later).
 pub(super) struct Conditioning {
     budget: f64,

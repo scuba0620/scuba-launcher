@@ -15,7 +15,7 @@ from pathlib import Path
 from . import compare, frames, plans, windows
 
 EXE = "scuba-engine.exe"
-GAMES = {EXE, "victory.exe", "scuba.exe"}
+GAMES = {EXE, "scuba.exe"}
 
 # Every run: no mods, no dialogs, nobody's keys, no generated frames, no cap, always the same weather rules.
 # SCUBA_BENCH_LOCK_PHYSICAL_INPUT turns the engine's bench mode on, which skips most of scuba.toml:
@@ -36,7 +36,7 @@ PICTURES = {
 }
 # The plans as the owner reads them.
 CALLED = {"check": "prueba", "warm": "calentar", "same": "ruido", "variants": "versiones", "mixed": "interruptores", "confirm": "ganadores"}
-OURS = re.compile(r"^(SCUBA|VICTORY)_", re.I)
+OURS = re.compile(r"^SCUBA_", re.I)
 
 
 @dataclass

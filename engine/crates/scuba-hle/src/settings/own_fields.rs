@@ -1,5 +1,5 @@
 //! What `[scuba]`'s FPS mode, ray tracing preset and draw distance scale put into the title's settings
-//! block. Ported from VIctory Suspect 1.2.0 (`apply_fps_mode`, `apply_rt_preset`, `apply_draw_scale`).
+//! block. Ported (NOTICE.md) (`apply_fps_mode`, `apply_rt_preset`, `apply_draw_scale`).
 //!
 //! The settings' own pass over the block asks [`unset`] for the fields nobody set and writes the answer:
 //! nothing here writes to the block, so each field has one writer. Which value a field gets, the first

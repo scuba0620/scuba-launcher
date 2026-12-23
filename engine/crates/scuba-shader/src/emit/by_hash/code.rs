@@ -1857,7 +1857,7 @@ const POPS_NOTHING_TO_WAIT_FOR: &[u32] = &[
             0xFA00_0040, 0xBE8D_0380,
         ],
     },
-    // Wide-tile coordinates adapted from jhonboy123 / vodka PR #303 and plt-ops PR #2534.
+    // Wide-tile coordinates adapted from jhonboy123 and plt-ops (NOTICE.md).
     // The title packs 16-pixel lighting tiles into a word. At render widths above 4096,
     // keep the ninth X bit in bit 30 so column 256 does not alias column 0 or spill into Y.
     // These rules match the original classification writer and shadow readers by full code key.

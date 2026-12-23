@@ -270,7 +270,7 @@ registry! {
         KeyboardDriving, "controls", "keyboard_driving", "Keyboard driving", Live, UserPersonal, Kind::Bool, "off", Engine("keyboard_driving");
         MixedInput, "controls", "mixed_input", "Mixed input", Restart, UserPersonal, Kind::Bool, "on", Engine("SCUBA_MIXED_INPUT");
         Prompts, "controls", "prompts", "Button prompts", Live, UserPersonal, choices!("auto", "xbox", "playstation", "steam", "keys"), "auto", Engine("SCUBA_PROMPTS");
-        ControlPreset, "controls", "preset", "Keyboard and mouse preset", Live, UserPersonal, choices!("default", "classic", "vodka", "custom"), "default", Engine("control_preset");
+        ControlPreset, "controls", "preset", "Keyboard and mouse preset", Live, UserPersonal, choices!("default", "classic", "alternative", "custom"), "default", Engine("control_preset");
         FirstPerson, "controls", "first_person", "First person", Live, UserPersonal, Kind::Bool, "off", Engine("first_person");
         PadFirstPerson, "controls", "pad_first_person", "First-person shortcut", Live, UserPersonal, choices!("square_dpad_down", "off", "stick_clicks", "steam_grip"), "off", Engine("SCUBA_PAD_FIRST_PERSON");
         DsHaptics, "controls", "ds_haptics", "DualSense haptics", Live, UserPersonal, Kind::Bool, "on", Engine("SCUBA_DS_HAPTICS");
@@ -305,7 +305,7 @@ registry! {
         DlssNrSkin, "graphics", "dlss_nr_skin", "DLSS 5 NR skin", Restart, Quality, int(0, 100, 1, "%"), "50", Engine("SCUBA_DLSS_NR_SKIN");
         DlssNrBuild, "graphics", "dlss_nr_build", "DLSS 5 model build", Restart, Quality, choices!("auto", "fp8", "fp16"), "auto", Engine("SCUBA_DLSS_NR_BUILD");
         RtGiUltra, "graphics", "rt_gi_ultra", "Ultra ray-traced GI", Restart, Quality, Kind::Bool, "off", Engine("SCUBA_RT_GI_ULTRA");
-        RrRaw, "graphics", "rr_raw", "Beer RR (Raw Reflections)", Restart, Quality, Kind::Bool, "off", Engine("SCUBA_RR_RAW");
+        RrRaw, "graphics", "rr_raw", "Raw reflections", Restart, Quality, Kind::Bool, "off", Engine("SCUBA_RR_RAW");
         FrameWarpWithFg, "graphics", "frame_warp_with_fg", "Allow Frame Warp with frame generation", Restart, Quality, Kind::Bool, "off", Engine("SCUBA_FRAME_WARP_WITH_FG");
         MfgUnlocker, "graphics", "mfg_unlocker", "MFG Unlocker", Restart, Quality, choices!("auto", "off"), "auto", Engine("SCUBA_MFG_UNLOCKER");
         FirstPersonFov, "controls", "first_person_fov", "First-person FOV (Experimental)", Live, UserPersonal, int(60, 120, 1, "°"), "0", Engine("first_person_fov");

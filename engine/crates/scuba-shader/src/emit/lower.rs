@@ -316,7 +316,7 @@ enum Stop {
 ///
 /// The compact mapping is taken only when the exports cover exactly
 /// `mrt0..mrtN-1` for the N enabled rows. A program that exports a strict
-/// subset of its enabled rows keeps the direct mapping (larp #3260, #3259).
+/// subset of its enabled rows keeps the direct mapping (NOTICE.md).
 fn color_outputs(stage: &StageIo, outputs: &[SigElement], exports: &[Export]) -> [Option<usize>; 8] {
     let mut direct = [None; 8];
     let StageIo::Ps { cb_shader_mask, .. } = stage else {
@@ -4558,7 +4558,7 @@ pub(crate) fn coherent_views_for(value: Option<&str>, is_amd: bool) -> bool {
     bvh_fences_for(value, is_amd)
 }
 
-/// `SCUBA_COHERENT_VIEWS` (larp #1119): the UAVs of a compute program that hands data between
+/// `SCUBA_COHERENT_VIEWS` (NOTICE.md): the UAVs of a compute program that hands data between
 /// its threads over group barriers are globally coherent. The console runs a group on one
 /// CU; an AMD host runs it on a WGP, two CUs with separate vector caches. On by default on
 /// AMD hosts, off on NVIDIA/Intel; `SCUBA_COHERENT_VIEWS=0|1` overrides.
@@ -13506,7 +13506,7 @@ impl<'a> Lower<'a> {
         if matches!(kind, Some(u) if u.kind == ResourceType::Srv) {
             // The console's range check gives zero for bytes past the title's
             // view; for programs in `by_hash::BOUNDED_SCALAR_READS` (mirror
-            // makeup decoration blur, larp #3261), a computed-offset read takes
+            // makeup decoration blur, NOTICE.md), a computed-offset read takes
             // its entry as a slot alone so D3D12 enforces the view's bounds.
             if super::by_hash::current_lowering().bounded_scalar_reads && !matches!(addr, V::Const(_)) {
                 self.note_slot(src);

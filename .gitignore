@@ -42,10 +42,6 @@ node_modules/
 *.dpapi
 __pycache__/
 
-# Licensed VISE components
-!/shared/payload/ViceHook.dll
-!/shared/payload/vise_core.dll
-!/shared/payload/xinput1_4.dll
 
 /build/
 /dist/

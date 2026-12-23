@@ -12,14 +12,14 @@ $versions = Join-Path $data 'versions'
 function Stop-With($text) { Write-Host ''; Write-Host $text -ForegroundColor Yellow; exit 1 }
 
 # What the engine runs with besides itself (NVIDIA's files, SDL, Direct3D): from the newest engine built here, else from
-# Scuba Private 1 or Victory Suspect, which are only read. (keep-name)
+# Scuba Private 1, which is only read.
 $from = $null
 if (Test-Path -LiteralPath $versions) {
     $from = Get-ChildItem -LiteralPath $versions -Directory | Where-Object { $_.Name -like 'v*' -and (Test-Path -LiteralPath (Join-Path $_.FullName 'D3D12\D3D12Core.dll')) } |
         Sort-Object Name | Select-Object -Last 1 -ExpandProperty FullName
 }
 if (!$from) {
-    foreach ($there in @('ScubaPrivate\versions\v2.0.1', 'VIctorySuspect\versions\v2.0.1')) { # keep-name
+    foreach ($there in @('ScubaPrivate\versions\v2.0.1')) {
         $there = Join-Path $env:LOCALAPPDATA $there
         if (Test-Path -LiteralPath (Join-Path $there 'D3D12\D3D12Core.dll')) { $from = $there; break }
     }
@@ -67,7 +67,7 @@ $making = Join-Path $versions "making-$PID"
 Write-Host ''
 Write-Host "Putting it in $to"
 New-Item -ItemType Directory -Force $making | Out-Null
-$leave = '^(logs|SOURCE\.txt|build-info\.json|.*-install\.json|.*\.pdb|(victory-suspect|scuba-engine).*\.exe)$' # keep-name
+$leave = '^(logs|SOURCE\.txt|build-info\.json|.*-install\.json|.*\.pdb|discord-app-id\.txt|.*\.exe)$'
 Get-ChildItem -LiteralPath $from -Force | Where-Object { $_.Name -notmatch $leave } |
     ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $making -Recurse -Force }
 Copy-Item -LiteralPath $exe -Destination (Join-Path $making 'scuba-engine.exe')

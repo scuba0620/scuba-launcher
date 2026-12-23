@@ -169,7 +169,7 @@ fn value_of(i: engine::Installed) -> Result<Value, String> {
 }
 
 /// `--play` from a desktop shortcut or Steam: no console shows anything. A ready start plays
-/// without the window, as VODKA's quick play, and this waits for the game (Steam follows this
+/// without the window, and this waits for the game (Steam follows this
 /// program). One that first needs the shader preparation, or that cannot start, opens the window
 /// instead (`None`): it shows the preparation and its progress, or what stopped the start.
 fn quick(asked: Result<Asked, String>) -> Option<Result<Value, String>> {

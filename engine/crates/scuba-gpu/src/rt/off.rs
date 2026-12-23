@@ -2,8 +2,8 @@
 //!
 //! The title asks for its structures as always. Every size it is told is [`SIZE`], its builds,
 //! rehydrates and copies are not recorded, its asks for a compacted size are answered with the same
-//! size, and every structure view shows the one top level of ours made here. Ported from VIctory
-//! Scuba 1.2.0 (its `rt.rs`: `off`, `answer_off`, `make_empty`).
+//! size, and every structure view shows the one top level of ours made here. Ported, NOTICE.md
+//! (`rt.rs`: `off`, `answer_off`, `make_empty`).
 
 use std::collections::BTreeSet;
 use std::sync::atomic::Ordering;

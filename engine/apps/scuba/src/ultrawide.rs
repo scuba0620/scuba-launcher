@@ -1,7 +1,7 @@
 //! Outputs that are not 16:9: the sizes the engine's own native output takes ([`crate::hooks::ultrawide_output`]), and
 //! the `[scuba]` option `ultrawide` over them.
 //!
-//! The option chooses which size that output gets and changes nothing in how it is made. (VIctory Suspect 2.0.0 had its
+//! The option chooses which size that output gets and changes nothing in how it is made. (An earlier version had its
 //! own patches of the title's picture; two sets of them would change the same code twice.)
 
 use scuba_hle::settings;

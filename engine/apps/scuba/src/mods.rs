@@ -83,8 +83,7 @@ fn load_library(_path: &Path) -> Result<(), u32> {
 }
 
 /// The plugin host of a mods folder when none is named: the usual one of `.asi` plugins. Only there:
-/// VISE keeps a `ViceHook.dll` of its own beside the program and loads it itself, so what is beside the
-/// program goes by [`configured_plugin_host`] alone.
+/// what is beside the program goes by [`configured_plugin_host`] alone.
 const MODS_PLUGIN_HOST: &str = "vicehook.dll";
 
 /// Optional delegated plugin-host DLL filename (`SCUBA_PLUGIN_HOST=<name.dll>`).
@@ -738,11 +737,11 @@ fn mod_folders(asked: Option<PathBuf>, bin_dir: Option<&Path>, local: Option<Pat
 }
 
 /// Mods that compare the title's critical section with the console's code when they start, and stay off where it is
-/// another: Spotify Radio up to 2.0.1 (alexguale0508/LARP-SpotifyRadio, whose pull request 12 is about this).
+/// another: Spotify Radio up to 2.0.1 (see NOTICE.md).
 const LOCK_READER: &str = "spotifyradio";
 
 /// The installed mod that will not start on a replaced critical section, in the folders mods are loaded from or in
-/// `plugins` beside the program, where VISE has its own.
+/// `plugins` beside the program.
 pub(crate) fn lock_reader() -> Option<String> {
     let folder = |name: &str| std::env::var_os(name).filter(|v| !v.is_empty()).map(PathBuf::from);
     let exe = std::env::current_exe().ok();
@@ -1071,7 +1070,7 @@ mod mod_phase_tests {
 mod mods_folder_tests {
     use super::*;
 
-    /// A program folder with the files VISE puts beside the program, removed when dropped.
+    /// A program folder with the files a mod host puts beside the program, removed when dropped.
     struct Install(PathBuf);
 
     impl Install {
@@ -1146,8 +1145,8 @@ mod mods_folder_tests {
     }
 
     #[test]
-    fn vises_vicehook_beside_the_program_is_left_to_vise() {
-        let pc = Install::new("vise");
+    fn a_plugin_host_beside_the_program_is_left_alone() {
+        let pc = Install::new("host");
         assert_eq!(pc.loaded(None, None), pc.at(&[]), "no mods folder at all");
         pc.put(&["asked/readme.txt", "v/mods/readme.txt"]);
         assert_eq!(pc.loaded(Some("asked"), None), pc.at(&[]), "nothing to load in it");

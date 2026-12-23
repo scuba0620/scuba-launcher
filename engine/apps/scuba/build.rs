@@ -81,7 +81,7 @@ fn version_info() -> String {
         ("FileDescription", "Scuba - NVIDIA Edition"),
         ("FileVersion", &version),
         ("InternalName", "scuba-engine"),
-        ("LegalCopyright", "VIctory Suspect, GPL-3.0-or-later. Credits in NOTICE.md."),
+        ("LegalCopyright", "Scuba. GPL-3.0-or-later. Credits in NOTICE.md."),
         ("OriginalFilename", "scuba-engine.exe"),
         ("ProductName", "Scuba"),
         ("ProductVersion", &version),

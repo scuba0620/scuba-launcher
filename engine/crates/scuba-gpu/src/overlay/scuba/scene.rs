@@ -20,7 +20,7 @@ pub const fn area(x: f32, y: f32, w: f32, h: f32) -> Area {
     Area { x, y, w, h }
 }
 
-/// How far a slanted side moves to the left for each unit down. Scuba's panels stand straight; VIctory Suspect
+/// How far a slanted side moves to the left for each unit down. Scuba's panels stand straight; the first design
 /// has 0.36 here.
 pub const LEAN: f32 = 0.0;
 

@@ -93,7 +93,7 @@ fn builtin(
 ) -> Preset {
     let mut doc = UnifiedDoc::new();
     let low_spec = name == "low_spec_8gb";
-    let beer_rr = matches!(name, "ps5_pro" | "high_end_pc");
+    let raw_reflections = matches!(name, "ps5_pro" | "high_end_pc");
     doc.set("meta", "console", console);
     for (key, value) in [
         ("upscaler", "dlss"),
@@ -109,7 +109,7 @@ fn builtin(
         ("ui_half", "default"),
         ("vram_limit", if low_spec { "85" } else { "off" }),
         ("rr_rt_blend", "off"),
-        ("rt_ultra", if beer_rr { "crisp" } else { "off" }),
+        ("rt_ultra", if raw_reflections { "crisp" } else { "off" }),
         ("dlss_preset", "default"),
     ] {
         doc.set("graphics", key, value);
@@ -131,7 +131,7 @@ fn builtin(
         "stream_budget",
         UnifiedValue::Int(if low_spec { 3600 } else { 0 }),
     );
-    if beer_rr {
+    if raw_reflections {
         doc.set("graphics", "rr_raw", UnifiedValue::Bool(true));
     }
 
@@ -160,7 +160,7 @@ pub struct PictureMode {
     pub sets: &'static [(&'static str, &'static str, &'static str)],
 }
 
-/// The modes of VIctory Suspect 2.0.0, in the order of the `picture_mode` option's words after `custom`. Frame
+/// The picture modes, in the order of the `picture_mode` option's words after `custom`. Frame
 /// generation needs an upscaler of the engine's, so a mode without one turns it off.
 pub const PICTURE_MODES: &[PictureMode] = &[
     PictureMode {

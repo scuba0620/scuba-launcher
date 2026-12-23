@@ -805,7 +805,7 @@ fn adaptive_drop(level: u32, band: u32) -> u32 {
 /// [`BOUNCE_FRAMES`], up to [`MOST_BOUNCES`] doublings. A card with room
 /// stays at level 0, where nothing changes.
 ///
-/// Ported from larpcity (#6865), with livingprism's step past the budget.
+/// Ported (NOTICE.md), with livingprism's step past the budget.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Pressure {
     pub(crate) level: u32,

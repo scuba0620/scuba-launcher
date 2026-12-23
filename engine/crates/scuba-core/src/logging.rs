@@ -416,10 +416,10 @@ mod tests {
 
     #[test]
     fn write_sink_strips_ansi_for_non_tty_stderr_and_preserves_for_tty() {
-        let line = b"[2m2026-12-18T12:00:00Z[0m [32m INFO[0m suspect: clean log\n";
+        let line = b"[2m2026-12-18T12:00:00Z[0m [32m INFO[0m scuba: clean log\n";
         let mut redirected = Vec::new();
         write_sink_to(&mut redirected, None, line, false);
-        assert_eq!(redirected, b"2026-12-18T12:00:00Z  INFO suspect: clean log\n");
+        assert_eq!(redirected, b"2026-12-18T12:00:00Z  INFO scuba: clean log\n");
         assert!(!redirected.contains(&0x1b));
 
         let mut tty = Vec::new();

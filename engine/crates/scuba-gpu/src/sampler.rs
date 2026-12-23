@@ -128,7 +128,7 @@ const CRISP_PICK: u8 = 2;
 enum AutoCurve {
     Nvidia,
     Nyquist,
-    /// VIctory Suspect 2.0.0's "crisp": favours far detail.
+    /// The first "crisp" (NOTICE.md): favours far detail.
     Crisp,
 }
 
@@ -311,7 +311,7 @@ pub fn nyquist_offset_for_scale(scale: f32, second: f32) -> f32 {
     (target - console_sec).clamp(-1.0, 1.0)
 }
 
-/// VIctory Suspect 2.0.0's "crisp": the render scale's own level less up to one more as the scale falls under 1 (all of
+/// The first "crisp" (NOTICE.md): the render scale's own level less up to one more as the scale falls under 1 (all of
 /// it from two thirds), to -2.5 at most.
 #[doc(hidden)]
 pub fn crisp_offset_for_scale(scale: f32, second: f32) -> f32 {

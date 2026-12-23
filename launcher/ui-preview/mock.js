@@ -17,7 +17,7 @@
   // ?later: an engine with scuba.toml (?running: with the game open; ?rich: presets, copies, changes made in F10 and
   // what came from the earlier engine).
   const later = q.has('later');
-  const config = { fsr4xyz_enabled: false, lang: q.get('lang') || 'es', game_dir: q.has('new') ? '' : 'D:\\Games\\Example', selected: '', channel: 'stable', picture: 'series-s', options: { upscaler: 'dlss', upscaler_mode: 'quality' }, vram: { profile: q.get('vram') || 'auto', guard: true, target_pct: 0, kept_mips_mb: 0, stream_budget_mb: 0, card_budget_mb: 0, inflate_cache_mb: 0 }, experiments: {}, skip_intro: true, mod_menu: q.has('menu'), measure: true, dred: false, backups_dir: '', check_updates: true, close_to_game: true, news_seen: '' };
+  const config = { fsr4xyz_enabled: false, lang: q.get('lang') || 'es', game_dir: q.has('new') ? '' : 'D:\\Games\\Example', selected: '', channel: 'stable', picture: 'series-s', options: { upscaler: 'dlss', upscaler_mode: 'quality' }, vram: { profile: q.get('vram') || 'auto', guard: true, target_pct: 0, kept_mips_mb: 0, stream_budget_mb: 0, card_budget_mb: 0, inflate_cache_mb: 0 }, experiments: {}, skip_intro: true, measure: true, dred: false, backups_dir: '', check_updates: true, close_to_game: true, news_seen: '' };
   const onoff = ['off', 'on'];
   // ?card=20|30|40|50 (?rtx50 too; 30 by default); ?uw: a 21:9 screen; ?dlc: an add-on package found; ?nr: the DLSS 5 model there;
   // ?mfg: an MFG Unlocker chosen (?mfggone: chosen, then moved away); ?nohags: GPU scheduling off; ?nofsr: no FidelityFX runtime;
@@ -45,12 +45,7 @@
   const nvNames = ['dlss/nvngx_dlss.dll', 'streamline/nvngx_dlssg.dll', 'streamline/sl.interposer.dll', 'streamline/sl.common.dll', 'streamline/sl.dlss.dll', 'streamline/sl.dlss_g.dll', 'streamline/sl.reflex.dll', 'streamline/sl.pcl.dll', 'dlss/nvngx_dlss.license.txt', 'streamline/license.txt', 'streamline/reflex.license.txt', 'dlss/nvngx_dlssd.dll'];
   const nvMissing = q.has('files') ? [] : q.has('somefiles') ? [nvNames[1], nvNames[5], nvNames[11]] : nvNames;
   const nvidiaFiles = q.has('new') ? null : { present: nvNames.length - nvMissing.length, total: nvNames.length, missing: nvMissing, model: q.has('nr') };
-  // The Mods page. ?menu: its switch is on; ?vise: the menu is in the engine's folder; ?menuproblem=<code>: what the last
-  // start could not do with it; ?radio, ?emotes: there and on (=off: there); ?setup: the radio's setup; ?vehicles; ?own: a mod
-  // of the player's.
-  const mod = (key) => (q.has(key) ? { state: 'ready', loader: 'VISE', enabled: q.get(key) !== 'off', can_toggle: true } : { state: 'missing', loader: '', enabled: false, can_toggle: false });
-  const vise = q.has('vise');
-  const community = { radio: mod('radio'), emotes: mod('emotes'), setup: q.has('setup'), vise_on: vise, shared: vise, vehicles: q.has('vehicles'), licences: vise };
+  // ?own: a mod of the player's.
   const addons = [{ key: 'ultimate', state: q.has('dlc') ? 'installed' : 'not_found', folder: q.has('dlc') ? 'Game\\DLC\\Ultimate' : '' }, { key: 'vice_city', state: 'unknown_id', folder: '' }];
   const boot = () => ({
     settings_file: q.has('new') ? '' : later ? 'scuba.toml' : 'settings.ini',
@@ -115,15 +110,13 @@
     session_curve: () => Array.from({ length: 600 }, (_, i) => 29 + 4 * Math.sin(i / 30) + ((i * 7919) % 13) / 4 + (i % 151 === 0 ? 120 : 0)),
     session_compare: () => ({ lines: [{ key: 'real_fps', a: 31.2, b: 33.6, change_pct: 7.7, higher_is_better: true }, { key: 'p95_ms', a: 41, b: 39.5, change_pct: -3.7, higher_is_better: false }], different: [['upscaler', 'fsr', 'dlss'], ['graphics.upscaler_mode', 'quality', 'balanced']], same_engine: true, same_driver: true }),
     bench_list: () => [{ plan: { id: 1, name: 'Preview', route: '', variants: [{ name: 'A', set: { SCUBA_SHADER_PACK_101: '', SCUBA_COMPACT_TIGHT: '' }, engine: 'v1.0.1', tag: 'v1.0.1-local-283ec7ed', exe_sha256: '283ec7ed' + 'a'.repeat(56) }, { name: 'B', set: { SCUBA_SHADER_PACK_101: '1', SCUBA_COMPACT_TIGHT: '1' }, engine: 'v1.0.1', tag: 'v1.0.1-local-283ec7ed', exe_sha256: '283ec7ed' + 'a'.repeat(56) }], order: 'abba', cache: 'warm', skip_s: 60, length_s: 180, driver: '621.47', settings: {}, runs: [0, 1, 1, 0].map((s, i) => ({ side: s, session: i < 3 ? i + 1 : null, stats: i < 3 ? stats(31 + s) : null, excluded: i === 2 ? 'short' : i === 1 ? 'engine' : '', engine: i < 3 ? (i === 1 ? 'v1.0.1-local-0f1e2d3c' : 'v1.0.1-local-283ec7ed') : '', exe_sha256: i < 3 ? (i === 1 ? '0f1e2d3c' : '283ec7ed') + 'a'.repeat(56) : '' })) }, next: 3, results: [{ key: 'real_fps', a: side(31), b: side(32), change_pct: 3.2, verdict: 'few' }, { key: 'p95_ms', a: side(42), b: side(41), change_pct: -2.4, verdict: 'unclear' }] }],
-    saves_found: () => ({ launchers: ['Scuba', 'Scuba Private 1', 'VODKA', 'Victory Suspect'], games: [
+    saves_found: () => ({ launchers: ['Scuba', 'Scuba Private 1', 'Another launcher'], games: [
       { path: 'a', mission: 'The End of the Road', autosave: false, slot: 1, saved: now - 1600, bytes: 640000, launchers: ['Scuba', 'Scuba Private 1'], ours: true, id: 'a' },
       { path: 'b', mission: 'The End of the Road', autosave: true, slot: 15, saved: now - 1656, bytes: 640000, launchers: ['Scuba', 'Scuba Private 1'], ours: true, id: 'b' },
-      { path: 'c', mission: 'A Night Out', autosave: true, slot: 15, saved: now - 90000, bytes: 640000, launchers: ['VODKA'], ours: false, id: '' },
-      { path: 'd', mission: '', autosave: false, slot: 0, saved: now - 400000, bytes: 360000, launchers: ['Victory Suspect', 'VODKA'], ours: false, id: '' }] }), update_unskip: () => null, launcher_go: () => null, launcher_earlier: () => [{ version: '2.1.2', engine: 'v2.0.0', at: now - 90000, size: 4e7, sha256: '', engine_here: true }, { version: '2.1.1', engine: 'v1.9.0', at: now - 200000, size: 4e7, sha256: '', engine_here: false }], update_waiting: () => (q.has('waiting') ? '2.2.0' : ''), update_all: () => null, update_from_folder: () => null, // keep-name
+      { path: 'c', mission: 'A Night Out', autosave: true, slot: 15, saved: now - 90000, bytes: 640000, launchers: ['Another launcher'], ours: false, id: '' },
+      { path: 'd', mission: '', autosave: false, slot: 0, saved: now - 400000, bytes: 360000, launchers: ['Another launcher'], ours: false, id: '' }] }), update_unskip: () => null, launcher_go: () => null, launcher_earlier: () => [{ version: '2.1.2', engine: 'v2.0.0', at: now - 90000, size: 4e7, sha256: '', engine_here: true }, { version: '2.1.1', engine: 'v1.9.0', at: now - 200000, size: 4e7, sha256: '', engine_here: false }], update_waiting: () => (q.has('waiting') ? '2.2.0' : ''), update_all: () => null, update_from_folder: () => null, // keep-name
     saves_list: () => ({ slots: [{ name: 'Example game', id: 'a', bytes: 5400000, modified: now - 5000 }], copies: [{ id: 'c', name: 'Before update', automatic: true, created: now - 90000, slots: 1 }] }),
     storage_state: () => ({ caches: [{ id: 'engine', path: '', exists: true, bytes: 9.1e9, files: 1, modified: now, parts: [['shaders', 5.2e9], ['images', 3.9e9]] }], saves: { path: 'C:\\...\\saves', exists: true, bytes: 5e6, parts: [] }, settings: { path: 'C:\\...\\settings.ini', exists: true, bytes: 9000, parts: [] }, settings_toml: { path: 'C:\\...\\scuba.toml', exists: true, bytes: 2000, parts: [] }, backups: 'C:\\Users\\You\\Documents\\Scuba Backups' }),
-    community_state: () => community, community_set: ({ which, enable }) => { community[which].enabled = enable; return null; },
-    community_bundle: ({ action }) => { if (action === 'shared') community.vise_on = community.shared = community.licences = true; return null; },
     // ?song: a song of the player's is there: ten seconds of a low note.
     music_song: () => (q.has('song') ? { name: 'My song with a rather long name, longer than the box is wide', kind: 'audio/wav', from: Number(q.get('from')) || 0, fixed: q.has('fixed') } : null),
     music_remove: () => null, music_from: () => null, game_on: () => q.has('ongame') && performance.now() > 9000,

@@ -15,7 +15,7 @@
 //! queue execution order and the `REST -> COPY_DEST -> REST` barriers serialize each frame's copy before its
 //! decode even when parallel CPU subrender threads record Frame `N+1` before Frame `N`'s decode.
 //!
-//! Ported from rickestrickster/larp v1.3.0-rr-release (GPL-3.0-or-later, `crates/larp-gpu/src/dlssrr.rs`
+//! Ported, see NOTICE.md (GPL-3.0-or-later,
 //! `snapshot_hit_distance`), its camera and specular motion vector parts left out.
 
 use std::sync::{Mutex, OnceLock};
@@ -36,7 +36,7 @@ pub(crate) const VIEW: (usize, u64) = (1, 16);
 pub(crate) const REFL_CBV: (usize, u64) = (0, 1032);
 /// Its GPU-synchronous camera constant buffer view: second root table, 152 dwords (+608 bytes) in.
 /// Holds 51 `u32` words: row-major RH rotation (`0..16`), projection scale (`16, 21`),
-/// transpose inverse (`32..48`), and world camera position (`48..51`) (verified against Vodka `rr.rs:318-346`).
+/// transpose inverse (`32..48`), and world camera position (`48..51`).
 pub(crate) const CAMERA_CBV: (usize, u64) = (1, 152);
 /// Minimum dword count read from [`CAMERA_CBV`].
 pub(crate) const CAMERA_CBV_WORDS: usize = 51;

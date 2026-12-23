@@ -1,4 +1,4 @@
-//! Every option of VIctory Suspect 2.0.0 (its F10 table, 173 keys, with their values) and where a player finds it now:
+//! Every option of the engine before this one (its F10 table, 173 keys, with their values) and where a player finds it now:
 //! in the engine's registry, among the title's raw fields, or among Scuba's own options. A key or a value that loses
 //! its place fails here.
 

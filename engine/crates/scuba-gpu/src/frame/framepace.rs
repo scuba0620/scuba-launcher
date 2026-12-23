@@ -1,5 +1,5 @@
-//! Adaptive blocking-flip controller of VODKA 0.9.0 (`larp-gpu/src/frame/framepace.rs`, GPL-3.0-or-later), by
-//! @MiB119 and LarpedChimera (VODKA PR #2566). The controller and its tests are theirs, unchanged. Here it is the
+//! Adaptive blocking-flip controller, GPL-3.0-or-later (its origin is in NOTICE.md), by
+//! @MiB119 and its other author named there. The controller and its tests are theirs, unchanged. Here it is the
 //! `[scuba]` option `smooth_pacing`, off unless asked for, and [`super::wait_for`] says when it may act.
 //!
 //! Until the median gap between releases outgrows the title's interval, leave

@@ -4,7 +4,7 @@ The Scuba launcher is a modified version of the launcher of VIctory Suspect 2.0.
 (https://github.com/DKSus17/Suspect, commit 13e3708), licensed under GPL-3.0-or-later. It has been modified by the Scuba
 project since 2026-12-22. The history of this repository shows every change. In short: its name, folders and
 interface, a DLSS 5 color fix, saved games of other launchers, signed updates from this project's releases, and going back
-to an earlier version.
+to an earlier version. The mod menu that came with it (VISE) was taken out.
 
 Added by this project:
 
@@ -26,7 +26,7 @@ VIctory Suspect, NVIDIA Edition, is developed by Suspect. This launcher is a ver
 below; some name parts this edition does not have.
 
 The launcher is GPL-3.0-or-later. It is a single program: its own code, the Rust libraries compiled into it
-(their licences come with each release) and VISE (below). The other files below come in the engine's package
+(their licences come with each release). The other files below come in the engine's package
 or from the player, and stay under their own licences.
 
 ## In the engine's package
@@ -47,19 +47,6 @@ checked against a pinned SHA-256 when it was made (its `licenses\THIRD-PARTY.txt
   nothing of NVIDIA's.
 - Microsoft Visual C++ Redistributable x64 — Microsoft licence. The launcher checks that it is installed and
   says how to install it from Microsoft.
-
-## SUSPECT Menu (VISE, story mode only)
-
-It is inside the launcher, which puts it in the folder of the engine that plays while it is on (it is, unless the
-player turns it off), with the licence texts named here in that folder's `community`.
-
-- VISE 0.9.5 by letilav0 (https://github.com/letilav0/VISE) — MIT (`VISE-0.9.5.txt`). Its menu is a build modified by
-  VIctory Suspect, with this program's name and colours, and so is its keyboard and mouse plugin, with a shorter list
-  of the programs it waits in (`vise/suspect.patch`); they are not letilav0's own builds.
-- In the menu: Dear ImGui by Omar Cornut, Kerosene by ACDevkit, a port of bcpack-rs by Ahmet Dedeler and tables of
-  Microsoft's silicon-rans — MIT (`VISE-menu-credits.txt`).
-- ViceHook by Ethan Aldrich (https://github.com/0x000NULL/vicehook) — MIT (`vicehook.txt`).
-- Luau by Roblox Corporation and Lua.org, PUC-Rio — MIT (`Luau.txt`).
 
 ## Images
 

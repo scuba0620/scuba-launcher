@@ -1,4 +1,4 @@
-//! Wave C Lane 4 (Vodka Bucket D) verification, 2,527-corpus `dxv` gate,
+//! Wave C Lane 4 (Bucket D) verification, 2,527-corpus `dxv` gate,
 //! and 16-target `sm_120` SASS dump harness.
 
 use std::collections::BTreeMap;

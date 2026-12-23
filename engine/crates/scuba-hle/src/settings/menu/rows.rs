@@ -289,7 +289,6 @@ const ORDER: [(Page, &[Name]); 10] = [
             E(SettingId::WeatherFix),
             E(SettingId::RainFix),
             E(SettingId::WaterDisturberOrder),
-            O("discord_presence"),
             P(Press::Bundle),
             P(Press::ExitGame),
         ],

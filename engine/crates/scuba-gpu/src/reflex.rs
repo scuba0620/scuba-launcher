@@ -1713,7 +1713,7 @@ pub(crate) fn submit_begin() {
 }
 
 /// Ends the submission of the frame this thread is in before smooth pacing holds it: the driver would take the hold
-/// for the title's own work. As VODKA 0.9.0's (GPL-3.0-or-later). [`present_begin`] does not mark it again.
+/// for the title's own work. As the work named in NOTICE.md does (GPL-3.0-or-later). [`present_begin`] does not mark it again.
 pub(crate) fn submit_end_before_pace() {
     let Some(api) = api() else { return };
     let frame = {

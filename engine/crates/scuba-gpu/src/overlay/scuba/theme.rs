@@ -3,7 +3,7 @@
 //! grey text, foam for what is chosen and what is live, amber for what waits,
 //! red only for what is wrong.
 //!
-//! The accents keep the names they have in VIctory Suspect (`GREEN`, `BRIGHT`,
+//! The accents keep the names they first had (`GREEN`, `BRIGHT`,
 //! `DEEP`), where they were green, so that its later changes still merge.
 //!
 //! Colours are display (sRGB) values.

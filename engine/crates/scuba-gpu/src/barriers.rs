@@ -4442,7 +4442,7 @@ pub(crate) fn sync_on(list: &ID3D12GraphicsCommandList) -> windows::core::Result
 }
 
 /// The title's dispatches a list records between two full barriers of [`before_dispatch`]: `SCUBA_COMPUTE_RUN`,
-/// 0 (none) when it is no number. Asked once. (After larp-more-better's pull request 551: a long list of dispatches
+/// 0 (none) when it is no number. Asked once. (After the work named in NOTICE.md: a long list of dispatches
 /// with no barrier can lose an NVIDIA card.)
 fn compute_run_limit() -> u32 {
     static LIMIT: std::sync::OnceLock<u32> = std::sync::OnceLock::new();

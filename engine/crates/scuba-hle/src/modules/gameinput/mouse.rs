@@ -1674,7 +1674,7 @@ fn merge_bindings_and_controls(
         .or_else(|| controls_entries.get("preset"))
         .and_then(|v| Profile::parse(v));
     let explicit_builtin_profile =
-        named_profile.is_some_and(|p| matches!(p, Profile::Modern | Profile::Vodka | Profile::Classic));
+        named_profile.is_some_and(|p| matches!(p, Profile::Modern | Profile::Alternative | Profile::Classic));
 
     let mut merged = bindings_entries.clone();
     if explicit_builtin_profile || !inherits_bindings {
@@ -1947,14 +1947,14 @@ fn parse_unified_controls_doc(
     let explicit_builtin = unified_controls
         .get("profile")
         .and_then(|v| Profile::parse(v))
-        .is_some_and(|p| matches!(p, Profile::Modern | Profile::Vodka | Profile::Classic));
+        .is_some_and(|p| matches!(p, Profile::Modern | Profile::Alternative | Profile::Classic));
     let has_clean_bindings_rev =
         doc.get_i64("controls", "bindings_rev").unwrap_or(0) >= UNIFIED_CONTROLS_BINDINGS_REV;
     if explicit_builtin && !has_clean_bindings_rev {
         // Legacy pre-v0.7.1 `scuba.toml` files lacked `clear_section("controls.bindings")` when
-        // switching from Custom back to a built-in preset (`default`/`vodka`/`classic`). Keep
+        // switching from Custom back to a built-in preset (`default`/`alternative`/`classic`). Keep
         // `[controls.bindings]` in the base layer so `merge_bindings_and_controls` discards stale
-        // binding keys instead of resurrecting abandoned custom layouts; built-in `vodka`/`classic`
+        // binding keys instead of resurrecting abandoned custom layouts; built-in `alternative`/`classic`
         // layouts are still seeded cleanly from `named_profile.preset()`.
         let mut c_entries = HashMap::with_capacity(unified_controls.len());
         for (k, v) in unified_controls {
@@ -2240,7 +2240,7 @@ fn store() -> &'static Mutex<LiveStore> {
         WALK_SCALE_BITS.store(walk_scale.to_bits(), Ordering::Relaxed);
         PARTIAL_TRIGGER_BITS.store(partial_trigger_level_from(&custom).to_bits(), Ordering::Relaxed);
 
-        // If `scuba.toml` / `controls.ini` names a built-in preset (`vodka`, `classic`) without
+        // If `scuba.toml` / `controls.ini` names a built-in preset (`alternative`, `classic`) without
         // enumerating every binding key, seed missing bindings from that preset first.
         if let Some(named_profile) = custom.get("profile").and_then(|v| Profile::parse(v)) {
             if !named_profile.preset().is_empty() {
@@ -2253,7 +2253,7 @@ fn store() -> &'static Mutex<LiveStore> {
         let shift_toggle = custom
             .get("shift_sprint_toggle")
             .map(|v| on_off(v))
-            .unwrap_or(profile == Profile::Vodka);
+            .unwrap_or(profile == Profile::Alternative);
         SHIFT_SPRINT_TOGGLE_ENABLED.store(shift_toggle, Ordering::Relaxed);
         // A profile file from before a preset gained keys: take the new ones
         // (in memory, and in the text written on the next save).
@@ -2629,7 +2629,7 @@ fn lookup_order(meta: &ControlMeta) -> Vec<&'static str> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Profile {
     Modern,
-    Vodka,
+    Alternative,
     Classic,
     Custom,
 }
@@ -2638,7 +2638,7 @@ impl Profile {
     pub(crate) fn as_str(self) -> &'static str {
         match self {
             Profile::Modern => "modern",
-            Profile::Vodka => "vodka",
+            Profile::Alternative => "alternative",
             Profile::Classic => "classic",
             Profile::Custom => "custom",
         }
@@ -2647,7 +2647,7 @@ impl Profile {
     pub(crate) fn parse(text: &str) -> Option<Profile> {
         match text.trim().to_ascii_lowercase().as_str() {
             "modern" | "default" => Some(Profile::Modern),
-            "vodka" => Some(Profile::Vodka),
+            "alternative" => Some(Profile::Alternative),
             "classic" => Some(Profile::Classic),
             "custom" => Some(Profile::Custom),
             _ => None,
@@ -2658,17 +2658,17 @@ impl Profile {
     /// not list is unbound from the file, i.e. at the built-in default).
     fn preset(self) -> &'static [(&'static str, &'static str)] {
         match self {
-            Profile::Vodka => VODKA_PRESET,
+            Profile::Alternative => ALTERNATIVE_PRESET,
             Profile::Classic => CLASSIC_PRESET,
             Profile::Modern | Profile::Custom => &[],
         }
     }
 }
 
-/// Vodka PC controls layout: `Y = F` (enter/exit vehicle without melee-kicking cars),
+/// Alternative PC controls layout: `Y = F` (enter/exit vehicle without melee-kicking cars),
 /// `X = E` (interact/action), `B = Ctrl, Backspace` (crouch/back/phone exit),
 /// Shift walk/run/sprint toggle, and `Alt` Half-Trigger (~50% RT/LT for gym/drill minigames).
-const VODKA_PRESET: &[(&str, &str)] = &[
+const ALTERNATIVE_PRESET: &[(&str, &str)] = &[
     ("move_up", "W"),
     ("move_down", "S"),
     ("move_left", "A"),
@@ -2893,7 +2893,7 @@ fn infer_profile(entries: &HashMap<String, String>) -> Profile {
                 Profile::Custom
             }
         }
-        None => [Profile::Modern, Profile::Vodka, Profile::Classic]
+        None => [Profile::Modern, Profile::Alternative, Profile::Classic]
             .into_iter()
             .find(|&p| matches(p))
             .unwrap_or(Profile::Custom),
@@ -6160,7 +6160,7 @@ melee = Mouse4
         let layouts = [
             build_bindings(&HashMap::new()),
             build_bindings(&loaded(SHIPPED_BINDINGS_INI, "")),
-            preset(Profile::Vodka),
+            preset(Profile::Alternative),
             preset(Profile::Classic),
         ];
         let key = |option: &str| {
@@ -6451,16 +6451,16 @@ melee = Mouse4
     }
 
     #[test]
-    fn vodka_preset_binds_enter_vehicle_to_f_interact_to_e_and_half_trigger_to_alt() {
-        let mut entries = parse_ini_text("preset = vodka\n");
+    fn alternative_preset_binds_enter_vehicle_to_f_interact_to_e_and_half_trigger_to_alt() {
+        let mut entries = parse_ini_text("preset = alternative\n");
         let seeded = merge_bindings_and_controls(&HashMap::new(), &entries);
         let cfg = build_bindings(&seeded);
         assert_eq!(eval_buttons(&cfg, &[ks(b'F')], 0, false, false, false), Y);
         assert_eq!(eval_buttons(&cfg, &[ks(b'E')], 0, false, false, false), X);
         assert_eq!(eval_buttons(&cfg, &[ks(0x11)], 0, false, false, false), B);
         assert_eq!(eval_buttons(&cfg, &[ks(0x08)], 0, false, false, false), B);
-        assert!(cfg.partial_trigger_vks.contains(&0x12), "vodka HalfTrigger defaults to Alt");
-        assert_eq!(infer_profile(&seeded), Profile::Vodka);
+        assert!(cfg.partial_trigger_vks.contains(&0x12), "alternative HalfTrigger defaults to Alt");
+        assert_eq!(infer_profile(&seeded), Profile::Alternative);
 
         // Half-trigger held scales analog trigger pressure to ~50% (0.5).
         let base_rt = 1.0f32;
@@ -6478,7 +6478,7 @@ melee = Mouse4
 
     #[test]
     fn car_phone_ctrl_presses_b_even_while_driving_gameplay() {
-        let merged = merge_bindings_and_controls(&HashMap::new(), &parse_ini_text("preset = vodka\n"));
+        let merged = merge_bindings_and_controls(&HashMap::new(), &parse_ini_text("preset = alternative\n"));
         let cfg = build_bindings(&merged);
         // Ctrl (0x11) must assert B both while actively driving (driving=true, ui_or_wheel=false)
         // and when the in-car phone/UI is open (driving=true, ui_or_wheel=true).
@@ -6805,9 +6805,9 @@ INPUT_RELOAD = "R"
     }
 
     #[test]
-    fn unified_toml_controls_bindings_survive_builtin_presets_and_vodka_aliases() {
+    fn unified_toml_controls_bindings_survive_builtin_presets_and_alternative_aliases() {
         // 1. Pre-v0.7.1 `scuba.toml` (no `bindings_rev = 2`) where the user reset back to a built-in
-        //    preset (`default` / `vodka` / `classic`) must discard stale leftover `[controls.bindings]`
+        //    preset (`default` / `alternative` / `classic`) must discard stale leftover `[controls.bindings]`
         //    rather than resurrecting abandoned custom layouts on upgrade.
         let legacy_reset_modern = r#"[controls]
 preset = "default"
@@ -6876,11 +6876,11 @@ X = "G"
         assert!(!cfg.buttons.contains(&(b'G', X)), "rev2 stale alias X=G dropped");
         assert!(cfg.buttons.contains(&(b'T', B)), "rev2 reload=T preserved: {:?}", cfg.buttons);
 
-        // 3. Vodka preset with `bindings_rev = 2` (`Y=F`, `X=E`, `HalfTrigger=LeftAlt`,
-        //    `WalkRunSprint=LeftShift`) honors every alias and infers `Profile::Vodka`.
-        let vodka_toml = r#"[controls]
+        // 3. Alternative preset with `bindings_rev = 2` (`Y=F`, `X=E`, `HalfTrigger=LeftAlt`,
+        //    `WalkRunSprint=LeftShift`) honors every alias and infers `Profile::Alternative`.
+        let alternative_toml = r#"[controls]
 kbm_enabled = true
-preset = "vodka"
+preset = "alternative"
 bindings_rev = 2
 
 [controls.bindings]
@@ -6889,20 +6889,20 @@ X = "E"
 HalfTrigger = "LeftAlt"
 WalkRunSprint = "LeftShift"
 "#;
-        reload_from_disk_texts(&mut live, None, Some(vodka_toml));
-        assert_eq!(live.profile, Profile::Vodka, "Vodka preset must infer Profile::Vodka");
+        reload_from_disk_texts(&mut live, None, Some(alternative_toml));
+        assert_eq!(live.profile, Profile::Alternative, "Alternative preset must infer Profile::Alternative");
         assert!(live.bindings.buttons.contains(&(b'F', Y)), "Y=F");
         assert!(live.bindings.buttons.contains(&(b'E', X)), "X=E");
         assert!(live.bindings.buttons.contains(&(0xA0, LEFT_STICK)), "WalkRunSprint=LeftShift -> LS");
         assert!(live.bindings.partial_trigger_vks.contains(&0xA4), "HalfTrigger=LeftAlt");
-        assert!(live.bindings.buttons.contains(&(0x20, A)), "Vodka preset seeds sprint=SPACE");
-        assert!(live.bindings.buttons.contains(&(0x11, B)), "Vodka preset seeds reload=CTRL");
+        assert!(live.bindings.buttons.contains(&(0x20, A)), "Alternative preset seeds sprint=SPACE");
+        assert!(live.bindings.buttons.contains(&(0x11, B)), "Alternative preset seeds reload=CTRL");
 
-        // Legacy Vodka stub WITHOUT `bindings_rev` (plus a stale custom key) discards stale keys
-        // and still seeds the full built-in Vodka preset cleanly.
-        let legacy_vodka = r#"[controls]
+        // Legacy Alternative stub WITHOUT `bindings_rev` (plus a stale custom key) discards stale keys
+        // and still seeds the full built-in Alternative preset cleanly.
+        let legacy_alternative = r#"[controls]
 kbm_enabled = true
-preset = "vodka"
+preset = "alternative"
 
 [controls.bindings]
 Y = "F"
@@ -6911,16 +6911,16 @@ HalfTrigger = "LeftAlt"
 WalkRunSprint = "LeftShift"
 reload = "T"
 "#;
-        reload_from_disk_texts(&mut live, None, Some(legacy_vodka));
-        assert_eq!(live.profile, Profile::Vodka, "legacy Vodka preset stays Vodka");
-        assert!(live.bindings.buttons.contains(&(b'F', Y)), "seeded Vodka Y=F");
-        assert!(live.bindings.buttons.contains(&(b'E', X)), "seeded Vodka X=E");
-        assert!(live.bindings.buttons.contains(&(0x10, LEFT_STICK)), "seeded Vodka SHIFT -> LS");
-        assert!(live.bindings.partial_trigger_vks.contains(&0x12), "seeded Vodka ALT HalfTrigger");
-        assert!(!live.bindings.buttons.contains(&(b'T', B)), "stale reload=T must not survive legacy Vodka");
+        reload_from_disk_texts(&mut live, None, Some(legacy_alternative));
+        assert_eq!(live.profile, Profile::Alternative, "legacy Alternative preset stays Alternative");
+        assert!(live.bindings.buttons.contains(&(b'F', Y)), "seeded Alternative Y=F");
+        assert!(live.bindings.buttons.contains(&(b'E', X)), "seeded Alternative X=E");
+        assert!(live.bindings.buttons.contains(&(0x10, LEFT_STICK)), "seeded Alternative SHIFT -> LS");
+        assert!(live.bindings.partial_trigger_vks.contains(&0x12), "seeded Alternative ALT HalfTrigger");
+        assert!(!live.bindings.buttons.contains(&(b'T', B)), "stale reload=T must not survive legacy Alternative");
 
         // 4. `clear_section("controls.bindings")` removes stale keys cleanly so preset resets don't revert.
-        let mut saved = crate::settings::unified_config::UnifiedDocument::parse(vodka_toml);
+        let mut saved = crate::settings::unified_config::UnifiedDocument::parse(alternative_toml);
         assert!(saved.clear_section("controls.bindings"));
         saved.set("controls", "preset", crate::settings::unified_config::UnifiedValue::Str("default".to_owned()));
         saved.set("controls", "bindings_rev", crate::settings::unified_config::UnifiedValue::Int(UNIFIED_CONTROLS_BINDINGS_REV));

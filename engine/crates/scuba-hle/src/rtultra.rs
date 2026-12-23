@@ -1246,8 +1246,8 @@ mod tests {
         let base = mock.base;
         unsafe { write(base, SR_UPSCALE, 1u8) };
         UPSCALE_OK.store(true, Relaxed);
-        let grids = &crate::rrtitle::BEER_SITES[3..6];
-        for mode in [crate::rrtitle::TitleMode::Hooks, crate::rrtitle::TitleMode::Beer] {
+        let grids = &crate::rrtitle::ALWAYS_SITES[3..6];
+        for mode in [crate::rrtitle::TitleMode::Hooks, crate::rrtitle::TitleMode::Always] {
             let armed = crate::rrtitle::title_guard::ArmedAs::new(mode);
             for tier in [0i32, 3] {
                 for s in grids {

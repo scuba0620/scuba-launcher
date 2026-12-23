@@ -183,9 +183,9 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("scuba-rebind-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("scuba.toml");
-        std::fs::write(&path, "[controls]\npreset = \"vodka\"\nbindings_rev = 2\n").unwrap();
+        std::fs::write(&path, "[controls]\npreset = \"alternative\"\nbindings_rev = 2\n").unwrap();
         set_active_path(Some(path.clone()));
-        assert_eq!(super::super::profile(), Profile::Vodka);
+        assert_eq!(super::super::profile(), Profile::Alternative);
         assert_eq!(keys_of("jump"), [b'E']);
         assert_eq!(also_on("horn", b'E'), ["jump", "flight_yaw_right"]);
 

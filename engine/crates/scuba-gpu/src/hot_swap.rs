@@ -210,8 +210,8 @@ fn raw_refusal_text(refusal: rrraw::StageRefusal) -> &'static str {
         rrraw::StageRefusal::TitleFull => {
             "rr_raw=1 is refused on this boot (title_full): its title replacement never enters the raw state; nothing in this request was applied"
         }
-        rrraw::StageRefusal::TitleBeer => {
-            "rr_raw is refused on this boot (title_beer): its title holds the raw state for the whole boot; nothing in this request was applied"
+        rrraw::StageRefusal::TitleAlways => {
+            "rr_raw is refused on this boot (title_always): its title holds the raw state for the whole boot; nothing in this request was applied"
         }
     }
 }
@@ -446,11 +446,11 @@ impl Controller {
             return;
         }
         if probe.raw.armed
-            && probe.raw.title == rrraw::TitleMode::Beer
+            && probe.raw.title == rrraw::TitleMode::Always
             && req.upscaler.is_some_and(|upscaler| upscaler != dlss::DLSS_RR)
         {
             self.last_seen_seq = req.seq;
-            self.emit_error_ack(path, req.seq, &req.arm, "changing the upscaler while Beer RR raw is armed requires a restart");
+            self.emit_error_ack(path, req.seq, &req.arm, "changing the upscaler while raw reflections: is armed requires a restart");
             return;
         }
         if req.asks_raw() {
@@ -2048,7 +2048,7 @@ mod tests {
         let t0 = Instant::now();
         let steady = raw_probe(false, 30, rrraw::Reason::NotWanted);
         let on = |title| LiveProbe { raw: rrraw::Probe { title, ..steady.raw }, ..steady };
-        for (title, value, reason) in [(rrraw::TitleMode::Full, 1, "title_full"), (rrraw::TitleMode::Beer, 1, "title_beer"), (rrraw::TitleMode::Beer, 0, "title_beer")] {
+        for (title, value, reason) in [(rrraw::TitleMode::Full, 1, "title_full"), (rrraw::TitleMode::Always, 1, "title_always"), (rrraw::TitleMode::Always, 0, "title_always")] {
             let mut ctrl = raw_controller();
             std::fs::write(&req_path, format!(r#"{{"seq": 1, "arm": "refused", "rr_raw": {value}}}"#)).unwrap();
             ctrl.poll_present_with_probe(&req_path, 10, t0, on(title));
@@ -2133,13 +2133,13 @@ mod tests {
     }
 
     #[test]
-    fn rr_raw_beer_backend_change_requires_restart_before_applying_any_keys() {
+    fn rr_raw_always_backend_change_requires_restart_before_applying_any_keys() {
         let _lock = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let _guard = Guard;
-        let req_path = temp_req_path("raw_beer_backend");
+        let req_path = temp_req_path("raw_always_backend");
         let mut ctrl = raw_controller();
         let mut probe = raw_probe(true, 30, rrraw::Reason::None);
-        probe.raw.title = rrraw::TitleMode::Beer;
+        probe.raw.title = rrraw::TitleMode::Always;
         std::fs::write(&req_path, r#"{"seq": 1, "arm": "sr", "upscaler": "dlss", "rr_mask": "off"}"#).unwrap();
         ctrl.poll_present_with_probe(&req_path, 10, Instant::now(), probe);
         let ack = ack_of(&req_path).unwrap();

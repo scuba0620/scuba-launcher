@@ -240,7 +240,7 @@ function Get-Streamline([switch]$Yes) {
         } catch {
             # The asset's name may differ: ask GitHub for the release's assets.
             Write-Host "Streamline: not found under that name ($($_.Exception.Message)); asking GitHub for the release's files"
-            $release = Invoke-RestMethod -UseBasicParsing -Uri "https://api.github.com/repos/NVIDIA-RTX/Streamline/releases/tags/v$StreamlineVersion" -Headers @{ 'User-Agent' = 'suspect-setup' }
+            $release = Invoke-RestMethod -UseBasicParsing -Uri "https://api.github.com/repos/NVIDIA-RTX/Streamline/releases/tags/v$StreamlineVersion" -Headers @{ 'User-Agent' = 'scuba-setup' }
             $asset = $release.assets | Where-Object { $_.name -like '*.zip' -and $_.name -notlike '*source*' } | Select-Object -First 1
             if (-not $asset) { throw "no zip among the release's files" }
             $url = $asset.browser_download_url

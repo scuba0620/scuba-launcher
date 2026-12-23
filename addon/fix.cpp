@@ -41,7 +41,7 @@ static void say(const char* f, ...) {
 }
 
 struct Options {
-    bool enabled = true, vodka = false; float scale = 1.0f, key = 0.18f, strength = 1.0f, maxGain = 2.5f, rate = 0.06f;
+    bool enabled = true, exact = false; float scale = 1.0f, key = 0.18f, strength = 1.0f, maxGain = 2.5f, rate = 0.06f;
     int toggleKey = VK_F7; bool sound = true;
     int style = 0; float intensity = 1, structure = 1, tone = 0, skin = -1;
 };
@@ -62,7 +62,7 @@ static void readOptions(bool first) {
     iniTime = a.ftLastWriteTime;
     Options d, o;
     o.enabled = iniNumber(L"enabled", 1, 0, 1) >= 0.5f;
-    o.vodka = iniNumber(L"use_these_dlss5_settings", 0, 0, 1) >= 0.5f;
+    o.exact = iniNumber(L"use_these_dlss5_settings", 0, 0, 1) >= 0.5f;
     o.scale = first ? iniNumber(L"resolution", d.scale, 0.33f, 1) : opt.scale;
     o.key = iniNumber(L"brightness", d.key, 0.03f, 0.6f);
     o.strength = iniNumber(L"strength", d.strength, 0, 1);
@@ -78,7 +78,7 @@ static void readOptions(bool first) {
     opt = o;
     keyOff = false;
     say("settings: enabled=%d resolution=%.2f brightness=%.2f strength=%.2f max_change=%.1f own=%d style=%d intensity=%.2f structure=%.2f tone=%.2f skin=%.2f",
-        o.enabled, o.scale, o.key, o.strength, o.maxGain, o.vodka, o.style, o.intensity, o.structure, o.tone, o.skin);
+        o.enabled, o.scale, o.key, o.strength, o.maxGain, o.exact, o.style, o.intensity, o.structure, o.tone, o.skin);
 }
 
 // ---- NGX parameter maps: vtable slots, as the engine's dlss.rs finds them ----
@@ -102,10 +102,10 @@ static bool findSlots() {
         void* p = nullptr;
         if (!good(ngxAlloc(&p)) || !p) return false;
         slots = s;
-        setI(p, "larp.probe.i32", -7); setF(p, "larp.probe.f32", 2.5f);
+        setI(p, "scuba.probe.i32", -7); setF(p, "scuba.probe.f32", 2.5f);
         uint64_t i = 0, f = 0; float want = 2.5f; uint32_t bits; memcpy(&bits, &want, 4);
-        bool ok = getRaw(p, s->getI32, "larp.probe.i32", i) && (int)(uint32_t)i == -7
-               && getRaw(p, s->getF32, "larp.probe.f32", f) && (uint32_t)f == bits;
+        bool ok = getRaw(p, s->getI32, "scuba.probe.i32", i) && (int)(uint32_t)i == -7
+               && getRaw(p, s->getF32, "scuba.probe.f32", f) && (uint32_t)f == bits;
         ngxDestroy(p);
         if (ok) return true;
         slots = nullptr;
@@ -338,7 +338,7 @@ static uint32_t hookEval(void* listp, const void* handle, const void* params, co
         setU(params, "DLSSNR.OutputSubrectWidth", w); setU(params, "DLSSNR.OutputSubrectHeight", h);
     };
     rect(m.w, m.h);
-    if (opt.vodka) {
+    if (opt.exact) {
         setF(params, "DLSSNR.Intensity", opt.intensity); setF(params, "DLSSNR.LocalStructureStrength", opt.structure);
         setF(params, "DLSSNR.LocalToneStrength", opt.tone); setF(params, "DLSSNR.SkinStructureStrength", opt.skin);
         setI(params, "DLSSNR.Style", opt.style);

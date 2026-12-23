@@ -1,6 +1,6 @@
 [package]
 name = "scuba-weather"
-description = "Varied weather (SCUBA_WEATHER=varied), ported from Beer 0.13.0 (Foxhound) and its vendored GPL-3.0-or-later source"
+description = "Varied weather (SCUBA_WEATHER=varied), GPL-3.0-or-later, credits in NOTICE.md"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

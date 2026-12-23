@@ -852,16 +852,16 @@ fn launch_seeds_allow_live_edits_and_only_configured_locks_refuse_them() {
 }
 
 #[test]
-fn beer_rr_enables_and_saves_dlss_prerequisites_together() {
+fn raw_reflections_enables_and_saves_dlss_prerequisites_together() {
     use super::super::unified_config::{self, UnifiedDocument};
     use scuba_ingame_ui::OverlayHost;
 
-    const CHILD: &str = "SCUBA_TEST_BEER_RR";
+    const CHILD: &str = "SCUBA_TEST_ALWAYS_RR";
     if std::env::var_os(CHILD).is_none() {
         let mut cmd = std::process::Command::new(std::env::current_exe().unwrap());
         cmd.args([
             "--exact",
-            "settings::overlay::tests::beer_rr_enables_and_saves_dlss_prerequisites_together",
+            "settings::overlay::tests::raw_reflections_enables_and_saves_dlss_prerequisites_together",
         ])
         .env(CHILD, "1");
         for var in [
@@ -877,7 +877,7 @@ fn beer_rr_enables_and_saves_dlss_prerequisites_together() {
         return;
     }
 
-    let dir = scratch("beer-rr");
+    let dir = scratch("always-rr");
     let path = dir.join("scuba.toml");
     std::fs::write(
         &path,
@@ -993,7 +993,7 @@ fn f10_edits_of_preset_settings_make_a_named_preset_custom_and_other_edits_keep_
     use super::super::unified_config::UnifiedDocument;
     use super::{PRESET_SETTINGS, Preset, apply_pending_unified_edit, shown, should_leave_preset, stage_unified_persist};
 
-    const CUSTOM_UNIFIED: &str = "[meta]\nprofile = \"custom\"\nconsole = \"series-x\"\n\n[display]\nresolution = \"2560x1440\"\nframe_rate = 60\nhdr_peak_nits = 1500\n\n[graphics]\nupscaler = \"dlss\"\nupscaler_mode = \"quality\"\nfg_backend = \"auto\"\nfg_multiplier = \"off\"\nlatency_mode = \"reflex\"\nrt_ultra = \"max\"\nrt_gi_ultra = true\ndlss_preset = \"k\"\nvignette = false\n\n[controls]\npreset = \"vodka\"\n";
+    const CUSTOM_UNIFIED: &str = "[meta]\nprofile = \"custom\"\nconsole = \"series-x\"\n\n[display]\nresolution = \"2560x1440\"\nframe_rate = 60\nhdr_peak_nits = 1500\n\n[graphics]\nupscaler = \"dlss\"\nupscaler_mode = \"quality\"\nfg_backend = \"auto\"\nfg_multiplier = \"off\"\nlatency_mode = \"reflex\"\nrt_ultra = \"max\"\nrt_gi_ultra = true\ndlss_preset = \"k\"\nvignette = false\n\n[controls]\npreset = \"alternative\"\n";
     const SERIES_X: u16 = 2;
 
     fn launched(name: &str, unified: &str) -> State {
@@ -1359,7 +1359,7 @@ fn controls_rows_map_every_choice_onto_a_kept_start_value_and_refuse_the_rest() 
     let Link::Kept { values, .. } = link(SettingId::ControlPreset) else {
         panic!("ControlPreset is not a kept row");
     };
-    assert_eq!(values, &["default", "vodka", "classic", "custom"]);
+    assert_eq!(values, &["default", "alternative", "classic", "custom"]);
     assert_eq!(values.len(), SettingId::ControlPreset.spec().options.len());
 }
 

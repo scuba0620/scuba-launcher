@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Scuba, a launcher after VIctory Suspect's (NVIDIA Edition): the window's commands. Each is a thin layer over
+//! The Scuba launcher: the window's commands. Each is a thin layer over
 //! the modules; the same start is used by the window, by `--play` and by the benchmarks.
 
 mod addons;
@@ -15,9 +15,6 @@ mod engine;
 mod frametimes;
 mod fsr4xyz;
 mod optiscaler;
-mod community;
-#[path = "../../../shared/vise.rs"]
-mod shared_vise;
 mod goback;
 mod gpu;
 mod home;
@@ -58,7 +55,6 @@ use tauri::{AppHandle, Emitter, Manager};
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// The version as it is shown: [`VERSION`] is the same one as tools order it.
 pub const LABEL: &str = concat!("v", env!("CARGO_PKG_VERSION"));
-const PATREON: &str = "https://www.patreon.com/suspectproject";
 
 type Answer<T> = Result<T, String>;
 
@@ -235,7 +231,7 @@ fn boot_now(again: bool) -> Answer<Boot> {
         screen: screen::screen(pc.width, pc.height, engine::start_size(&home, &config)),
         in_game: agree::in_game(&home, &config),
         addons: addons::look(Path::new(&config.game_dir)),
-        mods: mods::state(&home, &config),
+        mods: mods::state(&home),
         chosen: chosen.map(|c| c.tag).unwrap_or_default(),
         last_bad: last,
         stable: if toml { settings::stable_since(&home) } else { agree::stable_since(&home) },
@@ -337,8 +333,6 @@ async fn get_checks() -> Answer<Vec<checks::Check>> {
             prepared: start.as_ref().filter(|s| s.dialect != Dialect::Toml).map(engine::prepared),
             free_disk_gb: gpu::free_gb(&home.chosen_cache(&cfg)),
             nvidia_missing: chosen.as_ref().map_or(0, |c| nvfiles::state(&home.versions().join(&c.tag)).missing.len()),
-            // This launcher brings it, so a start puts it in; unless the last one could not.
-            menu: cfg.mod_menu && chosen.is_some() && mods::state(&home, &cfg).problem.is_empty(),
         }))
     })
     .await
@@ -346,9 +340,8 @@ async fn get_checks() -> Answer<Vec<checks::Check>> {
 
 // ---- play ----
 
-/// Puts a start together with NVIDIA's files and the menu in the game in their place first: a version that
-/// has none of the files yet gets those another one has, whatever way it was installed. The menu is inside
-/// this launcher, and what could not be done about it stops no start (`mods.rs`). An engine with
+/// Puts a start together with NVIDIA's files in their place first: a version that has none of the files yet
+/// gets those another one has, whatever way it was installed. An engine with
 /// `scuba.toml` finds that file there, with the earlier choices the first time (`carry.rs`).
 pub(crate) fn planned(home: &Home, cfg: &Config, pc: &gpu::Pc, extra: &Extra) -> Answer<engine::Start> {
     if let Some(version) = engine::chosen(home, cfg) {
@@ -360,11 +353,12 @@ pub(crate) fn planned(home: &Home, cfg: &Config, pc: &gpu::Pc, extra: &Extra) ->
             carry::settle(home, cfg)?;
         }
     }
-    // Our running game holds the menu's files, and no start goes on beside it; the radio's setup needs the menu
-    // where it is. One at a time with the buttons of the Mods page.
-    if !extra.safe && !extra.clean && engine::running_game() != "scuba" && !engine::radio_helpers_busy() {
+    // Our running game holds these files, and no start goes on beside it.
+    if engine::running_game() != "scuba" {
         if let Ok(_busy) = engine::Busy::take() {
-            mods::settle(home, cfg);
+            if let Some(version) = engine::chosen(home, cfg) {
+                mods::settle(&home.versions().join(&version.tag));
+            }
             // A color fix that cannot be put in is no reason not to play.
             let _ = scuba::settle_fix(home, cfg.dlss5_fix);
         }
@@ -1360,41 +1354,18 @@ async fn game_on() -> Answer<bool> {
 
 // ---- outside ----
 
-/// An address the launcher may open: our own pages and communities, those of the mods on the Mods page and
-/// NVIDIA's Streamline SDK release page. All are pinned here, never taken from the manifest.
+/// An address the launcher may open: NVIDIA's Streamline SDK release page. It is pinned here, never taken from the
+/// manifest.
 fn link(which: &str) -> Option<String> {
     match which {
-        "radio" => Some("https://github.com/alexguale0508/LARP-SpotifyRadio/releases/tag/v2.0.1".into()),
-        "emotes" => Some("https://github.com/skicarver522/VI-Emotes/releases/tag/v2.0.1".into()),
-        "vise" => Some("https://github.com/letilav0/VISE/releases/latest".into()),
-        "x" => Some("https://x.com/DKSuspect".into()),
-        "tiktok" => Some("https://www.tiktok.com/@dksuspect".into()),
-        "patreon" => Some(PATREON.into()),
-        "discord" => Some("https://discord.gg/fN5pAaDZgJ".into()),
-        "fluxer" => Some("https://fluxer.gg/JFDI8D1K".into()),
         "streamline" => Some(nvfiles::SDK_PAGE.into()),
         _ => None,
     }
 }
 
 #[test]
-fn scuba_official_social_links() {
-    assert_eq!(link("x").as_deref(), Some("https://x.com/DKSuspect"));
-    assert_eq!(link("tiktok").as_deref(), Some("https://www.tiktok.com/@dksuspect"));
-    assert_eq!(link("patreon").as_deref(), Some("https://www.patreon.com/suspectproject"));
-    assert_eq!(link("discord").as_deref(), Some("https://discord.gg/fN5pAaDZgJ"));
-    assert_eq!(link("fluxer").as_deref(), Some("https://fluxer.gg/JFDI8D1K"));
-    for key in ["X", "tikTok", "https://x.com/DKSuspect", "tiktok?to=elsewhere", "patreon/"] {
-        assert!(link(key).is_none());
-    }
-}
-
-#[test]
 fn links_are_fixed_https_addresses() {
     assert_eq!(link("streamline").as_deref(), Some("https://github.com/NVIDIA-RTX/Streamline/releases/tag/v2.14.16"));
-    for which in ["vise", "radio", "emotes", "patreon", "x", "tiktok", "discord", "fluxer", "streamline"] {
-        assert!(link(which).is_some_and(|u| u.starts_with("https://")), "{which}");
-    }
     for which in ["", "Streamline", "https://example.com", "file:///C:/Windows"] {
         assert_eq!(link(which), None, "{which}");
     }
@@ -1430,68 +1401,6 @@ fn open_link(which: String) -> Answer<()> {
     tauri_plugin_opener::open_url(link(&which).ok_or("no_link")?, None::<&str>).map_err(|e| e.to_string())
 }
 
-fn selected_mod_root(tag: &str) -> Answer<PathBuf> {
-    let home = Home::find()?;
-    let chosen = engine::chosen(&home, &Config::load(&home)).ok_or("mod_changed")?;
-    if chosen.tag != tag || !engine::tag_ok(tag) { return Err("mod_changed".into()); }
-    let base = home.versions();
-    let dir = base.join(tag);
-    if !community::valid_root(&base, &dir) { return Err("mod_changed".into()); }
-    Ok(dir)
-}
-
-#[tauri::command]
-fn community_state(tag: String) -> Answer<community::Overview> {
-    Ok(community::overview(&selected_mod_root(&tag)?))
-}
-
-#[tauri::command]
-fn community_set(tag: String, which: String, loader: String, enable: bool) -> Answer<()> {
-    let _operation = UPDATE_ACTION.try_lock().map_err(|_| "busy")?;
-    let _busy = engine::Busy::take()?;
-    if !engine::running_game().is_empty() || engine::radio_helpers_busy() {return Err("busy".into());}
-    community::set(&selected_mod_root(&tag)?, &which, &loader, enable)
-}
-
-#[tauri::command]
-async fn community_install(app: AppHandle, tag:String, which:String) -> Answer<()> {
-    let _operation=UPDATE_ACTION.try_lock().map_err(|_|"busy")?;
-    let _busy=engine::Busy::take()?;
-    if !engine::running_game().is_empty() || engine::radio_helpers_busy() {return Err("busy".into());}
-    let root=selected_mod_root(&tag)?;
-    let (radio,name)=match which.as_str(){
-        "radio" => (true,"Spotify Radio"),
-        "emotes" => (false,"VI Emotes"),
-        _=>return Err("mod_changed".into())
-    };
-    community::packages::fetch(&Home::find()?,&root,radio,&teller(app,name.into())).await?;
-    if radio {
-        if selected_mod_root(&tag)? != root || !engine::running_game().is_empty() || engine::radio_helpers_busy() {
-            return Err("busy".into());
-        }
-        community::open_setup(&root)?;
-    }
-    Ok(())
-}
-
-#[tauri::command]
-fn community_bundle(tag: String, action: String) -> Answer<()> {
-    let _operation = UPDATE_ACTION.try_lock().map_err(|_| "busy")?;
-    let _busy = engine::Busy::take()?;
-    if !engine::running_game().is_empty() || engine::radio_helpers_busy() {return Err("busy".into());}
-    let root=selected_mod_root(&tag)?;
-    match action.as_str() {
-        "radio" => community::open_setup(&root),
-        "shared" => shared_vise::install(&root).map_err(|e|format!("vise_shared:{e}")),
-        _ => Err("mod_changed".into())
-    }
-}
-
-#[tauri::command]
-fn community_folder(tag: String) -> Answer<()> {
-    tauri_plugin_opener::open_path(selected_mod_root(&tag)?, None::<&str>).map_err(|e| e.to_string())
-}
-
 #[tauri::command]
 fn set_optiscaler(tag: String, current: String, next: String) -> Answer<()> {
     let _operation = UPDATE_ACTION.try_lock().map_err(|_| "busy")?;
@@ -1519,8 +1428,6 @@ fn open_folder(which: String) -> Answer<()> {
         "save_copies" => saves::places(&home.root).library,
         "versions" => home.versions(),
         "mods" => home.mods(),
-        // Put there with VISE, whose menu it is.
-        "menu_licences" => home.versions().join(engine::chosen(&home, &Config::load(&home)).ok_or("no_engine")?.tag).join("community"),
         "backups" => backups_dir(&Config::load(&home)),
         _ => return Err("unknown".into()),
     };
@@ -1557,11 +1464,6 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             boot,
             set_optiscaler,
-            community_state,
-            community_set,
-            community_folder,
-            community_install,
-            community_bundle,
             save_config,
             set_game,
             get_checks,

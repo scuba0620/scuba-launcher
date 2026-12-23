@@ -188,7 +188,7 @@ fn unrelated(row: Row, route: Route) -> (SettingId, u16) {
         Route::Canon => SettingId::ALL
             .into_iter()
             .find(|id| {
-                // Beer RR is a grouped edit of several graphics keys.
+                // raw reflections is a grouped edit of several graphics keys.
                 *id != SettingId::RrRaw && matches!(link(*id), Link::Canon)
                     && id.canon().is_some_and(|canon| canon.key != row.key() && canon.tokens.get(1).is_some_and(|t| !t.is_empty()))
             })

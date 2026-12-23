@@ -397,7 +397,7 @@ impl Module {
         true
     }
 
-    /// Vodka-aligned `normalize(v)` clamp (`v * rsqrt(dot(v, v))` -> `v * rsqrt(max(dot, FLT_MIN))`):
+    /// Aligned `normalize(v)` clamp (`v * rsqrt(dot(v, v))` -> `v * rsqrt(max(dot, FLT_MIN))`):
     /// when `Rsqrt(dot)` over a sum of finite squares is consumed only by `Mul(r, c)` where `c == 0`
     /// whenever all square terms are zero (plus legacy-mul `FAbs`/`OEQ` guards on `r`), clamping
     /// `dot` to `f32::MIN_POSITIVE` keeps `0 * rsqrt(FLT_MIN) == 0` while proving `Rsqrt` finite,
@@ -2250,7 +2250,7 @@ impl Module {
         protected
     }
 
-    /// Vodka-aligned shallow non-finite taint check (`may_be_non_finite`, depth 2..4):
+    /// Shallow non-finite taint check (`may_be_non_finite`, depth 2..4):
     /// taints only direct non-finite producers (`SDiv` without nonzero denom, unbounded
     /// `Exp`/`Log`/`Rsqrt`, non-finite constants), propagating through `FAbs`, `fneg`,
     /// `Select`, `Phi`, and `Bitcast`, while treating plain `Add`/`Sub`/`Mul`/`FMad`/

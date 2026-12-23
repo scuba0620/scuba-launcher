@@ -208,7 +208,7 @@ pub fn names_switches_scuba(version: &str) -> bool {
 /// another word where `SCUBA` is now.
 pub fn current_name(key: &str) -> String {
     match key.split_once('_') {
-        Some((word, rest)) if !matches!(word, "SCUBA" | "VICTORY") => format!("SCUBA_{rest}"),
+        Some((word, rest)) if word != "SCUBA" => format!("SCUBA_{rest}"),
         _ => key.to_string(),
     }
 }
@@ -326,9 +326,8 @@ const TRANSLATION_SWITCHES: &[&str] = &[
 
 // ---- the start's environment ----
 
-/// A run without mods: the engine's own switch, and VISE's two, because its loader beside the program is not
-/// one of the engine's mods.
-pub const NO_MODS: [(&str, &str); 3] = [("SCUBA_NO_MODS", "1"), ("VISE_XINPUT_NO_BOOTSTRAP", "1"), ("VISE_DISABLE_BOOTSTRAP", "1")];
+/// A run without mods.
+pub const NO_MODS: [(&str, &str); 1] = [("SCUBA_NO_MODS", "1")];
 
 /// What a start differs in from the player's settings.
 #[derive(Clone, Debug, Default)]
@@ -584,7 +583,7 @@ pub fn plan(home: &Home, cfg: &Config, pc: &Pc, extra: &Extra) -> Result<Start, 
         // Always, with or without mods: the engine's list of ready pipelines is named after its variables, so one
         // that came and went would make it go through all of them again.
         set("SCUBA_MODS_DIR", home.mods().display().to_string());
-        if let Some(mods) = crate::mods::noted(home, &root) {
+        if let Some(mods) = crate::mods::noted(home) {
             settings.insert("mods".into(), mods);
         }
     }
@@ -743,12 +742,6 @@ fn processes() -> Vec<Running> {
     out
 }
 
-pub(crate) fn radio_helpers_busy() -> bool {
-    processes().iter().any(|p| matches!(p.name.as_str(),
-        "spotifyspatialaudio.exe" | "spotifyradiometadata.exe" |
-        "spotifyradiosetup.exe" | "scuba-spotifyradiosetup-2.0.1.exe"))
-}
-
 /// The program of the engine in `root` for this processor: the one for Zen 5 where the package has it and the
 /// engine says that the processor runs it. `asked` (`SCUBA_CPU_VARIANT`) goes before what it says.
 pub fn program(root: &Path, asked: Option<&str>) -> PathBuf {
@@ -792,7 +785,7 @@ fn game_among(all: &[Running], me: u32, started: Option<u32>) -> &'static str {
     let engine = |p: &Running| p.name == ENGINE_EXE || p.name == ENGINE_ZEN5;
     if all.iter().any(|p| engine(p) && (p.parent != me || Some(p.id) == started)) {
         "scuba"
-    } else if all.iter().any(|p| p.name == "victory-amd.exe" || p.name == GAME_EXE) {
+    } else if all.iter().any(|p| p.name == GAME_EXE) {
         "other"
     } else {
         ""
@@ -1583,7 +1576,7 @@ mod tests {
     /// Later than every release and beta before it, its own beta included.
     #[test]
     fn the_shown_version_is_the_packages() {
-        assert_eq!((crate::LABEL, crate::VERSION), ("v2.1.10", "2.1.10"));
+        assert_eq!((crate::LABEL, crate::VERSION), ("v2.1.11", "2.1.11"));
         for earlier in ["1.1.0", "1.2.0", "1.2.1-beta.2.1", "1.2.1", "1.2.0-beta", "1.2.0-beta.9", "1.2.0-beta.9.1", "2.0.0-beta"] {
             assert!(version_key(crate::VERSION) > version_key(earlier));
         }

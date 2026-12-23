@@ -35,7 +35,7 @@ pub enum ToastKind {
     AutoFixed,
     Undone,
     SettingSaved(SettingId, When),
-    BeerRrEnabled,
+    RawReflectionsEnabled,
     ApplyFailed(SettingId),
     SaveFailed(SettingId),
     BundleCapturing,

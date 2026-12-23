@@ -85,7 +85,6 @@ const ICONS = {
   folder: 'M3 6.5c0-.8.7-1.5 1.5-1.5h4.6l2 2.5h8.4c.8 0 1.5.7 1.5 1.5v9c0 .8-.7 1.5-1.5 1.5h-15c-.8 0-1.5-.7-1.5-1.5z',
   storage: 'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3', versions: 'M12 3l9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5',
   diag: 'M3 12h4l3-8 4 16 3-8h4', news: 'M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7 9h7M7 13h7M7 16h4', settings: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M6 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
-  discord: 'M4 5h16v11H11l-5 4v-4H4zM9 10.5h.01M12 10.5h.01M15 10.5h.01',
   display: 'M3 4h18v12H3zM8 20h8M12 16v4M7 8h4M7 11h7', controls: 'M7 8h10a5 5 0 0 1 5 5c0 3-1 5-3 5s-2.5-3-4-3H9c-1.500 0-2 3-4 3s-3-2-3-5a5 5 0 0 1 5-5zM7 11v3M5.500 12.500h3M16 11.500h.01M18 13.500h.01', overlay: 'M3 5h18v14H3zM6 8h6v4H6zM15 16v-3M17.500 16v-6M12.500 16v-1',
   options: 'M4 6h16M4 12h16M4 18h16M8 4v4M15 10v4M10 16v4', presets: 'M6 3h12v18l-6-4-6 4zM9 8h6M9 11h6', achievements: 'M8 4h8v5a4 4 0 0 1-8 0zM8 5H4v2a4 4 0 0 0 4 4M16 5h4v2a4 4 0 0 1-4 4M12 13v4M8 20h8M9 20l1-3h4l1 3', pc: 'M4 4h10v16H4zM7 8h4M7 11h4M9 16.500h.01M17 8h4v9h-4M17 20h4', ok: 'M4 12.5l5 5L20 6.5', info: 'M12 11v6M12 7h.01M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0', warn: 'M12 4l9 16H3zM12 10v5M12 17.5h.01', block: 'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M8 8l8 8M16 8l-8 8', no: 'M6 12h12',
 };
@@ -1236,120 +1235,14 @@ PAGES.diag = async () => {
 
 // ---- mods ----
 
-const modsLocked = (tag, status) => !tag || !status || S.boot.busy || !!S.boot.running || !!S.down;
-async function refreshMods() {
-  await reload();
-  if (S.page === 'mods') await draw(false);
-}
-
-/** The menu in the game, which is VISE's: a start puts it in the engine chosen while the switch is on, and goes on
- * without it when it cannot (`mods.rs`). */
-function menuPanel(tag, status) {
-  const on = cfg().mod_menu;
-  const { problem } = S.boot.mods;
-  // An earlier menu that is still in the mods folder: this one stays as it is until that is out.
-  const earlier = problem.startsWith('mods:');
-  const line = () => {
-    if (!status) return null;
-    if (earlier) return ['warn', errorText(problem)];
-    if (on) return status.shared ? ['ok', say('mm_ready')] : problem ? ['warn', errorText(problem)] : ['info', say('mm_next')];
-    if (!status.vise_on) return null;
-    if (status.radio.enabled || status.emotes.enabled || status.vehicles) return ['info', say('mm_needed')];
-    return problem ? ['warn', say('mm_stuck')] : null;
-  };
-  const [level, text] = line() || [];
-  return panel('SCUBA Menu', say('mm_about'),
-    optionRow(say('mm_switch'), say('mm_switch_sub'), h('input', { type: 'checkbox', class: 'switch', checked: on, onchange: async (e) => {
-      const want = e.target.checked;
-      await save((c) => { c.mod_menu = want; });
-      await refreshMods();
-    } })),
-    text && h('div', { role: 'status', style: 'margin-top:14px' }, h('ul', { class: 'checks' }, h('li', { class: `${level}-c` }, icon(level), h('span', null, text)))),
-    on && status && !status.shared && !earlier && h('div', { style: 'margin-top:12px' }, btn(say('mm_put'), async () => {
-      if ((await attempt('community_bundle', { tag, action: 'shared' })) !== undefined) toast(say('mm_ready'));
-      await refreshMods();
-    }, 'primary', { disabled: modsLocked(tag, status) })),
-    h('p', { class: 'note', style: 'margin-top:14px' }, say('mm_story')));
-}
-
-/** Spotify Radio and VI Emotes, which VISE loads. */
-function communityPanel(tag, status) {
-  const locked = modsLocked(tag, status);
-  const refresh = refreshMods;
-  const setup = async () => {
-    if (!await ask(say('cm_confirm'), {yes:say('cm_run')})) return;
-    await attempt('community_bundle', {tag, action:'radio'});
-    await refresh();
-  };
-  const install = async which => {
-    if (locked || releaseBusy()) return;
-    const radio = which === 'radio';
-    if (!await ask(say(radio ? 'cm_radio_info' : 'cm_get_info'), {yes:say('cm_get')}) || releaseBusy()) return;
-    S.down = {what:radio ? 'Spotify Radio' : 'VI Emotes',done:0,total:0};
-    try {
-      if (S.page === 'mods') await draw(false);
-      const result = await attempt('community_install', {tag, which});
-      if (result !== undefined) toast(say(radio ? 'cm_imported' : 'cm_installed'));
-    } finally { S.down = null; await refresh(); }
-  };
-  const entry = (key, title) => {
-    const mod = status?.[key];
-    if (mod?.state === 'missing') {
-      const radio = key === 'radio';
-      const there = radio && status.setup;
-      return optionRow(title, say(there ? 'cm_imported' : radio ? 'cm_small' : 'cm_size'),
-        btn(say(there ? 'cm_run' : 'cm_get'),
-          () => there ? setup() : install(key), 'quiet', {disabled:locked || !status.shared}), false);
-    }
-    const state = mod?.state === 'ready' ? (mod.enabled ? 'on' : 'off') : (mod?.state || 'missing');
-    const control = h('input', { type: 'checkbox', class: 'switch', checked: !!mod?.enabled,
-      disabled: locked || !mod?.can_toggle, onchange: async (e) => {
-        const input = e.currentTarget;
-        const enable = input.checked;
-        input.checked = !!mod.enabled;
-        input.disabled = true;
-        const result = await attempt('community_set', { tag, which: key, loader: mod.loader, enable });
-        if (result !== undefined) toast(say(enable ? 'cm_enabled' : 'cm_disabled', title));
-        await refresh();
-      } });
-    return optionRow(title, say('cm_' + state), control);
-  };
-  const link = (name, which) => btn(name, () => attempt('open_link', { which }), 'quiet');
-  return panel(say('cm_title'), tag ? say('cm_intro', tag) : say('cm_choose'),
-    status?.vehicles && cfg().mod_menu && h('p',{class:'note',style:'margin-bottom:12px'},say('cm_vehicles')),
-    entry('radio', 'Spotify Radio'), entry('emotes', 'VI Emotes'),
-    status && !status.shared && [status.radio, status.emotes].some(m => m.state === 'missing') &&
-      h('p',{class:'note', style:'margin-top:12px'},say('e_vise_first')),
-    S.down && downPanel(),
-    status?.setup && status.radio.state !== 'missing' &&
-      btn(say('cm_manage'), setup, 'quiet', {disabled:locked || !status.radio.enabled}),
-    tag && locked && !S.down && h('p', { class: 'note', role:'status' }, say(status ? 'cm_close' : 'cm_error')),
-    h('div', { class: 'row-flex', style: 'margin-top:14px' },
-      tag ? btn(say('cm_folder'), () => attempt('community_folder', { tag }), 'quiet') :
-        btn(say('go_versions'), () => go('versions'), 'primary'),
-      btn(say('refresh'), refresh, 'quiet')),
-    h('details', { style: 'margin-top:14px' },
-      h('summary', {style:'cursor:pointer'}, say('cm_setup')),
-      h('p', { class: 'sub', style: 'margin:10px 0' }, say('cm_install')),
-      h('p', { class: 'sub', style: 'margin:10px 0' }, say('cm_audio')),
-      h('p', { class: 'note', style: 'margin:10px 0' }, say('cm_warning')),
-      h('div', { class:'row-flex' }, link('VISE', 'vise'), link('VI Emotes', 'emotes'), link(say('cm_source'), 'radio'))));
-}
-
 PAGES.mods = async () => {
-  const tag = S.boot.chosen;
-  const status = tag ? await attempt('community_state', {tag}) : null;
   const { own } = S.boot.mods;
   return [head('mods', folderButton('mods', 'Open mods folder')), h('div', { class: 'stack' },
-    menuPanel(tag, status),
-    communityPanel(tag, status),
-    cleanPanel(),
     panel(say('mo_title'), say('mo_sub'), own.length > 0 && h('p', { class: 'note', style: 'margin-bottom:12px' }, own.join(', ')), btn(say('mo_open'), () => attempt('open_folder', { which: 'mods' }))),
-    // Their texts are in the engine's folder once the menu is.
-    panel(say('mm_credits'), say('mm_credits_text'), status?.licences && btn(say('mm_licences'), () => attempt('open_folder', { which: 'menu_licences' }), 'quiet')))];
+    cleanPanel())];
 };
 
-// ---- news, settings, discord ----
+// ---- news and settings ----
 
 PAGES.news = async () => newsPage();
 
@@ -1362,7 +1255,7 @@ function addonsPanel() {
     h('p', { class: 'note', style: 'margin-top:12px' }, say('dlc_licence')));
 }
 
-/** Start without the launcher: a desktop shortcut with `--play` (as VODKA's launcher makes) and the same `--play` for Steam. */
+/** Start without the launcher: a desktop shortcut with `--play` and the same `--play` for Steam. */
 async function quickPanel() {
   const there = await attempt('shortcut_look');
   const change = async (name) => {
@@ -1399,23 +1292,14 @@ function aboutPanel() {
 
 PAGES.settings = async () => [head('settings'), h('div', { class: 'stack' }, bringPanel(), launcherPanel(), await quickPanel(), addonsPanel(), S.boot.chosen && optionPanels('settings'), foldersPanel(), aboutPanel())];
 
-/** A button to one of our communities, with the mark that it has at the top of the window. */
-const community = (which, name) => btn(name, () => attempt('open_link', { which }), 'marked');
-
-PAGES.discord = async () => {
-  const text = (await attempt('report_text', { id: null })) || '';
-  return [head('discord'), h('div', { class: 'stack' }, panel(say('dc_join'), say('discord_sub'), h('div', { class: 'row-flex' }, community('discord', 'Discord'), community('fluxer', 'Fluxer'))),
-    panel(say('d_share'), say('d_share_sub'), copyButton(text), h('p', { class: 'note', style: 'margin-top:12px' }, say('dc_preview')), h('pre', null, text)))];
-};
-
 // ---- frame ----
 
-const ORDER = ['play', 'graphics', 'display', 'nvidia', 'performance', 'mods', 'bench', 'pc', 'saves', 'achievements', 'storage', 'versions', 'diag', 'news', 'settings', 'controls', 'overlay', 'options', 'presets', 'discord'];
+const ORDER = ['play', 'graphics', 'display', 'nvidia', 'performance', 'mods', 'bench', 'pc', 'saves', 'achievements', 'storage', 'versions', 'diag', 'news', 'settings', 'controls', 'overlay', 'options', 'presets'];
 /** Pages of what only the engines with scuba.toml have. */
 const TOML_ONLY = ['display', 'achievements', 'controls', 'overlay', 'options', 'presets'];
 /** Pages that are the options of an engine: without one there is nothing to choose. */
 const NEEDS_ENGINE = ['graphics', 'nvidia', 'performance'];
-const pageThere = (page) => page !== 'discord' && (!TOML_ONLY.includes(page) || toml());
+const pageThere = (page) => !TOML_ONLY.includes(page) || toml();
 /** The page as the engine chosen has it. */
 function pageOf(page) {
   if (NEEDS_ENGINE.includes(page) && !S.boot.chosen) return () => [head(page), h('div', { class: 'stack' }, panel(null, null, h('p', { class: 'note', style: 'margin-bottom:12px' }, say('opt_no_engine')), btn(say('go_versions'), () => go('versions'), 'primary')))];
@@ -1442,7 +1326,7 @@ function titleBar() {
 // The garage shell keeps the same actions and backend as the detailed pages.
 const garageGroups = {
  graphics: ['graphics','display','nvidia'], performance: ['performance','bench'], mods:['mods'],
- saves:['saves','achievements','storage','versions'], diag:['diag','pc','news'], settings:['settings','overlay','options','presets','discord'], controls:['controls']
+ saves:['saves','achievements','storage','versions'], diag:['diag','pc','news'], settings:['settings','overlay','options','presets'], controls:['controls']
 };
 function supportsPro(){
  const v=String(chosenVersion()||S.boot.chosen||'').replace(/^v/,'');
