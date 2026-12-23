@@ -226,7 +226,7 @@ const button = (label) => later.main.querySelectorAll('button').find((b) => b.te
   const spanish = later.main.querySelector('#o-find');
   spanish.value = 'nivel de NEGRO hdr';
   await spanish.fire('input');
-  assert.deepEqual(later.main.querySelectorAll('.o-line').filter((l) => !l.hidden).map((l) => l.getAttribute('data-option')), ['scuba.game_hdr_black_level']);
+  assert.deepEqual(later.main.querySelectorAll('.o-line').filter((l) => !l.hidden).map((l) => l.getAttribute('data-option')), ['scuba.hdr_game_menu', 'scuba.game_hdr_black_level']);
   spanish.value = 'videos';
   await spanish.fire('input');
   assert.ok(later.main.querySelectorAll('.o-line').filter((l) => !l.hidden).some((l) => l.getAttribute('data-option') === 'graphics.movies'), 'with or without accents');
