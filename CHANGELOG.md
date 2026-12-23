@@ -2,6 +2,20 @@
 
 Notable changes in each version. The launcher and the engine have their own version numbers, because an update to one often leaves the other as it is.
 
+## 2.1.8 - 2026-12-23
+
+Includes engine 2.0.4.
+
+### Added
+- "Use the game's HDR menu", on by default. The brightness, black level and peak set in the game's own menu decide the HDR picture. The engine's tone mapping, HDR brightness and Game HDR options rest meanwhile and keep their values; switch it off to use them again.
+- "Steady water and glass", off by default. Keeps the reflections in water and glass from dropping out for single frames with raw reflections on.
+- "Road detail in order", off by default. Loads street and building detail in the order the game asked for it, so it shows up sooner at speed. May cost a few FPS.
+- `engine/tools/session.py` prints the numbers of a play session, and `docs/OPTIMIZING.md` describes how changes are measured.
+
+### Fixed
+- Raw reflections could turn off when the upscaler mode was changed during play, and stay off until the next change.
+- With HDR on, the picture could start dim until an HDR setting was changed.
+
 ## 2.1.7 - 2026-12-23
 
 The engine is still 2.0.3.
