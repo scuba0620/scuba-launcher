@@ -707,6 +707,15 @@ pub(crate) fn figures() -> Option<Figures> {
     figures
 }
 
+/// [`figures`] asked of the system now, not those of this frame.
+pub(crate) fn figures_now() -> Option<Figures> {
+    let (l, refreshed) = look_with(true);
+    let figures = l.figures;
+    drop(l);
+    ask_deferred_trims(refreshed);
+    figures
+}
+
 /// The texture detail the player asked for (`scuba_game` `settings.rs`
 /// `Target::TextureDetail`): how many levels below the title's choice every
 /// streamed texture is asked for, 0 to 2. The title's own band choice is
@@ -1524,8 +1533,12 @@ pub(crate) fn may_share_by_need() -> bool {
 pub(crate) fn share_pool_of(own: u64, figures: Option<Figures>, non_alias_local: u64) -> Option<&'static str> {
     share_pool_why().or_else(|| {
         let need = shares_by_need(!crate::host::on_wine() && share_asked().is_none(), figures?.budget, own, non_alias_local, crate::rrraw::armed())?;
-        if need == ShareNeed::Headroom && crate::rrraw::armed() && OWN_HELD.held(own, figures?.budget) {
-            tracing::info!(own_bytes = own, "alias pool: memory of its own kept over a short squeeze, as this run has held as much; raw reflections need it");
+        if need == ShareNeed::Headroom
+            && crate::rrraw::armed()
+            && HAD_OWN.load(Relaxed)
+            && keeps_own(own, non_alias_local, figures?.budget)
+        {
+            tracing::info!(own_bytes = own, others = non_alias_local, "alias pool: memory of its own kept, it fits; raw reflections need it");
             return None;
         }
         let why = need.why();
@@ -1536,35 +1549,23 @@ pub(crate) fn share_pool_of(own: u64, figures: Option<Figures>, non_alias_local:
     })
 }
 
-/// The most bytes this run's pools have had as memory of their own, and the budget then.
-///
-/// A change of the render size lays the pool out while much of the last layout is still counted, so a smaller pool
-/// can look too big for a card that just held a larger one. Raw reflections cannot read a shared pool, and would
-/// stay off until the next change.
-struct OwnHeld(std::sync::Mutex<(u64, u64)>);
-
-static OWN_HELD: OwnHeld = OwnHeld(std::sync::Mutex::new((0, 0)));
-
-impl OwnHeld {
-    fn note(&self, own: u64, budget: u64) {
-        let mut held = self.0.lock().unwrap_or_else(|e| e.into_inner());
-        if own > held.0 {
-            *held = (own, budget);
-        }
-    }
-
-    /// Whether as much was held under a budget no larger than about this one (the system moves it by some 6%).
-    fn held(&self, own: u64, budget: u64) -> bool {
-        let (most, then) = *self.0.lock().unwrap_or_else(|e| e.into_inner());
-        own != 0 && own <= most && budget >= then / 100 * 90
-    }
-}
+/// Whether a pool of this run had memory of its own.
+static HAD_OWN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// The pool was laid out in memory of its own.
-pub(crate) fn note_own_pool(own: u64, figures: Option<Figures>) {
-    if let Some(figures) = figures {
-        OWN_HELD.note(own, figures.budget);
-    }
+pub(crate) fn note_own_pool() {
+    HAD_OWN.store(true, Relaxed);
+}
+
+/// Of the budget, the most a change of the render size may fill and the pool keep memory of its own. The rest is for
+/// what the change makes besides: at 4K, some 1,070 MB of upscaler and neural rendering.
+const CHANGE_MOST: u64 = 92;
+
+/// Whether a pool of `own` bytes laid out while the title runs keeps memory of its own, though it leaves less room than
+/// one laid out at the start is to leave. Raw reflections cannot read a shared pool, and would stay off until the next
+/// change. A start is never held to that room: its pool is laid out before the world is loaded.
+fn keeps_own(own: u64, non_alias_local: u64, budget: u64) -> bool {
+    own != 0 && own.saturating_add(non_alias_local) <= budget / 100 * CHANGE_MOST
 }
 
 // Once the pool shares by member size, every later placement shares.
@@ -1800,19 +1801,16 @@ mod share_tests {
     }
 
     #[test]
-    fn a_pool_no_larger_than_one_the_run_held_keeps_its_own_memory() {
+    fn a_change_of_the_render_size_keeps_the_pools_own_memory_where_it_fits() {
         let mb = |n: u64| n << 20;
-        let held = super::OwnHeld(std::sync::Mutex::new((0, 0)));
-        // 4K Balanced, then the change to Performance that shared the pool of a 16 GB card.
-        let (balanced, performance) = (3_418_161_152, 3_122_724_864);
-        assert_eq!(shares_by_need(true, mb(15227), performance, mb(10593), true), Some(ShareNeed::Headroom));
-        assert!(!held.held(performance, mb(15227)));
-        held.note(balanced, mb(15227));
-        assert!(held.held(performance, mb(15227)) && held.held(balanced, mb(14340)));
-        assert!(!held.held(balanced + 1, mb(15227)), "a larger pool was never tried");
-        assert!(!held.held(performance, mb(12000)), "another program took the card's memory");
-        held.note(performance, mb(8000));
-        assert!(!held.held(performance, mb(8000)));
+        // 4K Balanced to Quality on a 16 GB card, as measured: 13,707 MB of budget, 8,688 MB besides the pool.
+        let quality = 3_896_705_024;
+        assert_eq!(shares_by_need(true, mb(13707), quality, mb(8688), true), Some(ShareNeed::Headroom));
+        assert!(super::keeps_own(quality, mb(8688), mb(13707)));
+        // With the old pool still there, the new one, the upscaler and neural rendering do not fit.
+        assert!(!super::keeps_own(quality, mb(10579), mb(13707)));
+        assert!(!super::keeps_own(quality, mb(8688), mb(12000)), "another program took the card's memory");
+        assert!(!super::keeps_own(0, 0, mb(13707)));
     }
 
     #[test]

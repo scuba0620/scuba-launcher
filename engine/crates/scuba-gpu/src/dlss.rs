@@ -77,6 +77,38 @@ fn wanted_for(value: Option<&str>) -> bool {
 }
 
 #[cfg(test)]
+mod after_change_tests {
+    use super::*;
+
+    fn run(frames: &[(u64, u32, u64)]) -> Vec<bool> {
+        let mut after = AfterChange { at: Some(Instant::now()), slow: 0 };
+        frames.iter().map(|&(ms, us, card)| after.at.is_some() && after.frame(Duration::from_millis(ms), us, card)).collect()
+    }
+
+    #[test]
+    fn a_mode_whose_every_frame_crawls_is_made_again_once() {
+        // The frames after the change that never recovered: about a second each, all of it the card's.
+        let crawl: Vec<_> = (1..12).map(|n| (n * 1040, 1_040_000, 960_000)).collect();
+        let made = run(&crawl);
+        assert_eq!(made.iter().filter(|&&again| again).count(), 1);
+        assert_eq!(made.iter().position(|&again| again), Some(5), "after 3 s and 4 frames");
+    }
+
+    #[test]
+    fn a_change_that_settles_by_itself_is_left_alone() {
+        // 370 ms a frame for 2 seconds, then as before.
+        let settles: Vec<_> = (1..60).map(|n| if n < 7 { (n * 370, 370_000, 330_000) } else { (2300 + n * 34, 34_000, 20_000) }).collect();
+        assert!(!run(&settles).contains(&true));
+        // Loading: long frames that do not wait for the card.
+        let loads: Vec<_> = (3..12).map(|n| (n * 1000, 1_000_000, 5_000)).collect();
+        assert!(!run(&loads).contains(&true));
+        // Crawls long after the change have another cause.
+        let late: Vec<_> = (16..30).map(|n| (n * 1000, 1_000_000, 960_000)).collect();
+        assert!(!run(&late).contains(&true));
+    }
+}
+
+#[cfg(test)]
 mod wanted_tests {
     use super::wanted_for;
 
@@ -128,6 +160,64 @@ static BOOT_MISMATCH_SYNCED: AtomicU64 = AtomicU64::new(NOT_TAKEN);
 
 fn note_boot_mismatch(asked: u64) {
     if BOOT_MISMATCH_SYNCED.swap(asked, Relaxed) != asked {
+        BOOT_RESET_PENDING.store(true, Relaxed);
+    }
+}
+
+/// The frames after a change of the upscaler or its mode, and the one time the change is made again.
+struct AfterChange {
+    /// When it was made; `None`: nothing to look after.
+    at: Option<std::time::Instant>,
+    slow: u32,
+}
+
+impl AfterChange {
+    /// The first frames after a change make up what it dropped, and may be slow for 2 seconds.
+    const FROM: Duration = Duration::from_secs(3);
+    const UNTIL: Duration = Duration::from_secs(15);
+    const SLOW_US: u32 = 400_000;
+    const SLOW_FRAMES: u32 = 4;
+
+    /// A frame of `us` microseconds, `card_us` of them waiting for the card, `since` the change: whether to make the
+    /// change again. Loading and stalls of the title are not the card's.
+    fn frame(&mut self, since: Duration, us: u32, card_us: u64) -> bool {
+        if since < Self::FROM {
+            return false;
+        }
+        if since > Self::UNTIL {
+            self.at = None;
+            return false;
+        }
+        let slow = us >= Self::SLOW_US && card_us >= u64::from(us) / 2;
+        self.slow = if slow { self.slow + 1 } else { 0 };
+        if self.slow < Self::SLOW_FRAMES {
+            return false;
+        }
+        self.at = None;
+        true
+    }
+}
+
+static AFTER_CHANGE: std::sync::Mutex<AfterChange> = std::sync::Mutex::new(AfterChange { at: None, slow: 0 });
+static LOOKING_AFTER: AtomicBool = AtomicBool::new(false);
+
+fn changed_now() {
+    *AFTER_CHANGE.lock().unwrap_or_else(|e| e.into_inner()) = AfterChange { at: Some(std::time::Instant::now()), slow: 0 };
+    LOOKING_AFTER.store(true, Relaxed);
+}
+
+/// A frame was presented (`crate::frametimes`): where every frame after a change of the mode takes the card most of a
+/// second, the title is asked for one more frame reset, which lays its memory out again.
+pub(crate) fn look_after_change(us: u32, card_us: u64) {
+    if !LOOKING_AFTER.load(Relaxed) {
+        return;
+    }
+    let mut after = AFTER_CHANGE.lock().unwrap_or_else(|e| e.into_inner());
+    let again = after.at.is_some_and(|at| after.frame(at.elapsed(), us, card_us));
+    LOOKING_AFTER.store(after.at.is_some(), Relaxed);
+    drop(after);
+    if again {
+        tracing::warn!(frame_ms = us / 1000, "SCUBA_MODE_CHANGE frames crawl since the change of the mode; made again once");
         BOOT_RESET_PENDING.store(true, Relaxed);
     }
 }
@@ -827,6 +917,9 @@ pub fn resetting() {
     }
     let was = TAKEN.swap(asked, Ordering::Release);
     if was != asked {
+        if was != NOT_TAKEN {
+            changed_now();
+        }
         crate::sampler::render_scale_changed();
         tracing::info!(
             upscaler = name(next_upscaler),

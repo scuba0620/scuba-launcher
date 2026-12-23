@@ -579,6 +579,17 @@ mod replaced_tests {
     }
 
     #[test]
+    fn only_the_first_member_of_a_pool_reserved_again_waits_for_the_last_pool() {
+        // The only test that asks; the static is the run's.
+        let s = laid_out(&[(POOL, 1)]);
+        assert!(!first_of_change(&State::default(), POOL, 1), "the start");
+        assert!(!first_of_change(&s, POOL, 1));
+        assert!(first_of_change(&s, POOL, 2), "the title reserved it again");
+        assert!(!first_of_change(&s, POOL, 2), "the next members of the same");
+        assert!(first_of_change(&s, POOL, 3));
+    }
+
+    #[test]
     fn recycled_address_keeps_its_live_registration_and_invalidates_stale_places() {
         let mut s = laid_out(&[(POOL, 1)]);
         let at = POOL.0;
@@ -841,6 +852,41 @@ fn exempt_from_pool(object: usize, desc: &D3D12_RESOURCE_DESC, rr_enabled: bool)
     rr_enabled && (crate::gbuffer::guide_slot(object).is_some() || is_rr_guide_target(desc))
 }
 
+/// The placement the last layout was tried for (0: none yet).
+static TRIED: AtomicU64 = AtomicU64::new(0);
+
+/// Whether this is the first member placed since the title, while it runs, reserved its pool again: a change of the
+/// render size or the mode.
+fn first_of_change(s: &State, range: (usize, usize), placement: u64) -> bool {
+    let known = s.layouts.iter().any(|l| l.range == range && l.placement == placement)
+        || s.refused.iter().any(|r| r.range == range && r.placement == placement);
+    !known && !matches!(TRIED.swap(placement, Relaxed), last if last == 0 || last == placement)
+}
+
+/// The longest a change of the render size waits for the last pool's memory. The title makes everything of the new size
+/// in one frame of 1 to 3 seconds; what it released is mostly gone after a frame or two of the card's.
+const LAST_POOL_WAIT: std::time::Duration = std::time::Duration::from_millis(400);
+
+/// Before a new pool is measured and made, lets go of what the title released of the last one. Both at once, with the
+/// old and the new upscaler, took 14.0 GB of a 16 GB card; the system then moved memory the card reads out of it, and
+/// every frame after the change took a second.
+#[cold]
+fn let_the_last_go(placement: u64) {
+    let before = crate::cardmem::figures_now().map_or(0, |f| f.used >> 20);
+    let from = std::time::Instant::now();
+    let all = crate::host::wait_for_released(LAST_POOL_WAIT);
+    let after = crate::cardmem::figures_now();
+    tracing::info!(
+        placement,
+        all,
+        waited_ms = from.elapsed().as_millis() as u64,
+        before_mib = before,
+        after_mib = after.map_or(0, |f| f.used >> 20),
+        budget_mib = after.map_or(0, |f| f.budget >> 20),
+        "SCUBA_MODE_CHANGE the last pool let go before the next is made"
+    );
+}
+
 fn place(
     address: usize, object: Option<usize>, desc: &D3D12_RESOURCE_DESC,
 ) -> Option<(Where, D3D12_RESOURCE_FLAGS)> {
@@ -855,6 +901,11 @@ fn place(
         return None;
     }
     let mut g = state();
+    if first_of_change(g.as_ref()?, range, placement) {
+        drop(g);
+        let_the_last_go(placement);
+        g = state();
+    }
     let s = g.as_mut()?;
     if placement != crate::regions::pool_placements() {
         return None;
@@ -1367,7 +1418,7 @@ fn lay_out(
     let non_alias_local = figures.map_or(0, |f| f.used.saturating_sub(already_shared));
     let sharing = crate::cardmem::share_pool_of(own, figures, non_alias_local);
     let Some((why, tiled)) = shared_backing(sharing, || tiled_gate(one_heap, tier, host.is_discrete_nvidia(), crate::host::on_wine())) else {
-        crate::cardmem::note_own_pool(own, figures);
+        crate::cardmem::note_own_pool();
         if crate::hostmem::telemetry_enabled() {
             tracing::info!(target: "vram_telemetry", own_bytes = own, "alias_pool_layout: own backing");
         }
