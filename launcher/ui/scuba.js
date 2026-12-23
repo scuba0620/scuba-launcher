@@ -4,7 +4,7 @@
 'use strict';
 
 /** This program's own version; S.boot.version is that of the release it is made from. */
-const SCUBA = '2.1.1';
+const SCUBA = '2.1.2';
 
 const SIDE = [
   [null, ['play']],
@@ -209,6 +209,7 @@ function engineBuilt() {
 }
 
 const NEWS = [
+  ['2.1.2', 'December 2026', ['Updates come from GitHub', 'The F10 menu is a solid picture, lighter while it is open']],
   ['2.1.1', 'December 2026', ['Copy just your settings from 1.1, without touching your saves']],
   ['2.1', 'December 2026', ['Saved games: every launcher on this PC, the newest first, with the mission and the time', 'Copy a save from another launcher into this one', 'Buttons that open your saves and mods folders', 'Updates with one press']],
   ['2.0.1', 'December 2026', ['The button that brings your setup over from 1.1 shows up when the engine was built first']],

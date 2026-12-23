@@ -1,1 +1,2 @@
 # The public half of the key updates are signed with (scripts/Set up updates.ps1 writes it). Nothing secret here.
+5108b6deeb2bf6ae2bf4307df8c7652de51645574884b379bf60f6e1c6074aac

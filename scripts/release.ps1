@@ -60,9 +60,9 @@ if ($engineEntry) { Write-Output "The engine is still $engineVersion." }
 else {
     if (!$EngineExe) {
         $env:RUSTFLAGS = '-C target-cpu=x86-64-v3'
-        Cargo-Build $engine (Join-Path $repo 'target\engine') @('--profile', 'dist', '-p', 'scuba')
+        Cargo-Build $engine (Join-Path $repo 'target\engine') @('--release', '-p', 'scuba')
         $env:RUSTFLAGS = $null
-        $EngineExe = Join-Path $repo 'target\engine\x86_64-pc-windows-msvc\dist\scuba-engine.exe'
+        $EngineExe = Join-Path $repo 'target\engine\x86_64-pc-windows-msvc\release\scuba-engine.exe'
     }
     # SDL, Direct3D, FSR and XeSS as they came with the engine this one is made from, by its SHA-256. Nothing of NVIDIA's.
     if (!$RuntimeZip) {
@@ -80,7 +80,7 @@ else {
     Copy-Item -LiteralPath (Join-Path $engine 'LICENSE'), (Join-Path $engine 'NOTICE.md') -Destination $package
     & $write (Join-Path $package 'SOURCE.txt') "Scuba Engine $engineVersion. Licence: GPL-3.0-or-later (LICENSE, NOTICE.md).`nSource: https://github.com/$repoName at the tag v$version, the engine folder.`n"
     $exeSha = Sha (Join-Path $package 'scuba-engine.exe')
-    $info = [ordered]@{ project = 'scuba-engine'; version = $engineVersion; commit = "v$version"; dirty = $false; cpuTarget = 'x86-64-v3'; profile = 'dist'; sha256 = $exeSha; shaders = [string]$theirs }
+    $info = [ordered]@{ project = 'scuba-engine'; version = $engineVersion; commit = "v$version"; dirty = $false; cpuTarget = 'x86-64-v3'; profile = 'release'; sha256 = $exeSha; shaders = [string]$theirs }
     & $write (Join-Path $package 'build-info.json') ($info | ConvertTo-Json)
     $name = "Scuba-Private-Engine-$engineVersion.zip"
     $zip = Join-Path $out $name
