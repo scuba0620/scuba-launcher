@@ -1364,6 +1364,7 @@ fn drop_chunk_payloads(words: &[u64]) {
             match op {
                 UPLOAD => drop(Box::from_raw(args[0] as *mut Upload)),
                 RR_EVALUATE => drop(Box::from_raw(args[0] as *mut RrEvaluate)),
+                COPY_TEXTURE_KEPT => drop(Box::from_raw(args[0] as *mut Kept)),
                 _ => {}
             }
         }
@@ -2158,6 +2159,10 @@ const COPY_TEXTURE: u64 = after(16);
 const TABLE: u64 = after(17);
 const ROOT_VIEW: u64 = after(18);
 const RR_EVALUATE: u64 = after(19);
+/// [`COPY_TEXTURE`] behind the bytes it uploads, read when it was recorded (`super::hair_colours`).
+const COPY_TEXTURE_KEPT: u64 = after(20);
+
+struct Kept(Box<[u8]>);
 
 const fn is_pure_state_op(op: u64) -> bool {
     matches!(
@@ -2533,16 +2538,41 @@ extern "system" fn copy_texture_region(
     }
     let f = front(this);
     // SAFETY: checked non-null; title passes copy locations.
-    unsafe {
+    let kept = unsafe {
         f.retain((*dst).resource);
         f.retain((*src).resource);
-    }
+        super::hair_colours(&*dst, &*src)
+    };
+    encode_copy(f, kept, dst, [x, y, z], src, source_box);
+}
+
+fn encode_copy(
+    f: &mut Front,
+    kept: Option<Box<[u8]>>,
+    dst: *const CopyLocation,
+    [x, y, z]: [u32; 3],
+    src: *const CopyLocation,
+    source_box: *const [u32; 6],
+) {
     let boxed = !source_box.is_null();
-    f.put_with(
-        COPY_TEXTURE,
-        &[u64::from(x) | u64::from(y) << 32, u64::from(z) | u64::from(boxed) << 32],
-        &[bytes_of(dst, 1), bytes_of(src, 1), bytes_of(source_box, usize::from(boxed))],
-    );
+    let at = [u64::from(x) | u64::from(y) << 32, u64::from(z) | u64::from(boxed) << 32];
+    let blobs = [bytes_of(dst, 1), bytes_of(src, 1), bytes_of(source_box, usize::from(boxed))];
+    match kept {
+        Some(kept) => {
+            let kept = Box::into_raw(Box::new(Kept(kept))) as u64;
+            f.put_with(COPY_TEXTURE_KEPT, &[kept, at[0], at[1]], &blobs);
+        }
+        None => f.put_with(COPY_TEXTURE, &at, &blobs),
+    }
+}
+
+type TextureCopy = (*const CopyLocation, [u32; 3], *const CopyLocation, *const [u32; 6]);
+
+/// The copy in the words of a [`COPY_TEXTURE`].
+fn decode_copy(w: &[u64]) -> TextureCopy {
+    let boxed = usize::from((w[1] >> 32) != 0);
+    let step = size_of::<CopyLocation>().div_ceil(8);
+    (at_or(w, 2), [w[0] as u32, (w[0] >> 32) as u32, w[1] as u32], at_or(w, 2 + step), at(w, 2 + 2 * step, boxed))
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -2631,6 +2661,15 @@ fn translate(list: This, stream: &[u64], abandoned: &AtomicBool) -> (u64, bool) 
             let evaluate = unsafe { Box::from_raw(w[0] as *mut RrEvaluate) };
             if !skip {
                 evaluate(list);
+            }
+            continue;
+        }
+        if op == COPY_TEXTURE_KEPT {
+            // SAFETY: `encode_copy` allocates one for this command.
+            let kept = unsafe { Box::from_raw(w[0] as *mut Kept) };
+            if !skip {
+                let (dst, [x, y, z], src, source_box) = decode_copy(&w[1..]);
+                super::copy_texture_region_of(list, dst, x, y, z, src, source_box, Some(&kept.0));
             }
             continue;
         }
@@ -2882,17 +2921,8 @@ fn translate(list: This, stream: &[u64], abandoned: &AtomicBool) -> (u64, bool) 
                 );
             }
             COPY_TEXTURE => {
-                let boxed = usize::from((w[1] >> 32) != 0);
-                let step = size_of::<CopyLocation>().div_ceil(8);
-                super::copy_texture_region(
-                    list,
-                    at_or(w, 2),
-                    w[0] as u32,
-                    (w[0] >> 32) as u32,
-                    w[1] as u32,
-                    at_or(w, 2 + step),
-                    at(w, 2 + 2 * step, boxed),
-                );
+                let (dst, [x, y, z], src, source_box) = decode_copy(w);
+                super::copy_texture_region_of(list, dst, x, y, z, src, source_box, None);
             }
             _ => {
                 let _ = run_plain(op, list, w);
@@ -3333,6 +3363,37 @@ mod tests {
         assert_ne!(key, front_ptr);
         assert_eq!(submitted_as(front_ptr), key);
         assert_eq!(submitted(&[front_ptr], true), vec![key]);
+    }
+
+    #[test]
+    fn hair_colours_in_a_recording_are_those_it_was_recorded_with() {
+        for source_box in [None, Some([1u32, 2, 3, 4, 5, 6])] {
+            let mut rows = vec![0x42u8; 300];
+            let mut kept = vec![0u8; rows.len()].into_boxed_slice();
+            crate::host::fill_at_recording(kept.as_mut_ptr(), rows.as_ptr(), rows.len());
+            // SAFETY: plain values; the resources are only compared.
+            let (mut dst, mut src): (CopyLocation, CopyLocation) = unsafe { std::mem::zeroed() };
+            (dst.resource, src.resource) = (0x1110 as This, 0x2220 as This);
+            let mut f = Front::default();
+            f.begin(0, std::ptr::null());
+            let at = source_box.as_ref().map_or(std::ptr::null(), std::ptr::from_ref);
+            encode_copy(&mut f, Some(kept), &dst, [11, 22, 33], &src, at);
+            // The title writes the next frame's rows before the list is translated.
+            rows.fill(0x99);
+            let words = std::mem::take(&mut f.words);
+            let w = commands(&words).find_map(|(op, w)| (op == COPY_TEXTURE_KEPT).then_some(w)).unwrap();
+            let (to, corner, from, boxed) = decode_copy(&w[1..]);
+            assert_eq!(corner, [11, 22, 33]);
+            // SAFETY: in `words`, and the one box named there.
+            unsafe {
+                assert_eq!(((*to).resource, (*from).resource), (dst.resource, src.resource));
+                assert_eq!(boxed.as_ref().copied(), source_box);
+                let held = &*(w[0] as *const Kept);
+                assert!(held.0.len() == 300 && held.0.iter().all(|&b| b == 0x42));
+            }
+            // Never translated: let go with the recording.
+            drop_chunk_payloads(&words);
+        }
     }
 
     #[test]

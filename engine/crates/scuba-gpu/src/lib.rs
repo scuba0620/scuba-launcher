@@ -120,6 +120,7 @@ mod fillclose;
 mod formatviews;
 mod hags;
 pub use hags::scheduling_requested as hags_scheduling_requested;
+mod hairtables;
 mod halves;
 pub mod hdr;
 pub mod hdrauto;
