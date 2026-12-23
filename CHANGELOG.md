@@ -2,6 +2,17 @@
 
 Notable changes in each version. The launcher and the engine have their own version numbers, because an update to one often leaves the other as it is.
 
+## 2.1.7 - 2026-12-23
+
+The engine is still 2.0.3.
+
+### Changed
+- With DLSS 5 on and its model missing, the launcher looks for the model on the PC by itself.
+
+### Fixed
+- After an engine update, the launcher said that the DLSS 5 model was missing until the game was started once.
+- The warning about the model is shown only when DLSS 5 is on.
+
 ## 2.1.6 - 2026-12-23
 
 Includes engine 2.0.3.

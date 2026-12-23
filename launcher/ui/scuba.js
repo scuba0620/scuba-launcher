@@ -4,7 +4,7 @@
 'use strict';
 
 /** This program's own version; S.boot.version is that of the release it is made from. */
-const SCUBA = '2.1.6';
+const SCUBA = '2.1.7';
 
 const SIDE = [
   [null, ['play']],
@@ -209,6 +209,7 @@ function engineBuilt() {
 }
 
 const NEWS = [
+  ['2.1.7', 'December 2026', ['The DLSS 5 warning only shows up when DLSS 5 is on and its file is really missing']],
   ['2.1.6', 'December 2026', ['New choice in Ray tracing quality: “Crisp, smooth light” keeps the crisp reflections and has less grain in dark places']],
   ['2.1.5', 'December 2026', ['Scuba Private is now called Scuba. Your saves, settings and mods stay where they are', 'New: smooth frame pacing, in Performance and in the F10 menu. It is off until you turn it on']],
   ['2.1.3', 'December 2026', ['The DLSS files download by themselves, from NVIDIA', 'The DLSS 5 model is found in other launchers on the PC', 'Go back to an earlier version in Versions, if an update gives you trouble']],
