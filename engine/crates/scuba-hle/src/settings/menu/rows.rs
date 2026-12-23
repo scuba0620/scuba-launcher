@@ -180,6 +180,7 @@ const ORDER: [(Page, &[Name]); 10] = [
             E(SettingId::Hdr),
             E(SettingId::HdrAuto),
             O("hdr_with_windows"),
+            O("hdr_game_menu"),
             E(SettingId::HdrTonemap),
             E(SettingId::HdrPeak),
             E(SettingId::HdrPaperWhite),

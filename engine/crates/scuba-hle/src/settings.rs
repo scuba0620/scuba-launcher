@@ -2128,7 +2128,7 @@ pub unsafe fn asking(manager: usize) {
     crate::rrtitle::probe();
     #[cfg(feature = "diagnostics")]
     count::asked();
-    if !QUEUED.load(Ordering::Acquire) && !own_fields::changed() {
+    if !QUEUED.load(Ordering::Acquire) && !own_fields::changed() && !hdr_fields::nudge_due() {
         return;
     }
     #[cfg(feature = "diagnostics")]

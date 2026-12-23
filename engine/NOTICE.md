@@ -8,6 +8,9 @@ DLSS 5 and frame generation switched during play, and a change that lets the Wor
 Smooth frame pacing (`crates/scuba-gpu/src/frame/framepace.rs`) is the adaptive pacer of VODKA 0.9.0 by @MiB119 and
 LarpedChimera (VODKA pull request 2566), GPL-3.0-or-later.
 
+The nudge that makes the title take its saved HDR settings at the start
+(`crates/scuba-hle/src/settings/hdr_fields.rs`) follows VODKA 0.9.0, GPL-3.0-or-later.
+
 The original notice follows, as its authors wrote it.
 
 ---

@@ -21,7 +21,7 @@ const OPTION_PAGES = {
   display: [
     ['screen', ['display.resolution', 'display.window_mode', 'display.monitor']],
     ['limits', ['display.frame_rate', 'display.background_fps', 'display.vsync', 'display.no_tearing', 'display.sync_interval', 'display.frame_pacing']],
-    ['hdr', ['display.hdr', 'scuba.hdr_with_windows', 'display.hdr_*', 'scuba.game_hdr_*']],
+    ['hdr', ['display.hdr', 'scuba.hdr_with_windows', 'scuba.hdr_game_menu', 'display.hdr_*', 'scuba.game_hdr_*']],
   ],
   nvidia: [
     ['upscaling', ['graphics.upscaler', 'graphics.upscaler_mode', 'graphics.dlss_preset', 'graphics.sharpening', 'graphics.sharpen_mode', 'graphics.ray_reconstruction', 'graphics.rr_*']],
