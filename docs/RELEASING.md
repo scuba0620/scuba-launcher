@@ -1,0 +1,30 @@
+# Releasing
+
+Releases are built, signed and published by the [Release workflow](../.github/workflows/release.yml). It runs on `main` and needs write access to the repository.
+
+## Versions
+
+| File | Purpose |
+|---|---|
+| `launcher/src-tauri/Cargo.toml`, `Cargo.lock`, `tauri.conf.json` | The launcher's version, which is also the release's |
+| `engine/SCUBA_VERSION` | The engine's version. Raise it only when the engine changes: a release with the same number uses the engine already published |
+
+## Publishing a release
+
+1. Raise the versions above and add a section for the release to `CHANGELOG.md`. It becomes the text of the release page.
+2. Run the tests and merge to `main`.
+3. Start **Actions > Release > Run workflow** on `main`.
+
+The workflow refuses a version that is already published. When it finishes, the launcher offers the update.
+
+Do not delete earlier releases: the current one may refer to an engine that was published with one of them.
+
+## How updates are trusted
+
+Each release contains `stable.json`, which lists the current launcher and engine with their size and SHA-256, and `stable.json.sig`, its Ed25519 signature. The launcher installs only files named in a list signed with a key in `launcher/src-tauri/update-keys.txt`, and only from the repository in `launcher/src-tauri/update-repo.txt`.
+
+The private key is stored only as the repository secret `UPDATE_KEY`. It must never be committed or shared. If it is lost, existing installations cannot receive further updates.
+
+## Setting up a fork
+
+A fork needs its own repository address and signing key. `scripts/Set up updates.ps1 -Repo owner/name` writes both public files and creates the private key, which is then added as the secret `UPDATE_KEY`.

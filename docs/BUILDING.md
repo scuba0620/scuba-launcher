@@ -1,64 +1,79 @@
-**Windows v2.0.1** · [Setup](v2.0.1/release/README.txt) · [Changes](v2.0.1/release/notes.md) · [Español](v2.0.1/release/notas.md)
+# Building from source
 
-## Build the 2.0.1 Windows release
-
-Start at the repository root with a clean Windows checkout. Install the Rust toolchain specified in [rust-toolchain.toml](../engine/rust-toolchain.toml), MSVC with the C++ tools, the Windows SDK with DXC and WebView2.
-
-Run [build-engine.ps1](../scripts/build-engine.ps1) and [build-launcher.ps1](../scripts/build-launcher.ps1) in PowerShell. Outputs go to build/engine and dist/launcher. These developer builds do not include the gameplay training step for the PGO release. See [engine credits](../engine/NOTICE.md), [launcher credits](../launcher/NOTICE.md) and [the VISE patch](../vise/scuba.patch).
-
-Alternatively, download the [2.0.1 source archive](https://github.com/DKSus17/Suspect/releases/download/v2.0.1/VIctory-Suspect-v2.0.1-source.zip) and follow its root README. That tree includes the 2.0.1 engine, launcher, build scripts and VISE patch. The previous build instructions below apply to the 1.x tree.
-
-Use Windows x64, PowerShell 7, Git, Visual Studio 2022 Build Tools with Desktop development with C++ and the Rust toolchain specified in the archive. Follow the source README to initialize the extracted tree before running the build scripts. The PGO steps are documented in the source archive under scripts/build-engine-pgo.ps1.
-
----
-
-**1.x archive**
-
-
-![Scuba Private · Development](media/dev.svg)
-
-[Home](../README.md)  ·  [Guides](README.md)  ·  [Releases](https://github.com/DKSus17/Suspect/releases)
-
-# Build from source on Windows
-
-For a ready-to-play package, follow [Installation](INSTALLATION.md). These instructions cover the Windows x64 build scripts. To build the launcher on Linux, follow the [Linux launcher guide](../launcher/linux/README.md).
+The launcher and the engine are separate programs and build independently.
 
 ## Prerequisites
 
-- Git and PowerShell 7. Windows PowerShell 5.1 is unsupported.
-- Visual Studio 2022 or Build Tools with **Desktop development with C++**.
-- Windows SDK 10.0.26100 for `rc.exe` and `dxc.exe`. The 10.0.19041 compiler is too old. Set `DXC` to an alternate compiler path if needed.
-- Rust 1.98.1 via rustup with the `x86_64-pc-windows-msvc` target. The [engine toolchain](../legacy/1.x/engine/rust-toolchain.toml) pins this version.
-- Internet access for the first dependency download.
+- 64-bit Windows 10 or 11
+- [Rust](https://rustup.rs) 1.98.1 with the `x86_64-pc-windows-msvc` target
+- Visual Studio 2022 or its Build Tools, with **Desktop development with C++**
+- Windows SDK 10.0.26100 or newer, which includes the `dxc` shader compiler
+- [Node.js](https://nodejs.org), only for the interface preview and its tests
 
-## Build the engine and launcher
-
-Use a clean checkout. The scripts use the Git commit for build metadata. If you extracted a source ZIP, initialize Git in a clean source-only folder and commit the source before building. Run these commands from the repository root in PowerShell 7.
+## Launcher
 
 ```powershell
-pwsh -File .\scripts\build-engine.ps1
-$env:RUSTUP_TOOLCHAIN = '1.98.1'
-pwsh -File .\scripts\build-launcher.ps1 -NoMenu
+cd launcher/src-tauri
+cargo build --release --locked --features tauri/custom-protocol
 ```
 
-The engine goes under `build\engine`. The launcher goes under `dist\launcher`. Check the generated `build-info.json` for the source revision.
+The program is `target/release/scuba-private.exe`.
 
-### Optional menu
+## Engine
 
-The command above omits the menu. For a bundled build, [build the menu](../legacy/1.x/scripts/build-menu.ps1) first with its required `-Source` Git checkout and `-ViceHook` DLL path. Then run the launcher script without `-NoMenu`. The launcher build checks the menu archive against its recorded checksum.
+```powershell
+cd engine
+$env:RUSTFLAGS = '-C target-cpu=x86-64-v3'
+cargo build --release --locked -p scuba
+```
 
-### Packaging
+The program is `engine/target/x86_64-pc-windows-msvc/release/scuba-engine.exe`, or `engine/target/release/scuba-engine.exe`, depending on your Cargo configuration.
 
-[package-engine.ps1](../legacy/1.x/scripts/package-engine.ps1) takes the built engine directory as `-Artifact` and a matching unpacked runtime directory as `-RuntimeDlls`. It checks pinned runtime files. Keep the original ZIP intact if you also intend to install it through the launcher.
+To play with your own build, `scripts/scuba-engine.ps1` builds the engine and adds it to an existing installation as a separate version. Point it at the installation's data folder, which **Settings > Folders > Everything** opens:
 
-[package-release.ps1](../legacy/1.x/scripts/package-release.ps1) prepares a local release directory. Supply the engine, launcher, license files and a guide directory containing both `README.txt` and `LEEME.txt`. The [v1.0.1 guide directory](v1.0.1/release/) is a historical example. Use the current release guides when packaging v1.2.0. Review the [engine](../legacy/1.x/engine/NOTICE.md) and [launcher](../legacy/1.x/launcher/NOTICE.md) notices before distribution.
+```powershell
+$env:SCUBA_PRIVATE_HOME = 'C:\path\to\the\data\folder'
+./scripts/scuba-engine.ps1
+```
 
-The [Windows installation guide](INSTALLATION.md#windows) and [Spanish guide](GUIA.md) describe the v1.2.0 player setup. For an equivalent release build, check the selected menu revision, the optional FSR provider and its license, and the public Discord application ID. Keep the optional provider separate from the official FSR files. Do not include game files, personal data or NVIDIA DLSS binaries.
+The launcher selects the new engine the next time it opens. Earlier ones stay available under **Versions**.
 
-## Preview the interface
+## Tests
 
-With Node.js installed, run `node launcher/ui-preview/serve.mjs` from the root and open [the English preview](http://127.0.0.1:4173/?lang=en). It uses sample data. Stop the local server with Ctrl+C.
+```powershell
+cd launcher/src-tauri; cargo test --lib
+cd engine; cargo test -p scuba-hle --lib
+node launcher/ui-preview/pages.test.mjs
+```
 
----
+The page tests need the list of engine options, which this command writes once:
 
-[← All guides](README.md) &nbsp; · &nbsp; [GitHub Actions →](AUTOMATION.md)
+```powershell
+cd launcher/src-tauri; cargo test --lib the_options_for_the_preview -- --ignored
+```
+
+Some engine tests need a Direct3D 12 graphics card.
+
+## Previewing the interface
+
+The launcher's pages can be opened in a browser with sample data, without building anything:
+
+```powershell
+node launcher/ui-preview/serve.mjs
+```
+
+Then open <http://127.0.0.1:4173/?lang=en&later>. The options at the top of `serve.mjs` show other states, such as a first start or missing files.
+
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| `launcher/src-tauri` | The launcher's program, in Rust with Tauri |
+| `launcher/ui` | Its interface, in plain HTML, CSS and JavaScript |
+| `engine/apps`, `engine/crates` | The engine |
+| `engine/shaders` | Shaders compiled into the engine |
+| `addon` | The DLSS 5 color fix |
+| `shared/payload`, `vise` | The built-in mod menu and the changes made to it |
+| `scripts` | Build, packaging and measurement tools |
+
+Releases are described in [RELEASING.md](RELEASING.md).

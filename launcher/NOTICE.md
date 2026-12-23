@@ -1,9 +1,23 @@
-# Scuba Private
+# Scuba Private - launcher notices
 
-Modified from VIctory Suspect 2.0.1's launcher (https://github.com/DKSus17/Suspect, commit 13e3708) since 2026-12-22,
-GPL-3.0-or-later: its own folder and name, a new window design, a DLSS 5 color fix (`addon/`, with MinHook by Tsuda
-Kageyu, BSD-2-Clause) and copying a VIctory Suspect install. The Archivo typeface is under the SIL Open Font License
-(`ui/fonts/Archivo-OFL.txt`). VIctory Suspect's own notice follows.
+The Scuba Private launcher is a modified version of the launcher of VIctory Suspect 2.0.1
+(https://github.com/DKSus17/Suspect, commit 13e3708), licensed under GPL-3.0-or-later. It has been modified by the Scuba
+Private project since 2026-12-22. The history of this repository shows every change. In short: its name, folders and
+interface, a DLSS 5 color fix, saved games of other launchers, signed updates from this project's releases, and going back
+to an earlier version.
+
+Added by this project:
+
+- MinHook by Tsuda Kageyu, in the DLSS 5 color fix (`addon/minhook`) - BSD-2-Clause.
+- The Archivo typeface - SIL Open Font License (`ui/fonts/Archivo-OFL.txt`).
+
+Two things differ from the original notice below. The engine's package comes from this project's releases. NVIDIA's
+Streamline SDK files are downloaded, when the player's card uses them, from NVIDIA's own release page
+(https://github.com/NVIDIA-RTX/Streamline) and checked against pinned SHA-256s. This project does not distribute them.
+
+The original notice follows, as its authors wrote it.
+
+---
 
 # VIctory Suspect Launcher — third-party notices
 

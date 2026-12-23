@@ -1,6 +1,6 @@
-# Builds the version in launcher/src-tauri/Cargo.toml, signs it and publishes it; the app then offers it (README.md).
-# Started by hand: Actions > Release > Run workflow, on main. It makes the tag itself. A pushed tag such as v2.2.0 starts
-# it too, but slower next time: what a run on a tag keeps can only be used by that tag, what one on main keeps by all.
+# Builds, signs and publishes the version in launcher/src-tauri/Cargo.toml. See docs/RELEASING.md.
+# Start it on main with "Run workflow": it creates the tag. Pushing a version tag also works, but its cache is not shared
+# with later releases.
 name: Release
 on:
   workflow_dispatch:
@@ -73,4 +73,10 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create $env:TAG --target $env:GITHUB_SHA (Get-ChildItem dist/release -File).FullName --title "Scuba Private $env:TAG" --generate-notes --latest
+        run: |
+          # The section of this version in the changelog is the text of the release.
+          $text = [regex]::Match((Get-Content CHANGELOG.md -Raw), "(?ms)^## $([regex]::Escape($env:TAG.Substring(1)))\b[^\n]*\n(.*?)(?=^## |\z)").Groups[1].Value.Trim()
+          if (!$text) { throw "CHANGELOG.md has no section for $env:TAG" }
+          $text += "`n`n## Installing`n`nDownload **Scuba-Private-Launcher.exe** and open it. It installs the engine for you. Already using it? Press **Update** in the app."
+          Set-Content notes.md $text
+          gh release create $env:TAG --target $env:GITHUB_SHA (Get-ChildItem dist/release -File).FullName --title "Scuba Private $($env:TAG.Substring(1))" --notes-file notes.md --latest

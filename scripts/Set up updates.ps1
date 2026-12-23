@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Once, before the first release: names the GitHub repository updates come from and makes the key they are signed with.
-# The public half goes into the app; the private half into a file on the desktop, for you to put on GitHub. Needs Git for
-# Windows (its openssl). Installs nothing and sends nothing.
+# For a fork, once: sets the GitHub repository updates come from and creates the key they are signed with. The public key
+# goes into the app, the private key into a file for the repository's secret. Needs the openssl of Git for Windows.
+# Installs nothing and sends nothing. See docs/RELEASING.md.
 param([Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_][A-Za-z0-9._-]*$')][string]$Repo,
     [string]$KeyFile = (Join-Path ([Environment]::GetFolderPath('Desktop')) 'scuba-update-key.pem'))
 $ErrorActionPreference = 'Stop'
@@ -23,4 +23,4 @@ Write-Host "1. Open https://github.com/$Repo/settings/secrets/actions/new"
 Write-Host '   Name: UPDATE_KEY'
 Write-Host "   Secret: everything in $KeyFile"
 Write-Host '2. Keep that file somewhere safe and private, never in the repository. Without it you cannot send updates any more.'
-Write-Host '3. Commit the two changed files, then make a release: see "Publishing an update" in README.md.'
+Write-Host '3. Commit the two changed files, then make a release: see docs/RELEASING.md.'

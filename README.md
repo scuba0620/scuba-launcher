@@ -1,59 +1,129 @@
+<div align="center">
+
+<img src="docs/media/logo.png" width="150" alt="Scuba, a black tricolor puppy wearing a dive mask">
+
 # Scuba Private
 
-A private launcher and engine for playing on NVIDIA cards, with its own look, folders and fixes. Made from
-**VIctory Suspect 2.0.1** (commit 13e3708, https://github.com/DKSus17/Suspect), GPL-3.0-or-later; the authors' names and
-licences stay in the sources and in `LICENSE`.
+**A launcher and engine for playing your own copy of the game on Windows, with DLSS, frame generation, mods and save management built in.**
 
-## What is ours
+[![Latest release](https://img.shields.io/github/v/release/scuba0620/scuba-launcher?label=release&color=3cb6b4)](https://github.com/scuba0620/scuba-launcher/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/scuba0620/scuba-launcher/Scuba-Private-Launcher.exe?label=downloads&color=3cb6b4)](https://github.com/scuba0620/scuba-launcher/releases)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-3cb6b4)](LICENSE)
 
-| Part | Where |
+[**Download**](https://github.com/scuba0620/scuba-launcher/releases/latest) · [Changelog](CHANGELOG.md) · [Report a problem](https://github.com/scuba0620/scuba-launcher/issues/new/choose) · [Build from source](docs/BUILDING.md)
+
+<br>
+
+<img src="docs/media/home.webp" width="860" alt="The launcher's home page, with the last session's frame rate, the Play button and quick settings">
+
+</div>
+
+> [!IMPORTANT]
+> No game files are included or linked. You need your own legally obtained copy of the game.
+
+## Features
+
+**Performance and image quality**
+- DLSS, DLSS Ray Reconstruction, frame generation and Reflex, with FSR and XeSS as alternatives
+- DLSS 5 and frame generation can be switched on and off while you play
+- A color fix for DLSS 5, with a key to compare before and after
+- HDR, ultrawide and ray tracing options, with presets for different cards
+- An in-game settings menu (F10) and performance monitor (F9), both usable with a controller
+
+**Saved games**
+- Finds saves from other compatible launchers on your PC and lists them newest first
+- Shows the mission name and the exact time of each save
+- Copies a save from another launcher in one click, and never changes the original
+- Backs up your saves before every change
+
+**Mods**
+- A mods folder you can open from the home page
+- An optional built-in mod menu for story mode, based on VISE
+- One-time starts without mods, for tracking down a problem
+
+**Updates**
+- Updates install in one click, are cryptographically signed, and are checked before they run
+- If a new version does not start, the previous one is restored automatically
+- Go back to an earlier version at any time without losing saves or settings
+
+<div align="center">
+<br>
+<img src="docs/media/saves.webp" width="860" alt="The saved games page, listing saves from several launchers with mission names and times">
+<br><sub>Screenshots show sample data.</sub>
+</div>
+
+## Requirements
+
+| | |
 |---|---|
-| Own names everywhere: `scuba-engine.exe`, `scuba.toml`, `SCUBA_...` | `scripts/rename.py`, run again over a later release to bring it in |
-| Own folder: `Data` beside the program (`home.txt` says where), else `%LOCALAPPDATA%\ScubaPrivate2` | `launcher/src-tauri/src/home.rs` |
-| Copying a Scuba Private 1 setup, which is only read | `launcher/src-tauri/src/scuba.rs` |
-| DLSS 5 color fix, F7 in the game | `addon/`, `launcher/src-tauri/src/scuba.rs` |
-| WorldSmith works fully (`SCUBA_NO_SPAWN_SPOT_HOOK`) | `launcher/src-tauri/src/scuba.rs`, `variables` |
-| DLSS 5 and frame generation switch in the game (`SCUBA_LIVE_SWITCHES`) | `engine/crates/scuba-gpu/src/nr.rs`, `slfg.rs`, `engine/crates/scuba-hle/src/settings/boot.rs` |
-| F10 menu and F9 monitor, black liquid glass | `engine/crates/scuba-hle/src/settings/menu/`, `engine/crates/scuba-gpu/src/overlay/scuba/`, the lens in `overlay.rs`, `shade_glass` |
-| The window, black liquid glass | `launcher/ui/scuba.js`, `scuba.css`, `glass.css`, `liquid.js` |
-| The puppy | `launcher/branding/make-logo.py`, `scripts/engine-mark.py` |
+| **System** | 64-bit Windows 10 or 11 |
+| **Graphics card** | NVIDIA GTX 16, RTX 20 or newer. DLSS needs an RTX card. AMD and Intel cards are not supported |
+| **Storage** | At least 10 GB free for the shader cache, besides the game |
+| **Runtime** | Microsoft Visual C++ Redistributable (x64). The launcher tells you if it is missing |
+| **Game** | Your own copy, already on your PC |
 
-Downloads of official engines and launchers are off: they would not fit the names here.
+## Installation
 
-## Changes
+1. Download **`Scuba-Private-Launcher.exe`** from the [latest release](https://github.com/scuba0620/scuba-launcher/releases/latest) and put it in a folder of its own.
+2. Open it and choose your game folder.
+3. Press **Download engine**. On RTX cards, the DLSS files then download from NVIDIA's own release page.
+4. Press **Play**. The first start takes longer while the engine prepares its shaders.
 
-- 2.1.3: going back to an earlier launcher under Versions (`launcher/src-tauri/src/goback.rs`). NVIDIA's DLSS files are downloaded from NVIDIA's own release page.
-- 2.1.2: updates come from https://github.com/scuba0620/scuba-launcher.
-- Engine 2.0.1: the F10 menu is a solid picture with the same look; nothing is softened behind it while it is open.
-- 2.1.1: only the settings of 1.1 can be copied, once there was a game here.
-- 2.1: saved games of every launcher with mission and time, copying one in, buttons for the folders, updates with one press.
-- 2.0.1: the copy from 1.1 is offered also when the engine was built before the first start.
-- 2.0: own names, folders and engine beside 1.1; black liquid glass; the puppy.
-- 1.1: WorldSmith fix, DLSS 5 and frame generation switched in the game, new F10 menu, engine built from here.
-- 1.0: own launcher, DLSS 5 color fix.
+Windows may show a "Windows protected your PC" message, because the program does not carry a paid code-signing certificate. Choose **More info**, then **Run anyway**. You can compare the file with the SHA-256 that GitHub lists beside each download.
 
-## Publishing an update
+## Controls
 
-Updates are off until `launcher/src-tauri/update-repo.txt` names a GitHub repository. Once:
+| Key | Action |
+|---|---|
+| **F10** | Settings menu |
+| **F9** | Performance monitor: each press shows the next size |
+| **F7** | DLSS 5 on or off, for comparing |
+| **Insert** | Mod menu, when it is turned on |
 
-1. Make a public repository and push this one to it.
-2. Run `scripts/Set up updates.ps1 -Repo owner/name`. It makes the signing key, writes the public half here and says where
-   the private half goes: the repository's secret `UPDATE_KEY`. Whoever has it can send players a program: keep it private.
-3. Commit, and give that build to people. Only builds made after this look for updates.
+## Questions
 
-For each update: raise `version` in `launcher/src-tauri/Cargo.toml`, `Cargo.lock` and `tauri.conf.json`, and `engine/SCUBA_VERSION` if the
-engine changed (players download it again only then). Commit and push to `main`, then on GitHub: Actions > Release > Run workflow.
-`.github/workflows/release.yml` builds, signs, tags and publishes it, and the app shows Update.
+<details>
+<summary><b>Where are my saves?</b></summary>
 
-`scripts/release.ps1` is what it runs. On this PC, `-ToFolder "<where the app is>/Update"` hands the launcher over without GitHub.
+Press **Saves folder** on the home page. Every folder the launcher uses is listed under **Settings**, with a button that opens it.
+</details>
 
-## Build
+<details>
+<summary><b>An update caused a problem. What can I do?</b></summary>
 
-- Engine, on Windows: `Build engine.bat` beside this folder (`scripts/scuba-engine.ps1`). It becomes a version of its own,
-  the ones before stay. `-Best` optimizes more. The original's program is also trained with play (PGO); this one is not.
+Open **Versions**, find **Go back to an earlier version** and press **Switch**. Your saves are not touched. Please [report the problem](https://github.com/scuba0620/scuba-launcher/issues/new/choose) too, so it can be fixed.
+</details>
 
-- Color fix: `addon/build.sh` (mingw-w64).
-- Launcher, from `launcher/src-tauri`: `cargo build --release --features tauri/custom-protocol --target x86_64-pc-windows-gnu`
-  with Rust 1.98.1. `WebView2Loader.dll` from the build goes beside the program.
-- Tests: `cargo test --lib`, and `node launcher/ui-preview/pages.test.mjs` for the pages.
-- See the window without building: `node launcher/ui-preview/serve.mjs`, then http://127.0.0.1:4173/?lang=en&later
+<details>
+<summary><b>Why is DLSS 5 unavailable?</b></summary>
+
+DLSS 5 needs a model file from NVIDIA, `nvngx_dlssnr.dll`, that NVIDIA's public SDK does not include. The launcher uses the copy of another launcher on your PC if there is one. You can also add the file yourself on the **DLSS & NVIDIA** page.
+</details>
+
+<details>
+<summary><b>The first start is slow, or the game stutters at first.</b></summary>
+
+Shaders are prepared for your card and driver the first time they are needed, then kept. It gets smoother as you play, and starts again after a driver update.
+</details>
+
+<details>
+<summary><b>What does the launcher send?</b></summary>
+
+Update checks and downloads go to GitHub. The launcher does not upload your settings, saves or logs. Reports for troubleshooting are saved on your PC, and you decide whether to share them.
+</details>
+
+## Contributing
+
+Bug reports, ideas and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) to get started and [docs/BUILDING.md](docs/BUILDING.md) to build the project.
+
+## Credits
+
+Scuba Private is a modified version of [VIctory Suspect](https://github.com/DKSus17/Suspect) 2.0.1, whose engine is based on [larp-more-better](https://github.com/larp-more-better/larp-more-better) and larp-frontier. It would not exist without the work of their authors.
+
+It also includes [VISE](https://github.com/letilav0/VISE) by letilav0, [ViceHook](https://github.com/0x000NULL/vicehook) by Ethan Aldrich and [MinHook](https://github.com/TsudaKageyu/minhook) by Tsuda Kageyu. Full credits are in the notices for the [launcher](launcher/NOTICE.md) and the [engine](engine/NOTICE.md).
+
+## License
+
+Scuba Private is free software under the [GNU General Public License, version 3 or later](LICENSE). Third-party components keep their own licenses, listed in the notices above.
+
+This is an independent, unofficial project. It is not affiliated with or endorsed by any game publisher or developer, Microsoft, NVIDIA, AMD or Intel. All trademarks belong to their owners.
