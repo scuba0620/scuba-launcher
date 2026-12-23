@@ -183,8 +183,14 @@ fn install_pin(version: &Path, from: &From, p: &Pinned, repair: bool) -> Result<
     Ok(())
 }
 
-/// Every installed version gets the files another one already has.
+/// Every installed version gets the files another one already has, and the DLSS 5 model where the engine looks: right
+/// after an update too, not only when the game starts, or the window says until then that it is missing.
 pub fn share(home: &Home, version: &Path) {
+    take_from_others(home, version);
+    let _ = place_model(version);
+}
+
+fn take_from_others(home: &Home, version: &Path) {
     if state(version).missing.is_empty() && EXTRA.iter().all(|p| there(version, p)) {
         return;
     }
@@ -242,6 +248,17 @@ mod tests {
         place_model(&version).unwrap();
         assert!(!version.join("dlssnr").exists(), "an earlier engine is left as it is");
         assert!(!FILES.iter().any(|p| p.name.ends_with(NEURAL_MODEL)), "not one of the SDK's");
+    }
+
+    #[test]
+    fn a_new_engine_has_the_dlss_5_model_ready_before_the_first_game() {
+        let s = crate::home::scratch::Scratch::new("nvfiles-share");
+        let version = s.0.versions().join("v2.0.3");
+        std::fs::create_dir_all(version.join("dlss")).unwrap();
+        std::fs::File::create(version.join(EXTRA[0].name)).unwrap().set_len(EXTRA[0].size).unwrap();
+        assert!(!state(&version).model);
+        share(&s.0, &version);
+        assert!(state(&version).model, "the window would say it is missing");
     }
 
     #[test]
