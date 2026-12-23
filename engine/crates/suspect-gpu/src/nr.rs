@@ -917,6 +917,24 @@ mod tests {
             assert!(is > was * 0.5 && is < was * 2.0, "channel {channel}: the answer is another picture ({was} to {is})");
         }
     }
+    /// Off at the start and made ready: the menu switches it at once, and its history is not that of the last time.
+    #[test]
+    fn what_is_made_ready_is_switched_without_a_restart() {
+        if crate::overlay::ingame::tests::run_in_child_of("nr::tests", "what_is_made_ready_is_switched_without_a_restart") {
+            return;
+        }
+        // SAFETY: the only test of this process.
+        unsafe {
+            std::env::remove_var("SUSPECT_DLSS_NR");
+            std::env::set_var(READY, "1");
+        }
+        assert!(switchable() && !wanted() && !on());
+        assert!(status().contains("off"), "{}", status());
+        assert!(switch(true) && wanted() && on() && !STALE.load(Relaxed));
+        assert!(switch(false) && !wanted() && !on() && STALE.load(Relaxed));
+        assert!(switch(false) && switch(true) && on());
+    }
+
     #[test]
     fn strict_opt_in_and_option_parsing() {
         assert!(!parse_enabled(None));

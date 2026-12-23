@@ -676,6 +676,12 @@ mod tests {
         let named = pipeline_env(&effective, &dir, Some(Path::new("elsewhere")));
         assert!(named.iter().all(|(name, _)| *name != "SUSPECT_DLSS_NR_DIR"), "{named:?}");
         assert!(named.contains(&("SUSPECT_DLSS_NR_BUILD", "fp16".to_owned())), "{named:?}");
+
+        // Off, it is made ready with the same model; not on a card without it.
+        let off = PipelineIntent { dlss_nr: false, ..intent };
+        let ready = nr_ready(&off, &caps, &dir, None);
+        assert_eq!(ready, [(suspect_gpu::nr::READY, "1".to_owned()), ("SUSPECT_DLSS_NR_BUILD", "fp16".to_owned()), ("SUSPECT_DLSS_NR_DIR", model)]);
+        assert!(nr_ready(&off, &SystemCaps { has_dlss5_fp16: false, has_dlss5_fp8: false, ..caps }, &dir, None).is_empty());
     }
 
     fn env_of(effective: &EffectivePipeline) -> Vec<(&'static str, String)> {

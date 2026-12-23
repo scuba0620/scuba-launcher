@@ -863,13 +863,14 @@ mod tests {
 
     /// The upper side of a slant stands to the right of the lower one, and all of it keeps its area.
     #[test]
-    fn a_slant_leans_like_the_logo_and_keeps_its_size() {
+    fn a_slant_leans_as_the_panels_do_and_keeps_its_size() {
         let mut scene = Scene::new(60.0, 40.0);
         scene.slant(area(20.0, 10.0, 20.0, 20.0), Fill::solid([255, 0, 0]));
         let p = raster(&scene, 1.0, None);
         let red = |x: u32, y: u32| f32::from(p.pixels[(y * p.width + x) as usize][0].saturating_sub(super::super::theme::GROUND[0])) / f32::from(255 - super::super::theme::GROUND[0]);
         let first = |y: u32| (0..60).find(|&x| red(x, y) > 0.5).unwrap();
-        assert_eq!((first(10), first(29)), (23, 17), "3.6 to each side");
+        let lean = (LEAN * 9.5).round() as u32;
+        assert_eq!((first(10), first(29)), (20 + lean, 20 - lean));
         let sum: f32 = (0..40).flat_map(|y| (0..60).map(move |x| (x, y))).map(|(x, y)| red(x, y)).sum();
         assert!((sum - 400.0).abs() < 4.0, "{sum}");
         assert_eq!((red(30, 9), red(30, 30)), (0.0, 0.0));

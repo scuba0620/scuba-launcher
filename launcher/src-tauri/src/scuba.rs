@@ -36,6 +36,31 @@ pub fn settle_fix(home: &Home, on: bool) -> Result<(), String> {
     Ok(())
 }
 
+/// The variables Scuba Private gives a start with mods.
+///
+/// The engine hooks the game's `PLAYER_PED_ID` for its bug reports. WorldSmith's script thread starts from the same
+/// place and does not hook it where another already has: its commands and the settings it restores then never run
+/// ("6820 commands bound, hook failed" in its log). Without the engine's hook a bug report has no position in it.
+pub fn variables(cfg: &Config) -> impl Iterator<Item = (String, String)> {
+    let live = cfg.live_switches.then_some(("SUSPECT_LIVE_SWITCHES", "1"));
+    [("SUSPECT_NO_SPAWN_SPOT_HOOK", "1")].into_iter().chain(live).map(|(name, value)| (name.to_string(), value.to_string()))
+}
+
+/// The mark in the tag of an engine `scripts/scuba-engine.ps1` built from `engine/`.
+const BUILT: &str = "-scuba.";
+
+/// A newly built engine is chosen once; after that the choice is the player's.
+pub fn choose_built(home: &Home) {
+    let newest = engine::installed(home).into_iter().filter(|i| i.tag.contains(BUILT) && i.missing.is_empty()).max_by_key(|i| i.installed);
+    let Some(built) = newest else { return };
+    let mut cfg = Config::load(home);
+    if cfg.built_engine != built.tag {
+        cfg.selected.clone_from(&built.tag);
+        cfg.built_engine = built.tag;
+        let _ = cfg.save(home);
+    }
+}
+
 /// What the fix wrote in the last game: "working", "failed", "waiting" (DLSS 5 never ran) or "" (no game yet).
 fn fix_said(home: &Home) -> &'static str {
     let Ok(log) = std::fs::read_to_string(home.mods().join(FIX_LOG)) else { return "" };
@@ -57,6 +82,9 @@ fn suspect() -> Option<Home> {
 #[derive(Serialize)]
 pub struct State {
     pub fix: bool,
+    /// DLSS 5 and frame generation are switched in the game, and the chosen engine can do it.
+    pub live: bool,
+    pub live_engine: bool,
     pub fix_said: &'static str,
     /// A VIctory Suspect install is there and nothing of a player's is here yet.
     pub can_bring: bool,
@@ -70,7 +98,7 @@ fn fresh(home: &Home) -> bool {
 }
 
 pub fn state(home: &Home, cfg: &Config) -> State {
-    let mut s = State { fix: cfg.dlss5_fix, fix_said: fix_said(home), can_bring: false, bring_engine: String::new(), bring_bytes: 0, bring_shaders: 0 };
+    let mut s = State { fix: cfg.dlss5_fix, live: cfg.live_switches, live_engine: engine::chosen(home, cfg).is_some_and(|i| i.tag.contains(BUILT)), fix_said: fix_said(home), can_bring: false, bring_engine: String::new(), bring_bytes: 0, bring_shaders: 0 };
     if let Some(from) = suspect().filter(|_| fresh(home)) {
         let (files, tag) = plan(&from, home, false);
         s.can_bring = !files.is_empty();
@@ -216,6 +244,45 @@ mod tests {
         assert_eq!(fix_said(home), "");
         std::fs::write(home.mods().join(FIX_LOG), "ready\nworking: first").unwrap();
         assert_eq!(fix_said(home), "working");
+    }
+
+    #[test]
+    fn a_built_engine_is_chosen_once() {
+        let s = crate::home::scratch::Scratch::new("scuba-built");
+        let home = &s.0;
+        let add = |tag: &str, installed| {
+            let dir = home.versions().join(tag);
+            std::fs::create_dir_all(dir.join("D3D12")).unwrap();
+            for file in [home::ENGINE_EXE, "SDL3.dll", "D3D12/D3D12Core.dll", "msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll"] {
+                std::fs::write(dir.join(file), tag).unwrap();
+            }
+            let note = engine::Installed { tag: tag.into(), version: "2.0.1".into(), settings: "suspect.toml".into(), installed, ..engine::Installed::default() };
+            engine::note_installed(&dir, &note).unwrap();
+        };
+        let chosen = || engine::chosen(home, &Config::load(home)).unwrap().tag;
+        add("v2.0.1", 5);
+        choose_built(home);
+        assert_eq!(chosen(), "v2.0.1");
+        add("v2.0.1-scuba.20261222-2200", 10);
+        choose_built(home);
+        assert_eq!(chosen(), "v2.0.1-scuba.20261222-2200");
+        assert!(state(home, &Config::load(home)).live_engine);
+        // Back to the official one: it stays so.
+        let mut cfg = Config::load(home);
+        cfg.selected = "v2.0.1".into();
+        cfg.save(home).unwrap();
+        choose_built(home);
+        assert_eq!(chosen(), "v2.0.1");
+        add("v2.0.1-scuba.20261223-0900", 20);
+        choose_built(home);
+        assert_eq!(chosen(), "v2.0.1-scuba.20261223-0900");
+    }
+
+    #[test]
+    fn the_games_hook_is_left_to_the_mods() {
+        let vars = |live| variables(&Config { live_switches: live, ..Config::default() }).map(|(name, _)| name).collect::<Vec<_>>();
+        assert_eq!(vars(true), ["SUSPECT_NO_SPAWN_SPOT_HOOK", "SUSPECT_LIVE_SWITCHES"]);
+        assert_eq!(vars(false), ["SUSPECT_NO_SPAWN_SPOT_HOOK"]);
     }
 
     #[test]

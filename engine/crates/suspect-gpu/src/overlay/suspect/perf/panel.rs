@@ -1155,29 +1155,21 @@ mod tests {
         }
     }
 
-    /// What makes the panels ours: the logo dark on its green field where the
-    /// strip begins and green on the others, one corner cut or the end slanted
-    /// (the game is seen there), and no frame.
+    /// What makes the panels ours: the dive flag at its place, straight corners and no frame.
     #[test]
-    fn every_panel_has_the_logo_and_its_cuts_and_no_frame() {
+    fn every_panel_has_the_flag_and_no_frame() {
         for mode in MODES {
             let mut r = simulated(mode);
             r.alerts.clear();
             let scene = draw(&r);
-            assert!(!scene.items.iter().any(|i| matches!(i, Item::Border { .. })) && scene.veil.is_none(), "{mode:?}");
-            let logos: Vec<Rgb> = scene.items.iter().filter_map(|i| if let Item::Logo { colour, .. } = i { Some(*colour) } else { None }).collect();
-            assert_eq!(logos, [if mode == Mode::Compact { theme::INK } else { theme::GREEN }], "{mode:?}");
+            assert!(!scene.items.iter().any(|i| matches!(i, Item::Border { .. } | Item::Logo { .. })) && scene.veil.is_none(), "{mode:?}");
+            let flags = scene.items.iter().filter(|i| matches!(i, Item::Rect { colour, .. } if *colour == theme::FLAG)).count();
+            assert_eq!(flags, 1, "{mode:?}");
             let picture = raster(&scene, 1.0, Some(80));
             let (w, h) = (picture.width as usize, picture.height as usize);
             let pixels = picture.straight();
-            let at = |x: usize, y: usize| pixels[y * w + x];
-            assert_eq!((at(w - 1, h - 1)[3], at(w - 3, h - 3)[3]), (0, 0), "{mode:?}: cut");
-            let green = [theme::GREEN[0], theme::GREEN[1], theme::GREEN[2], 255];
-            assert_eq!(at(2, 2), green, "{mode:?}");
-            if mode == Mode::Compact {
-                assert_eq!((at(2, h - 2), at(80, 1), at(80, h - 2)[3]), (green, green, 204), "the field ends slanted");
-            } else {
-                assert_eq!((at(2, h - 2)[3], at(w - 2, 2)[3]), (204, 204), "{mode:?}: the other corners stay");
+            for (x, y) in [(2, 2), (w - 3, 2), (2, h - 3), (w - 3, h - 3)] {
+                assert_eq!(pixels[y * w + x][3], 204, "{mode:?}: {x} {y}");
             }
         }
     }

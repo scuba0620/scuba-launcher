@@ -113,6 +113,7 @@ pub fn plan(home: &Home, cfg: &Config, pc: &Pc, extra: &Extra, version: Installe
         noted.insert(if extra.safe { "safe" } else { "clean" }.into(), "1".into());
     } else {
         env.insert("SUSPECT_MODS_DIR".into(), home.mods().display().to_string());
+        env.extend(crate::scuba::variables(cfg));
         if let Some(mods) = crate::mods::noted(home, &root) {
             noted.insert("mods".into(), mods);
         }
@@ -517,7 +518,7 @@ mod tests {
     const FOLDERS: [&str; 2] = ["SUSPECT_CACHE_DIR", "SUSPECT_DATA_DIR"];
     const CLEAN: [(&str, &str); 3] = [("SUSPECT_NO_MODS", "1"), ("VISE_XINPUT_NO_BOOTSTRAP", "1"), ("VISE_DISABLE_BOOTSTRAP", "1")];
     /// Folders this launcher names besides: with one folder per version they would be lost with it.
-    const OURS: [&str; 3] = ["SUSPECT_SCREENSHOTS", "SUSPECT_BUG_REPORTS", "SUSPECT_MODS_DIR"];
+    const OURS: [&str; 5] = ["SUSPECT_SCREENSHOTS", "SUSPECT_BUG_REPORTS", "SUSPECT_MODS_DIR", "SUSPECT_NO_SPAWN_SPOT_HOOK", "SUSPECT_LIVE_SWITCHES"];
 
     fn pc(arch: Arch, ram_mb: u64) -> Pc {
         let card = Card { name: "NVIDIA GeForce".into(), vendor: NVIDIA, arch, vram_mb: 8018, feature_level_12: true, mesh_shaders: true, ray_tracing: 11, ..Card::default() };

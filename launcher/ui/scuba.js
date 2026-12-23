@@ -4,7 +4,7 @@
 'use strict';
 
 /** This program's own version; S.boot.version is that of the VIctory Suspect release it is made from. */
-const SCUBA = '1.0';
+const SCUBA = '1.1';
 
 const SIDE = [
   [null, ['play']],
@@ -124,6 +124,22 @@ function fixPanel() {
     h('div', { class: 'opt' }, h('div', null, h('div', { class: 'name' }, 'Correct the brightness before DLSS 5'),
       h('div', { class: 'hint' }, 'Without this, the engine gives DLSS 5 a picture with no exposure and the colors come out wrong. In the game, F7 switches DLSS 5 off and on so you can compare.')), fixSwitch()),
     h('p', { class: `note ${s.fix_said === 'failed' ? 'warn-t' : ''}` }, FIX_SAID[s.fix_said]));
+}
+
+/** DLSS 5 and frame generation switched in the game: made ready at each start by the engine built from this project. */
+function livePanel() {
+  const s = S.scuba;
+  if (!s) return null;
+  const control = h('input', { type: 'checkbox', class: 'switch', checked: s.live, disabled: working(), 'aria-label': 'Switch DLSS 5 and frame generation in the game', 'data-focus': 'scuba-live', onchange: async (e) => {
+    const on = e.target.checked;
+    if ((await attempt('scuba_live', { on })) === undefined) { draw(); return; }
+    await reload();
+    await draw();
+  } });
+  return panel('Switch them in the game', null,
+    h('div', { class: 'opt' }, h('div', null, h('div', { class: 'name' }, 'Turn DLSS 5 and frame generation on and off without a restart'),
+      h('div', { class: 'hint' }, 'Both are made ready when the game starts, even while they are off. With frame generation off this can cost up to about 4% of your frame rate.')), control),
+    s.live && !s.live_engine && h('p', { class: 'note warn-t' }, 'The engine you have chosen cannot do this. Run "Build engine.bat" once, then it is chosen for you.'));
 }
 
 /** Everything of a VIctory Suspect install, copied; only while there is nothing here yet. */

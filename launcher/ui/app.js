@@ -1575,7 +1575,7 @@ function garage(page,parts){
    e.preventDefault();
    if(await ask(say('pro_change'),{yes:say('pro_discard')})){S.draft=null;S.advanced=true;await draw();document.querySelector('.g-more')?.scrollIntoView({block:'start'})}
  });
- if(page==='nvidia')rest.flat().find(n=>n?.classList?.contains('stack'))?.prepend(...[fixPanel()].filter(Boolean));
+ if(page==='nvidia')rest.flat().find(n=>n?.classList?.contains('stack'))?.prepend(...[livePanel(), fixPanel()].filter(Boolean));
  const content=h('div',{class:'g-scroll'},form?[garageEditor(page),more]:[actions,rest]);
  if(page==='news'){
    const fresh=toml()?[['options',say('nav_options'),say('news_options')],['achievements',say('nav_achievements'),say('news_achievements')],['pc',say('nav_pc'),say('news_pc')]]

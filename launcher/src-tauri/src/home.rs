@@ -156,6 +156,10 @@ pub struct Config {
     pub mod_menu: bool,
     /// Scuba Private's DLSS 5 color fix (`scuba.rs`).
     pub dlss5_fix: bool,
+    /// DLSS 5 and frame generation are made ready at each start, so that the game's menu switches them (`scuba.rs`).
+    pub live_switches: bool,
+    /// The last engine built from `engine/` that was chosen by itself: it is chosen once, not again at each start.
+    pub built_engine: String,
     /// The last round of new defaults this file was given ([`DEFAULTS_ROUND`]). Missing from a
     /// saved file means 0, not the new file's round.
     #[serde(default)]
@@ -190,6 +194,8 @@ impl Default for Config {
             skip_intro: true,
             mod_menu: true,
             dlss5_fix: true,
+            live_switches: true,
+            built_engine: String::new(),
             defaults_round: DEFAULTS_ROUND,
             measure: true,
             dred: false,

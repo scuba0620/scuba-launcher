@@ -190,6 +190,7 @@ fn suggested_size(home: &Home, cfg: &Config) -> Option<String> {
 
 fn boot_now(again: bool) -> Answer<Boot> {
     let home = Home::find()?;
+    scuba::choose_built(&home);
     let config = agree::settled(&home);
     let pc = pc(again);
     let card = pc.card.clone().unwrap_or_default();
@@ -1032,6 +1033,16 @@ async fn scuba_fix(on: bool) -> Answer<()> {
 }
 
 #[tauri::command]
+async fn scuba_live(on: bool) -> Answer<()> {
+    off(move || {
+        let home = Home::find()?;
+        let mut cfg = Config::load(&home);
+        cfg.live_switches = on;
+        cfg.save(&home)
+    }).await
+}
+
+#[tauri::command]
 async fn scuba_bring(app: AppHandle, shaders: bool) -> Answer<()> {
     let _operation = UPDATE_ACTION.try_lock().map_err(|_| "busy")?;
     off(move || {
@@ -1454,6 +1465,7 @@ pub fn run() {
             game_on,
             scuba_state,
             scuba_fix,
+            scuba_live,
             scuba_bring,
             open_link,
             open_folder,
