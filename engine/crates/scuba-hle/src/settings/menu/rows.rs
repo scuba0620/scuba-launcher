@@ -224,6 +224,7 @@ const ORDER: [(Page, &[Name]); 10] = [
         Page::Performance,
         &[
             O("smooth_pacing"),
+            O("driving_detail"),
             O("fps_mode"),
             O("draw_scale"),
             O("crowd_density"),

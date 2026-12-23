@@ -1008,6 +1008,8 @@
     "own.discord_presence.label": "Discord Rich Presence",
     "own.draw_scale.about": "Escala la distancia de detalle de objetos y hierba, y por debajo del 100% deja fuera más objetos pequeños, para ahorrar procesador.",
     "own.draw_scale.label": "Distancia de dibujado",
+    "own.driving_detail.about": "Carga el detalle de calles y edificios en el orden en que lo pide el juego, para que aparezca antes a gran velocidad. Puede costar algún FPS.",
+    "own.driving_detail.label": "Detalle de la calle en orden",
     "own.ds_effects.about": "Siempre: los gatillos adaptativos y la vibración háptica que tengas activados están listos desde el arranque. Automático: solo con un DualSense conectado, también si se conecta más tarde.",
     "own.ds_effects.label": "Efectos del DualSense",
     "own.ds_lightbar_color.about": "Un solo color para la barra de luz en lugar del que da el juego. El interruptor de la barra de luz manda si está desactivado.",
