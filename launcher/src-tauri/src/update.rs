@@ -191,7 +191,7 @@ fn redirect_allowed(previous: &[reqwest::Url], next: &reqwest::Url) -> bool {
         if let Some((tag, asset)) = next.as_str().strip_prefix(RELEASES).and_then(|v| v.split_once('/')) {
             return !tag.is_empty() && !tag.starts_with('.') && asset == name && own_address(next.as_str(), RELEASES);
         }
-    } else if !own_address(url, RELEASES) && !matches!(url, crate::community::packages::VISE | crate::community::packages::EMOTES | crate::community::packages::RADIO) {
+    } else if !own_address(url, RELEASES) && !matches!(url, crate::community::packages::VISE | crate::community::packages::EMOTES | crate::community::packages::RADIO) && url != crate::nvfiles::SDK.0 {
         return false;
     }
     matches!(next.host_str(), Some("release-assets.githubusercontent.com" | "objects.githubusercontent.com"))

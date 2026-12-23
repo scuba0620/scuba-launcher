@@ -4,7 +4,7 @@
 'use strict';
 
 /** This program's own version; S.boot.version is that of the release it is made from. */
-const SCUBA = '2.1.2';
+const SCUBA = '2.1.3';
 
 const SIDE = [
   [null, ['play']],
@@ -209,6 +209,7 @@ function engineBuilt() {
 }
 
 const NEWS = [
+  ['2.1.3', 'December 2026', ['The DLSS files download by themselves, from NVIDIA', 'The DLSS 5 model is found in other launchers on the PC']],
   ['2.1.2', 'December 2026', ['Updates come from GitHub', 'The F10 menu is a solid picture, lighter while it is open']],
   ['2.1.1', 'December 2026', ['Copy just your settings from 1.1, without touching your saves']],
   ['2.1', 'December 2026', ['Saved games: every launcher on this PC, the newest first, with the mission and the time', 'Copy a save from another launcher into this one', 'Buttons that open your saves and mods folders', 'Updates with one press']],
@@ -317,6 +318,7 @@ async function updateAll() {
     releases.installing = false;
     draw();
   }
+  getDlssFiles();
 }
 /** A new version put beside this one, in the Update folder. */
 async function updateWaiting() {
@@ -329,4 +331,39 @@ function updatePanel() {
     h('p', { class: 'sub' }, releases.installing ? 'Installing. The app opens again by itself.' : text ? `${text} is ready to install. Your saves and settings stay.` : S.update ? 'You have the newest version.' : releases.pending ? 'Nothing is published yet.' : 'Looks for new versions on GitHub.'),
     releases.lastError && h('p', { class: 'badt' }, errorText(releases.lastError)), S.updateError && h('p', { class: 'badt' }, errorText(S.updateError)),
     downPanel() || h('div', { class: 'row-flex', style: 'margin-top:12px' }, text && btn('Update', updateAll, 'primary', { disabled: releaseBusy() || gameBusy() }), btn(releases.checking ? 'Checking' : 'Check for updates', () => checkUpdates(), text ? 'quiet' : '', { disabled: releaseBusy() })));
+}
+
+// ---- NVIDIA's files, from NVIDIA ----
+
+const wantsFiles = () => S.boot.chosen && S.boot.pc.features.dlss && S.boot.nvidia_files?.missing.length > 0;
+/** Gets them from NVIDIA's page. By itself once each time the app opens; stopped by hand, it waits for the button. */
+async function getDlssFiles(asked = false) {
+  if (!S.boot.chosen || releaseBusy() || gameBusy() || (!asked && (!wantsFiles() || S.filesTried))) return;
+  S.filesTried = S.gettingFiles = true;
+  releases.installing = true;
+  S.down = { what: 'DLSS files', done: 0, total: 0 };
+  draw();
+  let now;
+  try {
+    now = await call('nvidia_files_get');
+  } catch (e) {
+    if (String(e?.message ?? e) !== 'cancelled') toast(errorText(e), true);
+  } finally {
+    S.down = null;
+    S.gettingFiles = releases.installing = false;
+  }
+  await reload();
+  await refreshChecks();
+  await draw();
+  if (now) toast(now.missing.length ? say('files_state', now.present, now.total) : 'The DLSS files are ready.', now.missing.length > 0);
+}
+function nvidiaFilesPanel() {
+  const b = S.boot, n = b.nvidia_files;
+  if (!b.pc.features.dlss) return null;
+  const all = n && !n.missing.length, by = { disabled: !b.chosen || releaseBusy() || gameBusy() };
+  return panel('DLSS files', !b.chosen ? 'Install an engine first, then the DLSS files download by themselves.' : all ? 'DLSS, frame generation and Reflex are ready.' : 'DLSS, frame generation and Reflex need files from NVIDIA. They download from NVIDIA’s own page (263 MB) and each one is checked.',
+    b.chosen && !b.neural_model && h('p', { class: 'note', style: 'margin-top:6px' }, 'DLSS 5 also needs NVIDIA’s model, nvngx_dlssnr.dll. NVIDIA does not offer it for download, so the app looks for it in the other launchers on this PC. You can also add it yourself with Choose folder.'),
+    S.gettingFiles ? downPanel() : h('div', { class: 'row-flex', style: 'margin-top:12px' }, !all && btn('Download DLSS files', () => getDlssFiles(true), 'primary', by),
+      all && !b.neural_model && btn('Look for the DLSS 5 model', () => getDlssFiles(true), '', by), !(all && b.neural_model) && btn(say('files_zip'), () => addFiles(false), 'quiet', by),
+      !(all && b.neural_model) && btn(say('files_folder'), () => addFiles(true), 'quiet', by), btn('NVIDIA’s page and licence', () => attempt('open_link', { which: 'streamline' }), 'quiet')));
 }

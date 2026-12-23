@@ -126,7 +126,7 @@ e_song_gone: ['The song is no longer there. Choose it again.', 'La canción ya n
   c_no_engine: ['No engine installed', 'No hay ningún motor instalado'], c_engine_files: ['Missing beside the engine: {0}', 'Faltan junto al motor: {0}'],
   c_menu: ['SCUBA Menu on: press Insert in the game', 'SCUBA Menu activado: pulsa Insert en el juego'],
   c_prepared: ['Shaders are ready', 'Los shaders están listos'], c_will_prepare: ['Shaders will be prepared on this start', 'Los shaders se prepararán en este arranque'],
-  c_nvidia_files: ['DLSS, Reflex and Frame Generation need NVIDIA’s files: add them in NVIDIA settings', 'DLSS, Reflex y Frame Generation necesitan los archivos de NVIDIA: añádelos en Ajustes NVIDIA'],
+  c_nvidia_files: ['DLSS, Reflex and Frame Generation need NVIDIA’s files: get them on the DLSS & NVIDIA page', 'DLSS, Reflex y Frame Generation necesitan los archivos de NVIDIA: añádelos en Ajustes NVIDIA'],
   c_driver_profile_ok: ['NVIDIA’s driver profile is set', 'El perfil del driver de NVIDIA está puesto'], c_driver_profile: ['NVIDIA’s driver profile is not set: the game may crash without it. Set it in NVIDIA settings', 'Falta el perfil del driver de NVIDIA: sin él, el juego puede cerrarse solo. Ponlo en Ajustes NVIDIA'],
   c_disk: ['{0} GB free on the cache drive', '{0} GB libres en el disco de la caché'], c_disk_low: ['Only {0} GB free on the cache drive: 10 GB are recommended. You can move the cache in Storage', 'Solo quedan {0} GB en el disco de la caché: se recomiendan 10 GB. Puedes moverla en Almacenamiento'],
   c_ram: ['{0} GB of memory free', '{0} GB de memoria libres'], c_ram_low: ['Only {0} GB of memory free: close other programs to avoid stutter', 'Solo hay {0} GB de memoria libres: cierra otros programas para evitar tirones'],

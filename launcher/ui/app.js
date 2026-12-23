@@ -621,19 +621,7 @@ function capsPanel() {
 }
 
 /** NVIDIA's files, which the player brings. */
-function filesPanel() {
-  const b = S.boot;
-  const n = b.nvidia_files;
-  const files = n && n.present === n.total;
-  // Named only when some are there: with none, the steps of `files_sub` say what to do.
-  const partial = n && n.present > 0 && n.missing.length > 0;
-  return b.pc.features.dlss && panel(say('files'), say('files_sub'), n && h('p', { class: files ? 'good' : '', style: 'margin-bottom:12px' }, say('files_state', n.present, n.total)),
-    partial && h('p', { class: 'note', style: 'margin-bottom:12px' }, say('files_missing', n.missing.map((m) => m.split('/').pop()).join(', '))),
-    !files && !b.chosen && h('p', { class: 'note', style: 'margin-bottom:12px' }, say('files_need_engine')),
-    // NVIDIA's release page opens in the player's browser; the launcher downloads nothing (`link`).
-    !files && h('div', { class: 'row-flex' }, !b.chosen && btn(say('go_versions'), () => go('versions'), 'primary'), btn(say('files_sdk_page'), () => attempt('open_link', { which: 'streamline' })),
-      btn(say('files_zip'), () => addFiles(false), b.chosen ? 'primary' : '', { disabled: !b.chosen }), btn(say('files_folder'), () => addFiles(true), '', { disabled: !b.chosen })));
-}
+const filesPanel = () => nvidiaFilesPanel();
 
 /** Where Intel's files go: the launcher sets no SCUBA_XESS_PATH, so the engine looks in `xess\` beside its program. */
 function xessPanel() {
@@ -1001,6 +989,7 @@ async function installRelease(method, release) {
     releases.installing = false;
     draw();
   }
+  getDlssFiles();
 }
 async function getEngine() {
   if (releaseBusy() || S.boot.chosen) return;
@@ -1744,7 +1733,8 @@ async function start() {
   T.event.listen('session', ({ payload }) => { S.open = payload.id; });
   T.event.listen('download', ({ payload }) => {
     // The last word of a copy may come after its end.
-    if (payload.what === 'Scuba Private' && !S.copying) return;
+    if (payload.what === 'Scuba Private' && !S.copying && !releases.installing) return;
+    if (payload.what === 'DLSS files' && !S.gettingFiles) return;
     S.down = payload;
     if ($('down')) $('down').replaceWith(downPanel());
   });
@@ -1765,8 +1755,7 @@ async function start() {
   S.quick = await attempt('quick_reason');
   if (S.quick === 'prepare_first') doPlay(false, true);
   else if (S.quick) draw();
-  if (cfg().check_updates) checkUpdates(true);
-  updateWaiting();
+  Promise.all([cfg().check_updates && checkUpdates(true), updateWaiting()]).finally(() => getDlssFiles());
 }
 start().catch(async e=>{
   $('splash').classList.remove('gone');

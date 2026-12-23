@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! NVIDIA's own files a version needs for DLSS, Reflex and Frame Generation (`<version>\dlss` and
 //! `<version>\streamline`, where the engine looks).
-//! They are NVIDIA's, under its licence: this project ships none. The player gives them from a
-//! place on this PC (NVIDIA's Streamline SDK ZIP, or another installation already accepted), and
-//! only the pinned files are taken, each by its size and SHA-256. Nothing is downloaded.
+//! They are NVIDIA's, under its licence: this project ships none. They come from NVIDIA's own release
+//! of the Streamline SDK ([`SDK`]), downloaded from its page, or from a place on this PC the player
+//! gives. Only the pinned files are taken, each by its size and SHA-256.
 
 use crate::dialect::{self, Dialect};
 use crate::home::Home;
@@ -26,10 +26,43 @@ const fn pin(entry: &'static str, name: &'static str, size: u64, sha256: &'stati
 }
 
 /// NVIDIA's own release page of the SDK whose files are pinned in [`FILES`] (as in the public
-/// README). The launcher only opens it in the player's browser when they ask; it downloads nothing.
+/// README).
 pub const SDK_PAGE: &str = "https://github.com/NVIDIA-RTX/Streamline/releases/tag/v2.14.16";
 
-/// NVIDIA Streamline SDK 2.14.16 (`streamline-2.14.16.zip`) and the DLSS files in it.
+/// The SDK itself, from NVIDIA's page: its address, size and SHA-256.
+pub const SDK: (&str, u64, &str) = (
+    "https://github.com/NVIDIA-RTX/Streamline/releases/download/v2.14.16/streamline-sdk-v2.14.16.zip",
+    276_016_170,
+    "32041e51db0cab709a271b72a352281b690c2abbd669a827809401a5dd23956b",
+);
+
+/// Folders of other launchers in `among` that have the DLSS 5 model, which NVIDIA does not offer for download: beside
+/// their program, in `dlss` or `dlssnr`, or in one of their versions.
+fn model_folders(among: &[PathBuf]) -> Vec<PathBuf> {
+    let below = |d: &Path| std::fs::read_dir(d).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect::<Vec<_>>();
+    let mut out = Vec::new();
+    for launcher in among.iter().flat_map(|d| below(d)) {
+        for place in std::iter::once(launcher.clone()).chain(below(&launcher.join("versions"))) {
+            for dir in [place.clone(), place.join("dlss"), place.join("dlssnr"), place.join("dlssnr/fp8")] {
+                if std::fs::metadata(dir.join(NEURAL_MODEL)).is_ok_and(|m| m.len() == EXTRA[0].size) {
+                    out.push(dir);
+                }
+            }
+        }
+    }
+    out
+}
+
+/// Takes the DLSS 5 model from another launcher on this PC, when one has the pinned file. Theirs is only read.
+pub fn find_model(version: &Path, among: &[PathBuf]) -> bool {
+    if !neural_model(version) && !there(version, &EXTRA[0]) {
+        let _ = install_pin(version, &From::Folders(model_folders(among)), &EXTRA[0], false);
+    }
+    let _ = place_model(version);
+    neural_model(version)
+}
+
+/// NVIDIA Streamline SDK 2.14.16 (`streamline-sdk-v2.14.16.zip`) and the DLSS files in it.
 pub const FILES: &[Pinned] = &[
     pin("bin/x64/nvngx_dlss.dll", "dlss/nvngx_dlss.dll", 58_956_912, "d00b5b0ab29c3ca101b70c3a5ecb3a01b7ef33766a3383a28a18623083e6123e"),
     pin("bin/x64/nvngx_dlssg.dll", "streamline/nvngx_dlssg.dll", 7_506_544, "8d59d49b36410dd6b62fef2503a5871d347415bd85d943fa0848563a95dd50c7"),
@@ -225,6 +258,31 @@ mod tests {
         drop(f);
         assert_eq!(put(&version, &From::Folders(vec![from])).unwrap_err(), "nv_none");
         assert!(!state(&version).model);
+    }
+
+    #[test]
+    fn the_dlss_5_model_is_found_in_another_launcher() {
+        let s = crate::home::scratch::Scratch::new("nvfiles-find");
+        let (local, version) = (s.0.root.join("local"), s.0.root.join("v2.0.1"));
+        let dir = local.join("Other").join("versions").join("v1").join("dlssnr").join("fp8");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::create_dir_all(&version).unwrap();
+        assert!(model_folders(&[local.clone()]).is_empty());
+        std::fs::File::create(dir.join(NEURAL_MODEL)).unwrap().set_len(EXTRA[0].size).unwrap();
+        assert_eq!(model_folders(&[local.clone(), s.0.root.join("none")]), [dir]);
+        // Its size alone is not enough: other bytes are not taken.
+        assert!(!find_model(&version, &[local]));
+    }
+
+    /// The real package, given in SDK_ZIP: every file no version can do without is in it.
+    #[test]
+    #[ignore = "needs NVIDIA's package"]
+    fn nvidias_package_has_every_file() {
+        let zip = PathBuf::from(std::env::var("SDK_ZIP").unwrap());
+        assert_eq!((std::fs::metadata(&zip).unwrap().len(), crate::update::sha256_file(&zip).unwrap().as_str()), (SDK.1, SDK.2));
+        let s = crate::home::scratch::Scratch::new("nvfiles-package");
+        let state = put(&s.0.root.join("v"), &From::Zip(zip)).unwrap();
+        assert_eq!((state.present, state.missing.len()), (FILES.len(), 0));
     }
 
     #[test]

@@ -1128,6 +1128,33 @@ async fn nvidia_files_add(path: String) -> Answer<nvfiles::State> {
     .await
 }
 
+/// Downloads NVIDIA's own package from NVIDIA's page and takes the files the engine needs; the DLSS 5 model, which is not
+/// in it, from another launcher on this PC if one has it.
+#[tauri::command]
+async fn nvidia_files_get(app: AppHandle) -> Answer<nvfiles::State> {
+    let _operation = UPDATE_ACTION.try_lock().map_err(|_| "busy")?;
+    let home = Home::find()?;
+    let _guard = component::reserve(&home)?;
+    let version = home.versions().join(engine::chosen(&home, &Config::load(&home)).ok_or("no_engine")?.tag);
+    if !nvfiles::state(&version).missing.is_empty() {
+        let (url, size, sha256) = nvfiles::SDK;
+        let package = update::Release { version: "2.14.16".into(), url: url.into(), size, sha256: sha256.into(), ..Default::default() };
+        let file = update::download(&home, &package, &teller(app, "DLSS files".into())).await?;
+        let to = version.clone();
+        off(move || {
+            nvfiles::put(&to, &nvfiles::From::Zip(file.clone()))?;
+            let _ = std::fs::remove_file(file);
+            Ok(())
+        }).await?;
+    }
+    off(move || {
+        let var = |name: &str| std::env::var_os(name).map(PathBuf::from);
+        let among: Vec<PathBuf> = [var("LOCALAPPDATA"), var("APPDATA")].into_iter().flatten().collect();
+        nvfiles::find_model(&version, &among);
+        Ok(nvfiles::state(&version))
+    }).await
+}
+
 /// The engine's own command as administrator: the shader heap in the driver's profile for the engine's
 /// program alone. Only when the player presses the button; Windows asks them.
 #[tauri::command]
@@ -1529,6 +1556,7 @@ pub fn run() {
             cancel_download,
             engine_download,
             nvidia_files_add,
+            nvidia_files_get,
             driver_profile,
             saves_list,
             saves_found,
