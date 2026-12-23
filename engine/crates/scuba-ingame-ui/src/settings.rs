@@ -597,6 +597,7 @@ pub mod value {
     pub const RT_CRISP: u16 = 1;
     pub const RT_MAX: u16 = 2;
     pub const RT_AUTO: u16 = 3;
+    pub const RT_CRISP_SMOOTH: u16 = 6;
     pub const FPS_UNLIMITED: u16 = 0;
     pub const FPS_30: u16 = 1;
     pub const FPS_40: u16 = 2;
@@ -774,7 +775,7 @@ pub const CATALOG: [SettingSpec; SETTING_COUNT] = [
         advanced: false,
         when: When::Start,
         control: Control::Choice,
-        options: &["Default (stock)", "Crisp", "Max", "Auto", "Raw", "RR"],
+        options: &["Default (stock)", "Crisp", "Max", "Auto", "Raw", "RR", "Crisp, smooth light"],
         default: 0,
         blurb: [
             "Fine-tunes how ray-traced lighting is cleaned up each frame.",

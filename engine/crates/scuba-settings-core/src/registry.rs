@@ -221,7 +221,7 @@ registry! {
         SharpenMode, "graphics", "sharpen_mode", "Sharpening mode", Live, Quality, choices!("nis", "cas", "rcas"), "cas", Engine("SCUBA_SHARPEN_MODE");
         TextureDetail, "graphics", "texture_detail", "Texture detail", Live, Quality, choices!("full", "1 level down", "2 levels down"), "full", Engine("SCUBA_TEXTURE_DETAIL");
         TextureBias, "graphics", "texture_bias", "Texture LOD bias", Live, Quality, choices!("auto", "nyquist", "crisp", "0", "0.25", "0.5", "0.75", "1", "1.25", "1.5", "2"), "auto", Engine("SCUBA_TEXTURE_BIAS");
-        RtUltra, "graphics", "rt_ultra", "Ray tracing quality", Restart, Quality, choices!("off", "auto", "crisp", "max", "raw", "rr"), "off", Engine("SCUBA_RT_ULTRA");
+        RtUltra, "graphics", "rt_ultra", "Ray tracing quality", Restart, Quality, choices!("off", "auto", "crisp", "crisp-smooth", "max", "raw", "rr"), "off", Engine("SCUBA_RT_ULTRA");
         MotionBlur, "graphics", "motion_blur", "Motion blur", FrameReset, UserPersonal, Kind::Bool, "on", block(0x56C, BlockKind::Bool);
         DepthOfField, "graphics", "depth_of_field", "Depth of field", Live, UserPersonal, Kind::Bool, "on", Engine("SCUBA_DOF");
         Vignette, "graphics", "vignette", "Screen vignette", Live, UserPersonal, Kind::Bool, "on", Engine("SCUBA_VIGNETTE");

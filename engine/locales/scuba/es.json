@@ -602,6 +602,7 @@
     "menu.choice.common": "Común",
     "menu.choice.compact": "Compacto",
     "menu.choice.crisp": "Nítido",
+    "menu.choice.crisp_smooth_light": "Nítido, luz suave",
     "menu.choice.custom": "Personalizado",
     "menu.choice.default": "Por defecto",
     "menu.choice.default_stock": "Por defecto (original)",

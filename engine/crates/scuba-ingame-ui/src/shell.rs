@@ -2618,8 +2618,8 @@ mod tests {
             ),
             (
                 SettingId::RtQuality,
-                5,
-                [(Arrow::Left, 4), (Arrow::Right, 5), (Arrow::Right, 5)],
+                value::RT_CRISP_SMOOTH,
+                [(Arrow::Left, 5), (Arrow::Right, 6), (Arrow::Right, 6)],
             ),
         ];
         for spec in [SPEC, SPEC_4K] {

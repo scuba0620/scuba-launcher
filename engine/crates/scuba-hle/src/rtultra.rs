@@ -10,7 +10,7 @@
 //! - **Experimental RT (`SCUBA_RT_EXPERIMENTAL=default|on|off`):** strictly opt-in; off when unset
 //!   or `default`/`auto` (always-on Q3/NaN/SR_DESTROY guards remain active); only `on`/`1`/`true`
 //!   enables Q2+/Q3 experimental RT.
-//! - **Live denoiser preset (`SCUBA_RT_ULTRA=auto|crisp|max|raw|rr|off`):** off when unset (always-on
+//! - **Live denoiser preset (`SCUBA_RT_ULTRA=auto|crisp|crisp-smooth|max|raw|rr|off`):** off when unset (always-on
 //!   Q3/SR_DESTROY crash guards remain active); `auto`/`crisp`/`max`/`raw`/`rr` opt into tuning.
 
 use std::sync::OnceLock;
@@ -107,6 +107,18 @@ const CRISP: Tune = Tune {
     ls: STOCK_LS,
 };
 
+/// Crisp's reflections with the title's own indirect light. Crisp keeps 94% of the light of the frame before, about 17
+/// frames of rays, where the title keeps 99.5%, about 200: it answers sooner and is grainier, most of all in the dark,
+/// as under a car.
+const CRISP_SMOOTH: Tune = Tune {
+    screen_hyst: 0.995,
+    screen_weight: 8.0,
+    hyst: [0.995, 0.95, 0.95],
+    iters: 1,
+    batch: 8,
+    ..CRISP
+};
+
 /// 1.x aggressive tuning preset.
 const MAX: Tune = Tune {
     denoise: true,
@@ -157,18 +169,19 @@ const RR_LIGHT: Tune = Tune {
     ls: STOCK_LS,
 };
 
-const NAMES: [&str; 5] = ["off", "crisp", "max", "raw", "auto"];
+const NAMES: [&str; 6] = ["off", "crisp", "max", "raw", "auto", "crisp-smooth"];
 
-/// Parses `SCUBA_RT_ULTRA`: 0 off/stock/keep (default when unset), 1 crisp, 2 max, 3 raw/rr, 4 auto (Crisp).
+/// Parses `SCUBA_RT_ULTRA`: 0 off/stock/keep (default when unset), 1 crisp, 2 max, 3 raw/rr, 4 auto (Crisp), 5 crisp-smooth.
 pub(crate) fn parse_mode(value: Option<&str>) -> u32 {
     match value.map(|v| v.trim().to_ascii_lowercase()).as_deref() {
         None | Some("") | Some("off" | "0" | "false" | "stock" | "keep") => 0,
         Some("auto") => 4,
         Some("crisp") => 1,
+        Some("crisp-smooth") => 5,
         Some("max") => 2,
         Some("raw" | "rr") => 3,
         Some(other) => {
-            tracing::warn!("SCUBA_RT_ULTRA={other}: expected auto, crisp, max, raw, rr, stock, keep, or off; leaving off");
+            tracing::warn!("SCUBA_RT_ULTRA={other}: expected auto, crisp, crisp-smooth, max, raw, rr, stock, keep, or off; leaving off");
             0
         }
     }
@@ -652,6 +665,7 @@ fn tune_for_mode(m: u32) -> (u32, Tune) {
     match m {
         2 => (2, MAX),
         3 => (3, RAW),
+        5 => (5, CRISP_SMOOTH),
         _ => (1, CRISP),
     }
 }
@@ -875,6 +889,7 @@ pub fn frame() {
                         "max",
                         "raw (reflection denoisers off)",
                         "rr light (stock GI, short reflection history)",
+                        "crisp-smooth (crisp reflections, stock GI)",
                     ][which as usize],
                     auto_rr = (mode() == 0),
                     "RT Ultra: live denoiser preset applied"
@@ -942,6 +957,14 @@ mod tests {
         assert_eq!(parse_mode(Some("auto")), 4);
         assert_eq!(tune_for_mode(4), (1, CRISP));
         assert_eq!(parse_mode(Some("crisp")), 1);
+        assert_eq!(parse_mode(Some(" Crisp-Smooth ")), 5);
+        assert_eq!(tune_for_mode(5), (5, CRISP_SMOOTH));
+        // The reflections are Crisp's, field for field; the light is the title's, as `stock_mismatches` knows it.
+        let light_of = |t: Tune| (t.screen_hyst, t.screen_weight, t.hyst, t.iters, t.batch);
+        assert_eq!(light_of(CRISP_SMOOTH), (0.995, 8.0, [0.995, 0.95, 0.95], 1, 8));
+        assert_eq!(light_of(CRISP_SMOOTH), light_of(RR_LIGHT));
+        let with = |light: Tune| Tune { screen_hyst: light.screen_hyst, screen_weight: light.screen_weight, hyst: light.hyst, iters: light.iters, batch: light.batch, ..CRISP_SMOOTH };
+        assert_eq!(with(CRISP), CRISP);
         assert_eq!(parse_mode(Some("max")), 2);
         assert_eq!(tune_for_mode(2), (2, MAX));
         assert_eq!(parse_mode(Some("raw")), 3);

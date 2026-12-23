@@ -1169,6 +1169,7 @@ const SHEET_VARS: [(&str, &str, fn(&str) -> Option<&'static str>); 9] = [
     ("hdr", "SCUBA_HDR", |v| (v == "1").then_some("1")),
     ("rt_ultra", "SCUBA_RT_ULTRA", |v| match v {
         "crisp" => Some("crisp"),
+        "crisp-smooth" => Some("crisp-smooth"),
         "max" => Some("max"),
         "auto" => Some("auto"),
         _ => None,

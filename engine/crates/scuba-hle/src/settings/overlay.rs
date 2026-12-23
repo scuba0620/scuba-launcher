@@ -113,7 +113,7 @@ fn link(id: SettingId) -> Link {
             picks: &["off", "0.1", "0.2", "0.3", "0.4", "0.5", "0.6", "0.7", "0.8", "0.9", "1"],
         },
         SettingId::RtQuality => {
-            Link::Kept { key: RT_ULTRA, var: Some("SCUBA_RT_ULTRA"), values: &["", "crisp", "max", "auto", "raw", "rr"], takes: Takes::Start }
+            Link::Kept { key: RT_ULTRA, var: Some("SCUBA_RT_ULTRA"), values: &["", "crisp", "max", "auto", "raw", "rr", "crisp-smooth"], takes: Takes::Start }
         }
         SettingId::Hdr => Link::Kept { key: "hdr", var: Some("SCUBA_HDR"), values: &["", "1"], takes: Takes::Start },
         SettingId::Prompts => Link::Kept {
