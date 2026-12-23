@@ -18,7 +18,7 @@ use super::super::energy::{
 };
 use super::super::hit::Camera;
 use super::super::state;
-use super::{glass, ray_views, water};
+use super::{glass, kept, ray_views, water};
 
 pub(crate) type Slot = (usize, u64);
 pub(crate) type Lookup<'a> = &'a dyn Fn(usize, u64) -> Option<View>;
@@ -90,6 +90,8 @@ pub(crate) struct TitleView {
     counter: bool,
     words: Option<Arc<[u32; 10]>>,
     alias: Alias,
+    /// A copy of ours, always readable, that stands for the title's texture (`kept`).
+    kept: Option<ID3D12Resource>,
 }
 
 impl TitleView {
@@ -117,6 +119,7 @@ impl TitleView {
             counter,
             words,
             alias,
+            kept: None,
         })
     }
 
@@ -127,11 +130,22 @@ impl TitleView {
             counter: false,
             words: None,
             alias: Alias::None,
+            kept: None,
         }
     }
 
+    /// Reads a copy made now in place of the title's texture, if the option asks for it and one can be made.
+    fn keep(&mut self, list: &HostList, what: kept::What, least: [u32; 2]) -> bool {
+        let (_, plain, mip, plane) = self.shape(DXGI_FORMAT_UNKNOWN);
+        if self.kind != Kind::Shader || self.alias == Alias::Stale || !plain || mip != 0 || plane != 0 {
+            return false;
+        }
+        self.kept = kept::keep(list, what, &self.copy.texture, least);
+        self.kept.is_some()
+    }
+
     pub(crate) fn resource(&self) -> &ID3D12Resource {
-        &self.copy.texture
+        self.kept.as_ref().unwrap_or(&self.copy.texture)
     }
 
     pub(crate) fn kind(&self) -> Kind {
@@ -196,10 +210,11 @@ impl TitleView {
         formats: &'a [DXGI_FORMAT],
         extent: [u32; 2],
     ) -> Facts<'a> {
-        let desc = unsafe { self.copy.texture.GetDesc() };
-        let (format, view_plain, mip, plane) = self.shape(desc.Format);
+        let desc = unsafe { self.resource().GetDesc() };
+        let (format, view_plain, mip, plane) =
+            if self.kept.is_some() { (desc.Format, true, 0, 0) } else { self.shape(desc.Format) };
         Facts {
-            id: self.copy.texture.as_raw() as usize,
+            id: self.resource().as_raw() as usize,
             usage,
             kind: self.kind,
             counter: self.counter,
@@ -217,7 +232,7 @@ impl TitleView {
             writable: desc
                 .Flags
                 .contains(D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS),
-            layout: PREFIX_LAYOUTS.with(|prefix| {
+            layout: if self.kept.is_some() { Some(barriers::LAYOUT_SHADER_RESOURCE) } else { PREFIX_LAYOUTS.with(|prefix| {
                 let prefix = prefix.borrow();
                 if self.copy.pooled() {
                     None
@@ -226,7 +241,7 @@ impl TitleView {
                 } else {
                     list.guide_layout_of_now(&self.copy, 0)
                 }
-            }),
+            }) },
         }
     }
 }
@@ -381,7 +396,9 @@ fn planned(
     requests: &[Request<'_>],
 ) -> Result<Vec<[barriers::Texture; 2]>, &'static str> {
     for request in requests {
-        crate::rrraw::require_own(&request.view.copy)?;
+        if request.view.kept.is_none() {
+            crate::rrraw::require_own(&request.view.copy)?;
+        }
     }
     let facts: Vec<Facts<'_>> = requests.iter().map(|request| request.facts(list)).collect();
     let steps = plan_access(&facts)?;
@@ -653,19 +670,40 @@ pub(crate) fn captures(program: u64) -> bool {
     )
 }
 
+/// True when a host pass was recorded.
 pub(crate) fn note(
     list: &HostList,
     frame: FrameKey,
     program: u64,
     lookup: Lookup<'_>,
+    render: Option<[u32; 2]>,
     bias: impl FnOnce() -> Option<Bias>,
 ) -> bool {
+    let recorded = Cell::new(false);
     note_views(
         frame,
         program,
-        |slot, kind| view_of(list, lookup, slot, kind),
+        |slot, kind| {
+            let mut view = view_of(list, lookup, slot, kind)?;
+            if let (Some(what), Some(render)) = (kept_of(program, slot), render) {
+                recorded.set(view.keep(list, what, render) | recorded.get());
+            }
+            Some(view)
+        },
         bias,
-    )
+    );
+    recorded.get()
+}
+
+/// What of the view at `slot` of `program` is copied where the title reads it, and why not the others: none was
+/// seen to lose its layout first.
+fn kept_of(program: u64, slot: Slot) -> Option<kept::What> {
+    match (program, slot) {
+        _ if !kept::on() => None,
+        (state::WATER | state::WATER_SSR, WATER_DEPTH) => Some(kept::What::WaterDepth),
+        (state::ALPHA_RESOLVE, GLASS_DISTANCE) => Some(kept::What::GlassDistance),
+        _ => None,
+    }
 }
 
 fn note_views(
@@ -1182,6 +1220,34 @@ mod tests {
         });
         producer.close();
         evaluate.close();
+    }
+
+    #[test]
+    fn rrraw_surfaces_a_kept_copy_is_read_after_the_title_gives_its_texture_up() {
+        let host = crate::host::host().unwrap();
+        let list = host.new_list().unwrap();
+        let resource = crate::rrraw::stable_texture([8, 4], DXGI_FORMAT_R16G16_FLOAT).unwrap();
+        let given_up = Arc::new(HostTexture::new_for_test(resource, barriers::LAYOUT_UNDEFINED));
+        let mut view = TitleView::of_copy(given_up, Kind::Shader);
+        let plan = |view: &TitleView| planned(&list, &[Request::read(view, RAY_FORMATS, [8, 4])]).map(|pairs| pairs.len());
+        assert_eq!(plan(&view), Err("a raw reflection surface has no defined layout"));
+        assert!(view.keep(&list, kept::What::GlassDistance, [8, 4]));
+        assert_eq!(plan(&view), Ok(0));
+        // A view the title wrote through is not read back through another.
+        let mut written = TitleView::of_copy(view.copy.clone(), Kind::Unordered);
+        assert!(!written.keep(&list, kept::What::GlassDistance, [8, 4]));
+        list.close();
+    }
+
+    #[test]
+    fn rrraw_surfaces_nothing_is_kept_unless_asked_for() {
+        assert_eq!(kept_of(state::WATER, WATER_DEPTH), None);
+        kept::set(true);
+        assert_eq!(kept_of(state::WATER, WATER_DEPTH), Some(kept::What::WaterDepth));
+        assert_eq!(kept_of(state::WATER, WATER_SURFACE), None);
+        assert_eq!(kept_of(state::ALPHA_RESOLVE, GLASS_DISTANCE), Some(kept::What::GlassDistance));
+        assert_eq!(kept_of(state::WATER_RESOLVE, GLASS_DISTANCE), None);
+        kept::set(false);
     }
 
     #[test]

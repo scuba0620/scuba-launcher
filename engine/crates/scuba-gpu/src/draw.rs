@@ -8672,16 +8672,23 @@ impl State {
     }
 
     fn raw_view(&self, compute: bool, slot: usize, dwords: u64) -> Option<crate::descriptor::View> {
+        use crate::rrraw::missed;
         let heap = match self.heaps[0] {
-            0 => return None,
+            0 => return missed("no heap is set"),
             h => crate::descriptor::heap(h as This),
         };
-        let (heap_start, heap_end) = heap.checked_view_bounds()?;
-        let Root::Table(base) = self.roots_ref(compute).get(slot)? else {
-            return None;
+        let Some((heap_start, heap_end)) = heap.checked_view_bounds() else {
+            return missed("the heap has no bounds");
         };
-        let handle = crate::rrhit::checked_descriptor_handle(*base, dwords, heap_start, heap_end)?;
-        let view = crate::descriptor::view_safe(handle, heap.owns_memory())?;
+        let Some(Root::Table(base)) = self.roots_ref(compute).get(slot) else {
+            return missed("no table is set");
+        };
+        let Some(handle) = crate::rrhit::checked_descriptor_handle(*base, dwords, heap_start, heap_end) else {
+            return missed("outside the heap");
+        };
+        let Some(view) = crate::descriptor::view_safe(handle, heap.owns_memory()) else {
+            return missed("the record names no view");
+        };
         Some(crate::descriptor::host::placed_texture(&view).unwrap_or(view))
     }
 

@@ -133,6 +133,7 @@ pub fn start() {
         CHANGED.store(true, Ordering::Release);
     });
     own::on_change("smooth_pacing", |_, word| scuba_gpu::frame::set_smooth_pacing(word == "on"));
+    own::on_change("steady_reflections", |_, word| scuba_gpu::rrraw::set_steady(word == "on"));
     // The title has no block yet: its first apply takes the scale.
     CHANGED.store(false, Ordering::Release);
 }

@@ -13,7 +13,7 @@ const OPTION_PAGES = {
     ['picture', ['scuba.picture_mode', 'meta.console', 'scuba.ultrawide', 'graphics.scaling_mode', 'graphics.taa', 'display.exposure', 'display.gamma', 'graphics.ui_half']],
     ['detail', ['graphics.texture_detail', 'graphics.texture_bias', 'scuba.anisotropy', 'graphics.aniso_16', 'graphics.view_distance', 'graphics.lod_scale', 'graphics.water_quality', 'graphics.reflection_quality', 'graphics.volumetrics_quality', 'graphics.tree_tessellation']],
     ['shadows', ['graphics.directional_shadow_quality', 'graphics.local_shadow_quality', 'graphics.soft_shadows', 'graphics.hair_tile_shadows']],
-    ['rt', ['scuba.ray_tracing', 'scuba.host_ray_tracing', 'graphics.rt_ultra', 'graphics.rt_gi_ultra']],
+    ['rt', ['scuba.ray_tracing', 'scuba.host_ray_tracing', 'scuba.steady_reflections', 'graphics.rt_ultra', 'graphics.rt_gi_ultra']],
     ['effects', ['graphics.motion_blur*', 'graphics.depth_of_field', 'graphics.vignette', 'graphics.aim_vignette', 'scuba.dark_edges', 'graphics.heatwave']],
     ['fixes', ['graphics.weather_fix', 'graphics.rain_fix', 'graphics.water_disturber_order']],
     ['raw', ['raw_block.*']],

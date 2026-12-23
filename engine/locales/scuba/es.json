@@ -1116,6 +1116,8 @@
     "own.right_stick_sensitivity.label": "Sensibilidad stick derecho",
     "own.smooth_pacing.about": "Iguala los fotogramas cortos y largos cuando el juego no llega al límite de FPS. Descansa mientras la generación de fotogramas está activa.",
     "own.smooth_pacing.label": "Ritmo de fotogramas uniforme",
+    "own.steady_reflections.about": "Evita que los reflejos del agua y el cristal desaparezcan durante un fotograma. Necesita la reconstrucción de rayos con reflejos sin filtrar. Cuesta muy poco.",
+    "own.steady_reflections.label": "Agua y cristal estables",
     "own.texture_thinning.about": "Cuando falta memoria de vídeo, las texturas lejanas se reducen para que carguen las cercanas. Desactivado conserva el detalle que elegiste, con más riesgo de tirones o de un cierre con la tarjeta llena.",
     "own.texture_thinning.label": "Reducir texturas si falta VRAM",
     "own.traffic_density.about": "Vehículos en marcha y aparcados. Por debajo del 100% ahorra procesador (versión 1.0.2.1 del juego).",
