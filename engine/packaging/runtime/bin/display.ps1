@@ -4,11 +4,11 @@
 # several monitors is any of them. $device: a monitor's device name (\\.\DISPLAY2, the launcher's Monitor
 # option), or '' / 'primary' for the primary one. Returns @(width, height, hz), or $null.
 function Get-DisplayMode([string]$device) {
-    if (-not ('SuspectDisplay.Mode' -as [type])) {
+    if (-not ('ScubaDisplay.Mode' -as [type])) {
         Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
-namespace SuspectDisplay {
+namespace ScubaDisplay {
     public static class Mode {
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
         struct DEVMODE {
@@ -39,6 +39,6 @@ namespace SuspectDisplay {
         $device = try { [System.Windows.Forms.Screen]::PrimaryScreen.DeviceName } catch { $null }
     }
     if (-not $device) { return $null }
-    $m = [SuspectDisplay.Mode]::Get($device)
+    $m = [ScubaDisplay.Mode]::Get($device)
     if ($m -and $m[0] -gt 0) { , $m } else { $null }
 }

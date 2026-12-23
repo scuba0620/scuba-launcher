@@ -5,9 +5,9 @@
 #   scripts\merge-pipeline-seeds.ps1                      the player's pipelines folders and every build\pgo\*\play\cache
 #   scripts\merge-pipeline-seeds.ps1 -From <folder>, ...  these pipelines folders instead
 #   -DryRun                                               only says what would change
-# The join is the engine's own command, `victory-suspect.exe catalog merge` (-Engine, or the newest of build\engine),
+# The join is the engine's own command, `scuba-engine.exe catalog merge` (-Engine, or the newest of build\engine),
 # checked here against a second count. Then commit the two lists and seed_pipelines.rs, and run the tests of
-# suspect-game.
+# scuba-game.
 param(
     # Folders with drawn-pipelines.txt and quad-pipelines.txt. They are only read.
     [string[]]$From,
@@ -21,8 +21,8 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-$seeds = Join-Path $Repo 'engine\crates\suspect-game\src\seed_pipelines'
-$source = Join-Path $Repo 'engine\crates\suspect-game\src\seed_pipelines.rs'
+$seeds = Join-Path $Repo 'engine\crates\scuba-game\src\seed_pipelines'
+$source = Join-Path $Repo 'engine\crates\scuba-game\src\seed_pipelines.rs'
 $build = 'b99f876b74d4a77f'  # game build 1.0.2.1
 $kinds = [ordered]@{ drawn = 'drawn-pipelines.txt'; quad = 'quad-pipelines.txt' }
 
@@ -44,16 +44,16 @@ function Read-Keys([string]$path) {
 if (!$From) {
     $From = @(
         # The launcher gives the engines up to 2.0.0-beta the first folder, and the later ones the second.
-        Join-Path $env:LOCALAPPDATA 'VIctorySuspect\suspect-cache\pipelines'
-        Join-Path $env:LOCALAPPDATA 'VIctorySuspect\suspect-cache-2\pipelines'
+        Join-Path $env:LOCALAPPDATA 'ScubaPrivate2\scuba-cache\pipelines'
+        Join-Path $env:LOCALAPPDATA 'ScubaPrivate2\scuba-cache-2\pipelines'
         Get-ChildItem -Path (Join-Path $Repo 'build\pgo\*\play\cache\pipelines') -Directory -ErrorAction Ignore | ForEach-Object FullName
     ) | Where-Object { Test-Path -LiteralPath (Join-Path $_ $kinds.drawn) }
     if (!$From) { throw 'No list found: play once with this engine, or give -From <pipelines folder>.' }
 }
 if (!$Engine) {
-    $Engine = Get-ChildItem -Path (Join-Path $Repo 'build\engine\*\victory-suspect.exe') -ErrorAction Ignore |
+    $Engine = Get-ChildItem -Path (Join-Path $Repo 'build\engine\*\scuba-engine.exe') -ErrorAction Ignore |
         Where-Object { $_.FullName -notmatch 'pgo-train' } | Sort-Object LastWriteTime -Descending | Select-Object -First 1 -ExpandProperty FullName
-    if (!$Engine) { throw 'No engine in build\engine: give -Engine <victory-suspect.exe>.' }
+    if (!$Engine) { throw 'No engine in build\engine: give -Engine <scuba-engine.exe>.' }
 }
 
 $before = @{}; $all = @{}
@@ -62,7 +62,7 @@ foreach ($kind in $kinds.Keys) {
     $all[$kind] = [Collections.Generic.HashSet[string]]::new($before[$kind], [StringComparer]::Ordinal)
 }
 # The engine gets copies with nothing but the two lists: beside the player's there is shader code of the game.
-$work = Join-Path ([IO.Path]::GetTempPath()) "suspect-seeds-$PID"
+$work = Join-Path ([IO.Path]::GetTempPath()) "scuba-seeds-$PID"
 New-Item -ItemType Directory $work | Out-Null
 try {
     $inputs = @()
@@ -119,7 +119,7 @@ try {
     if ($DryRun) { Write-Output 'Nothing written (-DryRun).'; return }
     foreach ($kind in $kinds.Keys) { [IO.File]::WriteAllText((Join-Path $seeds "$kind-$build.txt"), $text[$kind]) }
     [IO.File]::WriteAllText($source, $count.Replace($rs, "(drawn.len(), quads.len()), ($($all.drawn.Count), $($all.quad.Count)))"))
-    Write-Output 'Written. Next: cargo test -p suspect-game seed_pipelines, and commit.'
+    Write-Output 'Written. Next: cargo test -p scuba-game seed_pipelines, and commit.'
 } finally {
     Remove-Item -LiteralPath $work -Recurse -Force
 }

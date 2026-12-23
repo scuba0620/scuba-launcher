@@ -230,7 +230,7 @@ fn num(v: Option<f64>, unit: &str) -> String {
 pub fn text(launcher: &str, pc: &crate::gpu::Pc, s: Option<&crate::sessions::Session>, secrets: &[String]) -> String {
     let mut t = String::new();
     let card = pc.card.clone().unwrap_or_default();
-    t += &format!("## Version / Versión\n- VIctory Suspect (NVIDIA Edition) {} (launcher {launcher})\n\n", s.map_or("-", |s| s.engine.as_str()));
+    t += &format!("## Version / Versión\n- Scuba Private (NVIDIA Edition) {} (launcher {launcher})\n\n", s.map_or("-", |s| s.engine.as_str()));
     t += &format!("## PC / Equipo\n- GPU and driver / GPU y driver: {} {} ({} MB VRAM), driver {}\n", card.name, card.arch_name, card.vram_mb, card.driver);
     t += &format!("- CPU (cores/threads): {} ({}/{})\n- RAM / VRAM: {} MB / {} MB\n", pc.cpu, pc.cores, pc.threads, pc.ram_mb, card.vram_mb);
     t += &format!("- Windows build: {}\n- Monitor: {}x{} @ {} Hz\n\n", pc.windows, pc.width, pc.height, pc.refresh);
@@ -259,7 +259,7 @@ pub fn text(launcher: &str, pc: &crate::gpu::Pc, s: Option<&crate::sessions::Ses
         t += &format!("- Device lost / Dispositivo perdido: {} (DRED: {})\n", if m.device_error.is_empty() { "yes" } else { &m.device_error }, if m.dred { "yes" } else { "no" });
     }
     t += &format!("- Streamline errors: {}\n- Log errors / Errores en el registro: {}\n\n", m.streamline_errors, m.errors);
-    t += "Read by the VIctory Suspect launcher from the engine's own files. \"-\": not measured. No paths or identifiers.\n";
+    t += "Read by the Scuba Private launcher from the engine's own files. \"-\": not measured. No paths or identifiers.\n";
     crate::redact::sanitize(&t, secrets)
 }
 
@@ -291,7 +291,7 @@ mod tests {
     }
 
     fn scratch(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("victory-suspect-report-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("scuba-engine-report-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir
@@ -350,21 +350,21 @@ mod tests {
     /// The settings file goes in readable, without the folders and names a value may hold.
     #[test]
     fn the_settings_file_goes_in_without_the_players_folders() {
-        use suspect_settings_core::toml::UnifiedDoc;
+        use scuba_settings_core::toml::UnifiedDoc;
         let dir = scratch("toml");
         let mut doc = UnifiedDoc::new();
         doc.set("graphics", "upscaler", "fsr");
-        doc.set("suspect", "fps_mode", "on");
+        doc.set("scuba", "fps_mode", "on");
         // "~" is removed at run time: the source holds no text that looks like a real path.
-        for (key, value) in [("SUSPECT_DLSS_PATH", "C~:\\Users\\pepe\\dlss"), ("SUSPECT_XESS_PATH", "\\Users\\pepe\\xess"), ("SUSPECT_LOG_FILE", "D~:/users/pepe/a.log"), ("SUSPECT_X_TOKEN", "abc123")] {
+        for (key, value) in [("SCUBA_DLSS_PATH", "C~:\\Users\\pepe\\dlss"), ("SCUBA_XESS_PATH", "\\Users\\pepe\\xess"), ("SCUBA_LOG_FILE", "D~:/users/pepe/a.log"), ("SCUBA_X_TOKEN", "abc123")] {
             doc.set("overrides", key, value.replace('~', "").as_str());
         }
-        let file = dir.join("suspect.toml");
+        let file = dir.join("scuba.toml");
         std::fs::write(&file, doc.to_toml()).unwrap();
-        let parts = Parts { summary: String::new(), pc: "{}".into(), config: "{}".into(), logs_dir: dir.join("logs"), files: vec![("suspect.toml".into(), file)], dump: None };
+        let parts = Parts { summary: String::new(), pc: "{}".into(), config: "{}".into(), logs_dir: dir.join("logs"), files: vec![("scuba.toml".into(), file)], dump: None };
         let zip = write(&dir.join("out"), &parts, &[], 1).unwrap();
-        let text = read(&zip).into_iter().find(|(n, _)| n == "suspect.toml").unwrap().1;
-        assert!(text.contains("upscaler = \"fsr\"") && text.contains("fps_mode = \"on\"") && text.contains("SUSPECT_DLSS_PATH"), "{text}");
+        let text = read(&zip).into_iter().find(|(n, _)| n == "scuba.toml").unwrap().1;
+        assert!(text.contains("upscaler = \"fsr\"") && text.contains("fps_mode = \"on\"") && text.contains("SCUBA_DLSS_PATH"), "{text}");
         for leak in ["pepe", "abc123"] {
             assert!(!text.contains(leak), "{leak}: {text}");
         }
@@ -374,7 +374,7 @@ mod tests {
     fn parts_with(dir: &Path, dump: Option<PathBuf>) -> Parts {
         let logs = dir.join("logs");
         std::fs::create_dir_all(&logs).unwrap();
-        std::fs::write(dir.join("crashes.log"), "unix time 1, process 2\nsuspect: panic on thread x: C~:\\Users\\pepe\\a\n".replace('~', "")).unwrap();
+        std::fs::write(dir.join("crashes.log"), "unix time 1, process 2\nscuba: panic on thread x: C~:\\Users\\pepe\\a\n".replace('~', "")).unwrap();
         Parts {
             summary: "report".into(),
             pc: "{}".into(),

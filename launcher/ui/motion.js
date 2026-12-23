@@ -150,5 +150,5 @@
     void root.offsetWidth;
     for (const s of groups.keys()) s.removeAttribute('data-initial');
   }
-  window.SuspectMotion=Object.freeze({mount,capture});
+  window.ScubaMotion=Object.freeze({mount,capture});
 })();

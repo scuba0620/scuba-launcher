@@ -1,4 +1,4 @@
-/* SUSPECT motion. The existing buttons and native form controls keep their semantics. */
+/* SCUBA motion. The existing buttons and native form controls keep their semantics. */
 .seg[data-motion] {
   --motion-ease:cubic-bezier(.22,.85,.25,1.08);
   position:relative; isolation:isolate; border-radius:999px; padding:3px;
@@ -49,14 +49,14 @@ select:not([multiple]):focus-visible,select:not([multiple]):open {border-color:v
     position-area:self-block-end span-self-inline-start; position-try-order:normal;
     position-try-fallbacks:self-block-start span-self-inline-start,self-block-end span-self-inline-end,self-block-start span-self-inline-end;
   }
-  select:not([multiple]):not([size]):open::picker(select) {animation:suspect-picker-in .17s cubic-bezier(.22,.8,.25,1) both}
+  select:not([multiple]):not([size]):open::picker(select) {animation:scuba-picker-in .17s cubic-bezier(.22,.8,.25,1) both}
   select:not([multiple]):not([size]) option {direction:inherit;text-align:start;padding:4px 12px;min-height:29px;border-radius:7px;cursor:pointer;gap:14px;white-space:normal;transition:background-color .12s,color .12s}
   select:not([multiple]):not([size]) option:checked {background:#bfe3da14;color:#fff;font-weight:600}
   select:not([multiple]):not([size]) option:is(:hover,:focus-visible) {background:#ffffff12;color:#fff;outline:0}
   select:not([multiple]):not([size]) option:checked:is(:hover,:focus-visible) {background:#bfe3da20}
   select:not([multiple]):not([size]) option::checkmark {order:1;margin-inline-start:auto;color:var(--green,#bfe3da)}
 }
-@keyframes suspect-picker-in {
+@keyframes scuba-picker-in {
   from {opacity:0;transform:scale(.985,.97)}
   to {opacity:1;transform:none}
 }
@@ -112,8 +112,8 @@ select.nav-lang:not([multiple]):not([size]) {
 .switch::after {transition:transform .26s cubic-bezier(.2,.8,.25,1.14),background-color .16s}
 nav button {border-radius:10px}
 nav button[aria-current="page"]::before {top:7px;bottom:7px;border-radius:4px}
-.dialog {animation:suspect-dialog .22s cubic-bezier(.22,.85,.25,1) both}
-@keyframes suspect-dialog {from{opacity:0;transform:translateY(7px) scale(.972)}to{opacity:1;transform:none}}
+.dialog {animation:scuba-dialog .22s cubic-bezier(.22,.85,.25,1) both}
+@keyframes scuba-dialog {from{opacity:0;transform:translateY(7px) scale(.972)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce) {
   .dialog,.switch::after, .btn,.card,nav button {animation:none!important;transition:none!important}
 }

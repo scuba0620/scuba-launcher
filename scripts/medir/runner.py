@@ -14,29 +14,29 @@ from pathlib import Path
 
 from . import compare, frames, plans, windows
 
-EXE = "victory-suspect.exe"
-GAMES = {EXE, "victory.exe", "suspect.exe"}
+EXE = "scuba-engine.exe"
+GAMES = {EXE, "victory.exe", "scuba.exe"}
 
 # Every run: no mods, no dialogs, nobody's keys, no generated frames, no cap, always the same weather rules.
-# SUSPECT_BENCH_LOCK_PHYSICAL_INPUT turns the engine's bench mode on, which skips most of suspect.toml:
-# SUSPECT_ENFORCE_PIPELINE puts it back (engine\apps\suspect\src\run.rs, should_enforce_pipeline).
+# SCUBA_BENCH_LOCK_PHYSICAL_INPUT turns the engine's bench mode on, which skips most of scuba.toml:
+# SCUBA_ENFORCE_PIPELINE puts it back (engine\apps\scuba\src\run.rs, should_enforce_pipeline).
 ALWAYS = {
-    "SUSPECT_BENCH_LOCK_PHYSICAL_INPUT": "1", "SUSPECT_ENFORCE_PIPELINE": "1", "SUSPECT_NO_MODS": "1", "SUSPECT_NO_ADVISOR": "1",
-    "SUSPECT_SKIP_INTRO": "1", "SUSPECT_ACHIEVEMENTS": "0", "SUSPECT_WEATHER": "off", "SUSPECT_FRAME_GENERATION": "off",
-    "SUSPECT_XESS_FG": "off", "SUSPECT_FRAME_WARP": "off", "SUSPECT_MFG_UNLOCKER": "0", "SUSPECT_VSYNC": "0",
-    "SUSPECT_SYNC_INTERVAL": "0", "SUSPECT_FRAME_RATE": "240", "SUSPECT_FRAME_PACING": "cap", "SUSPECT_UNFOCUSED_FPS": "0",
-    "SUSPECT_HDR": "0",
+    "SCUBA_BENCH_LOCK_PHYSICAL_INPUT": "1", "SCUBA_ENFORCE_PIPELINE": "1", "SCUBA_NO_MODS": "1", "SCUBA_NO_ADVISOR": "1",
+    "SCUBA_SKIP_INTRO": "1", "SCUBA_ACHIEVEMENTS": "0", "SCUBA_WEATHER": "off", "SCUBA_FRAME_GENERATION": "off",
+    "SCUBA_XESS_FG": "off", "SCUBA_FRAME_WARP": "off", "SCUBA_MFG_UNLOCKER": "0", "SCUBA_VSYNC": "0",
+    "SCUBA_SYNC_INTERVAL": "0", "SCUBA_FRAME_RATE": "240", "SCUBA_FRAME_PACING": "cap", "SCUBA_UNFOCUSED_FPS": "0",
+    "SCUBA_HDR": "0",
 }
 PICTURES = {
     # A small picture leaves the card idle, so the processor sets the pace: what builds and switches change is seen.
-    "light": {"SUSPECT_RESOLUTION": "1280x720", "SUSPECT_UPSCALER": "dlss", "SUSPECT_UPSCALER_SCALE": "ultra performance",
-              "SUSPECT_REFLEX": "off"},
-    # As the player has it in suspect.toml.
+    "light": {"SCUBA_RESOLUTION": "1280x720", "SCUBA_UPSCALER": "dlss", "SCUBA_UPSCALER_SCALE": "ultra performance",
+              "SCUBA_REFLEX": "off"},
+    # As the player has it in scuba.toml.
     "player": {},
 }
 # The plans as the owner reads them.
 CALLED = {"check": "prueba", "warm": "calentar", "same": "ruido", "variants": "versiones", "mixed": "interruptores", "confirm": "ganadores"}
-OURS = re.compile(r"^(SUSPECT|VICTORY)_", re.I)
+OURS = re.compile(r"^(SCUBA|VICTORY)_", re.I)
 
 
 @dataclass
@@ -129,7 +129,7 @@ class Runner:
         data = self._own(self.folder / "data")
         self._remove(data)
         shutil.copytree(self.folder / "data-original", data)
-        toml = data / "suspect.toml"
+        toml = data / "scuba.toml"
         if not toml.exists():  # the engine fills in its defaults only from a file that exists
             toml.write_text(f'[meta]\nconsole = "{self.plan["console"]}"\n', encoding="utf-8")
         return data
@@ -139,20 +139,20 @@ class Runner:
     def _command(self, step, home, data):
         program = self.folder / "programs" / step["program"] / EXE
         return [str(program), "run", self.plan["game"], "--execute", "--console", self.plan["console"], "--config",
-                str(data / "suspect.toml"), "--progress-file", str(home / "progress.json"), "--"]
+                str(data / "scuba.toml"), "--progress-file", str(home / "progress.json"), "--"]
 
     def environment(self, step, home, data, page, script):
         env = {k: v for k, v in os.environ.items() if not OURS.match(k)}
         env.update(ALWAYS, **PICTURES[self.plan["picture"]])
         env.update({
-            "SUSPECT_DATA_DIR": str(data), "SUSPECT_CACHE_DIR": str(self.folder / "cache"),
+            "SCUBA_DATA_DIR": str(data), "SCUBA_CACHE_DIR": str(self.folder / "cache"),
             # The player's settings.ini may name a folder of its own for these.
-            "SUSPECT_PIPELINE_CACHE_DIR": str(self.folder / "cache" / "pipelines"),
-            "SUSPECT_BENCH_ROUTE": str(self.folder / "route.txt"), "SUSPECT_FRAME_TIMES": str(home / "frames.txt"),
-            "SUSPECT_PGO_STOP_FILE": str(self.stop_file), "SUSPECT_QA_REMOTE": page,
+            "SCUBA_PIPELINE_CACHE_DIR": str(self.folder / "cache" / "pipelines"),
+            "SCUBA_BENCH_ROUTE": str(self.folder / "route.txt"), "SCUBA_FRAME_TIMES": str(home / "frames.txt"),
+            "SCUBA_PGO_STOP_FILE": str(self.stop_file), "SCUBA_QA_REMOTE": page,
         })
         if script:
-            env["SUSPECT_INPUT_SCRIPT"] = str(script)
+            env["SCUBA_INPUT_SCRIPT"] = str(script)
         env.update({name: self.plan["switches"][name] for name in step["on"]})
         return env
 
@@ -182,7 +182,7 @@ class Runner:
         began, process, page = time.monotonic(), None, None
         try:
             data = self._fresh_data()
-            name = f"Local\\SuspectMeasure-{os.getpid()}-{number}"
+            name = f"Local\\ScubaMeasure-{os.getpid()}-{number}"
             page = windows.Page(name)
             env = self.environment(step, home, data, name, self._menu_script(home, limit) if by_script else None)
             command = self.command(step, home, data)
@@ -318,7 +318,7 @@ class Runner:
             z["seconds"] = lengths[z["name"]]
         path = home / "frames.txt"
         if not path.exists():
-            return "el motor no escribió los tiempos (SUSPECT_FRAME_TIMES): ¿esta versión los tiene?"
+            return "el motor no escribió los tiempos (SCUBA_FRAME_TIMES): ¿esta versión los tiene?"
         settings, blocks = frames.read(path)
         lost = [s for s in step["on"] if f"{s}={self.plan['switches'][s]}" not in settings.split()]
         if settings and lost:
@@ -352,7 +352,7 @@ class Runner:
                 return "había fotogramas generados: la medida no vale"
             record["seen"] = seen
         else:
-            warn("sin la página de estado del motor (SUSPECT_QA_REMOTE)")
+            warn("sin la página de estado del motor (SCUBA_QA_REMOTE)")
         return None
 
     # ---- Before a run ----
@@ -440,7 +440,7 @@ class Runner:
             tries, good = session.tries.get(s["id"], []), session.good(s)
             last = good or (tries[-1] if tries else None)
             mark = "bien  " if good else "FALLÓ " if last and last["state"] == "failed" else "      "
-            line = f"  {s['id']:>3} {mark} {CALLED[s['plan']]:<13} {s['program']}" + (f"  [{', '.join(x.removeprefix('SUSPECT_') for x in s['on'])}]" if s["on"] else "")
+            line = f"  {s['id']:>3} {mark} {CALLED[s['plan']]:<13} {s['program']}" + (f"  [{', '.join(x.removeprefix('SCUBA_') for x in s['on'])}]" if s["on"] else "")
             if last and last["state"] != "interrupted":
                 line += f"  {last['seconds'] / 60:.0f} min" + (f"  {last['fps']} FPS".replace(".", ",") if "fps" in last else "")
                 line += "".join(f"\n        aviso: {w}" for w in last.get("warnings", [])) + (f"\n        {last['why']}" if last["why"] else "")

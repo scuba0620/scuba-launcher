@@ -65,7 +65,7 @@ fn require_shared(root: &Path) -> Result<(), String> {
 fn assemble_radio(src: &Path, destination: &Path) -> Result<(), String> {
     use std::io::{Read, Seek, SeekFrom, Write};
     const RUNTIME: u64 = 39_896_374;
-    let (before, after) = include_bytes!("radio-suspect.dat").split_at(2_857_218);
+    let (before, after) = include_bytes!("radio-scuba.dat").split_at(2_857_218);
     check(src, RHASH)?;
     let mut upstream = fs::File::open(src).map_err(|_| ERR)?;
     upstream.seek(SeekFrom::Start(2_861_295)).map_err(|_| ERR)?;
@@ -87,7 +87,7 @@ fn install(root: &Path, payload: &Path, radio: bool) -> Result<(), String> {
     {
         return Err(CONFLICT.into());
     }
-    let stage = root.join(format!(".suspect-install-{}", std::process::id()));
+    let stage = root.join(format!(".scuba-install-{}", std::process::id()));
     fs::create_dir(&stage).map_err(|_| ERR)?;
     let result = (|| {
         fs::create_dir_all(stage.join("community")).map_err(|_| ERR)?;
@@ -148,9 +148,9 @@ fn engine_idle() -> bool {
 #[test]
 #[ignore = "Network integration, only in a dedicated temporary directory"]
 fn github_packages() {
-    let base = PathBuf::from(std::env::var_os("SUSPECT_TEST_BUNDLE").unwrap());
+    let base = PathBuf::from(std::env::var_os("SCUBA_TEST_BUNDLE").unwrap());
     assert!(base.starts_with(std::env::temp_dir()) && base.join("disposable.test").is_file());
-    fs::write(base.join("victory-suspect.exe"), b"fixture").unwrap();
+    fs::write(base.join("scuba-engine.exe"), b"fixture").unwrap();
     crate::shared_vise::install(&base).unwrap();
     let home = Home {
         root: base.join("home"),
@@ -170,10 +170,10 @@ fn github_packages() {
 #[test]
 #[ignore = "Local archive integration test, never runs third-party software"]
 fn real_packages() {
-    let base = PathBuf::from(std::env::var_os("SUSPECT_TEST_BUNDLE").unwrap());
+    let base = PathBuf::from(std::env::var_os("SCUBA_TEST_BUNDLE").unwrap());
     assert!(base.starts_with(std::env::temp_dir()) && base.join("disposable.test").is_file());
-    let source = PathBuf::from(std::env::var_os("SUSPECT_TEST_PACKAGES").unwrap());
-    fs::write(base.join("victory-suspect.exe"), b"fixture").unwrap();
+    let source = PathBuf::from(std::env::var_os("SCUBA_TEST_PACKAGES").unwrap());
+    fs::write(base.join("scuba-engine.exe"), b"fixture").unwrap();
     crate::shared_vise::install(&base).unwrap();
     let e = source.join("VI-Emotes-v2.0.1.zip");
     let r = source.join("SpotifyRadioSetup-upstream-2.0.1.exe");
@@ -196,9 +196,9 @@ fn real_packages() {
 #[test]
 #[ignore = "Full network test. Checks setup without starting it or accessing the game."]
 fn github_radio() {
-    let base = PathBuf::from(std::env::var_os("SUSPECT_TEST_BUNDLE").unwrap());
+    let base = PathBuf::from(std::env::var_os("SCUBA_TEST_BUNDLE").unwrap());
     assert!(base.starts_with(std::env::temp_dir()) && base.join("disposable.test").is_file());
-    fs::write(base.join("victory-suspect.exe"), b"fixture").unwrap();
+    fs::write(base.join("scuba-engine.exe"), b"fixture").unwrap();
     crate::shared_vise::install(&base).unwrap();
     let home = Home {
         root: base.join("home"),
@@ -225,7 +225,7 @@ fn github_radio() {
 #[cfg(test)]
 #[test]
 fn rejects_mismatched_download() {
-    let p = std::env::temp_dir().join(format!("suspect-bad-radio-{}", std::process::id()));
+    let p = std::env::temp_dir().join(format!("scuba-bad-radio-{}", std::process::id()));
     fs::create_dir(&p).unwrap();
     fs::write(p.join("bad"), b"untrusted").unwrap();
     assert!(assemble_radio(&p.join("bad"), &p.join("setup")).is_err());

@@ -25,7 +25,7 @@ pub use runtime::Runtime;
 pub(crate) use runtime::{engine_package, install_package, runtime_bytes, runtime_installed};
 
 pub const BASE: &str = "https://github.com/DKSus17/Suspect/releases/latest/download/";
-pub const PROJECT: &str = "victory-suspect";
+pub const PROJECT: &str = "scuba-engine";
 /// Where the project publishes its releases.
 pub const RELEASES: &str = "https://github.com/DKSus17/Suspect/releases/download/";
 /// The engine this launcher came out with. It needs no manifest: its size and SHA-256 are in the program.
@@ -129,15 +129,15 @@ fn release_address(r: &Release, base: &str, engine_package: bool) -> bool {
     }
     if engine_package {
         engine::tag_ok(&r.tag) && !r.tag.ends_with('.') && hex64(&r.exe_sha256)
-            && file == format!("VIctory-Suspect-Engine-{version}.zip")
+            && file == format!("Scuba-Private-Engine-{version}.zip")
             && r.runtime.as_ref().is_none_or(|rt| rt.valid(r, base))
     } else {
-        file == "VIctory-Suspect-Launcher.exe" && r.runtime.is_none()
+        file == "Scuba-Private-Launcher.exe" && r.runtime.is_none()
     }
 }
 
 pub fn recommended<'a>(m: &'a Manifest, selected: Option<&Installed>) -> Option<&'a Release> {
-    // From an engine with `suspect.toml` never back to one without, which a build's number may hide.
+    // From an engine with `scuba.toml` never back to one without, which a build's number may hide.
     let onward = |r: &Release, i: &Installed| dialect::of(i) != Dialect::Toml || dialect::later(&r.version);
     m.engines.iter()
         .filter(|r| selected.is_none_or(|i| engine::version_key(&r.version) > engine::version_key(&i.version) && onward(r, i)))
@@ -150,7 +150,7 @@ pub fn offered<'a>(m: &'a Manifest, selected: Option<&Installed>, own: Option<&R
     recommended(m, selected).filter(|r| own.is_none_or(|o| engine::version_key(&r.version) >= engine::version_key(&o.version)))
 }
 
-/// Whether `r` goes on with the shaders in `cache`, the one of every engine with `suspect.toml`: what is there
+/// Whether `r` goes on with the shaders in `cache`, the one of every engine with `scuba.toml`: what is there
 /// counts, not which engine is chosen now. `None` when it cannot be told: `r` has no word, or none of the engines
 /// that made what is there had one.
 pub fn keeps_shaders(r: &Release, cache: &Path) -> Option<bool> {
@@ -252,7 +252,7 @@ fn seen_file(home: &Home) -> PathBuf {
 
 fn client() -> Result<reqwest::Client, String> {
     reqwest::Client::builder()
-        .user_agent(concat!("VIctory-Suspect-Launcher/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("Scuba-Private-Launcher/", env!("CARGO_PKG_VERSION")))
         .https_only(true)
         .referer(false)
         .redirect(reqwest::redirect::Policy::custom(|hop| {
@@ -587,7 +587,7 @@ mod tests {
     fn release(tag: &str) -> Release {
         let version = tag.trim_start_matches('v');
         Release { version: version.into(), tag: tag.into(),
-            url: format!("{RELEASES}{tag}/VIctory-Suspect-Engine-{version}.zip"), size: 10,
+            url: format!("{RELEASES}{tag}/Scuba-Private-Engine-{version}.zip"), size: 10,
             sha256: "ab".repeat(32), exe_sha256: "cd".repeat(32), ..Default::default() }
     }
     fn manifest() -> Manifest {
@@ -617,15 +617,15 @@ mod tests {
         let mut r = release("v1.2.0");
         assert!(release_address(&r, RELEASES, true));
         assert!(!release_address(&r, RELEASES, false));
-        for other in ["VIctory-Suspect-v1.2.0.zip", "Source.zip", "nested/x.zip", "../other.zip",
-                      "VIctory-Suspect-Engine-1.2.1.zip", "VIctory-Suspect-Engine-1.2.0.zip?token=other"] {
+        for other in ["Scuba-Private-v1.2.0.zip", "Source.zip", "nested/x.zip", "../other.zip",
+                      "Scuba-Private-Engine-1.2.1.zip", "Scuba-Private-Engine-1.2.0.zip?token=other"] {
             r.url = format!("{RELEASES}v1.2.0/{other}");
             assert!(!release_address(&r, RELEASES, true));
         }
-        r.url = format!("{RELEASES}v1.2.0/VIctory-Suspect-Launcher.exe");
+        r.url = format!("{RELEASES}v1.2.0/Scuba-Private-Launcher.exe");
         assert!(release_address(&r, RELEASES, false));
         assert!(!release_address(&r, RELEASES, true));
-        r.url = r.url.replace("DKSus17/Suspect", "other/other");
+        r.url = r.url.replace("DKSus17/Scuba", "other/other");
         assert!(!release_address(&r, RELEASES, false));
     }
 
@@ -634,7 +634,7 @@ mod tests {
     fn the_release_scripts_name_the_engine_as_it_is_downloaded() {
         let named = |file: &str, version: &str| {
             let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").join(file)).unwrap_or_else(|e| panic!("{file}: {e}"));
-            let names: Vec<String> = text.split("VIctory-Suspect-").skip(1).filter_map(|rest| Some(format!("VIctory-Suspect-{}.zip", rest.split_once(".zip")?.0))).filter(|n| n.contains(version)).collect();
+            let names: Vec<String> = text.split("Scuba-Private-").skip(1).filter_map(|rest| Some(format!("Scuba-Private-{}.zip", rest.split_once(".zip")?.0))).filter(|n| n.contains(version)).collect();
             assert!(!names.is_empty(), "{file} names no package");
             for name in names {
                 let mut r = release("v2.0.0");
@@ -716,15 +716,15 @@ mod tests {
     #[ignore = "run by mantenimiento/preparar_github.py"]
     fn publishers_list() {
         let of = |name: &str| std::env::var(name).unwrap_or_else(|_| panic!("{name} is not set"));
-        let trusted = std::fs::read_to_string(of("SUSPECT_LIST_KEYS")).expect("LIST_KEYS_UNREADABLE");
+        let trusted = std::fs::read_to_string(of("SCUBA_LIST_KEYS")).expect("LIST_KEYS_UNREADABLE");
         let trusted = keys(trusted.trim_start_matches('\u{feff}'));
-        let list = PathBuf::from(of("SUSPECT_LIST"));
+        let list = PathBuf::from(of("SCUBA_LIST"));
         let bytes = std::fs::read(&list).expect("LIST_UNREADABLE");
         let sig = PathBuf::from(format!("{}.sig", list.display()));
         // `0` for the list published before: only its signature and its addresses count, not its day.
-        let now = if of("SUSPECT_LIST_DO") == "previous" { 0 } else { home::now() };
-        let last = of("SUSPECT_LIST_LAST").parse().expect("LIST_LAST");
-        if of("SUSPECT_LIST_DO") == "sign" {
+        let now = if of("SCUBA_LIST_DO") == "previous" { 0 } else { home::now() };
+        let last = of("SCUBA_LIST_LAST").parse().expect("LIST_LAST");
+        if of("SCUBA_LIST_DO") == "sign" {
             use std::io::Read;
             let mut seed = [0u8; 32];
             std::io::stdin().read_exact(&mut seed).expect("LIST_NO_KEY");
@@ -853,7 +853,7 @@ mod tests {
     #[test]
     fn an_update_says_whether_the_shaders_serve_on() {
         let s = Scratch::new("update-words");
-        let cache = s.0.root.join("suspect-cache-2");
+        let cache = s.0.root.join("scuba-cache-2");
         let (one, other) = ("ab".repeat(32), "cd".repeat(32));
         let release = |version: &str, shaders: &str| Release { version: version.into(), shaders: shaders.into(), ..Default::default() };
         let keeps = |version: &str, shaders: &str| keeps_shaders(&release(version, shaders), &cache);
@@ -914,7 +914,7 @@ mod tests {
     }
 
     /// A build of this repository, as a folder or its ZIP: flat, with its `build-info.json`; its program says that
-    /// its settings are in `suspect.toml`, whatever its number.
+    /// its settings are in `scuba.toml`, whatever its number.
     #[test]
     fn should_know_a_build_of_this_repository_by_its_program() {
         let s = Scratch::new("local-later");

@@ -17,7 +17,7 @@ def write_run(folder, step, number, zones=None, state="good", gain=0.0, seed=0, 
     """A run folder as measure-engine.py leaves it, with a frame time file in the engine's format."""
     home = folder / "runs" / f"{number:02}-{step['plan']}-{step['program']}"
     home.mkdir(parents=True)
-    start, spans, lines = 1_766_000_000_000, [], ["# settings SUSPECT_NO_MODS=1"]
+    start, spans, lines = 1_766_000_000_000, [], ["# settings SCUBA_NO_MODS=1"]
     if state == "good":
         at = float(start)
         # What is before the route must not count: slow frames of the loading.
@@ -165,7 +165,7 @@ class Files(unittest.TestCase):
 
 class Sessions(unittest.TestCase):
     def test_a_whole_night_with_a_crashed_run(self):
-        switches = [f"SUSPECT_S{i}" for i in range(10)]
+        switches = [f"SCUBA_S{i}" for i in range(10)]
         steps, runs = [], []
 
         def add(plan, program="base", on=(), **how):
@@ -208,7 +208,7 @@ class Sessions(unittest.TestCase):
             self.assertIn(word, text)
 
     def test_a_switch_that_breaks_the_game_is_never_a_winner(self):
-        switches = [f"SUSPECT_S{i}" for i in range(10)]
+        switches = [f"SCUBA_S{i}" for i in range(10)]
         with tempfile.TemporaryDirectory() as d:
             folder, steps, n = Path(d), [], 0
             for i, row in enumerate(plans.plackett_burman(10)):
@@ -223,12 +223,12 @@ class Sessions(unittest.TestCase):
                 write_run(folder, step, n, seed=i, gain=0.2 * (switches[0] in on))
             make_session(folder, steps, switches)
             result = compare.analyse(compare.Session(folder), REPS)
-        self.assertTrue(result["mixed"]["effects"][switches[0]]["suspect"])
+        self.assertTrue(result["mixed"]["effects"][switches[0]]["scuba"])
         self.assertEqual(compare.winners(result), [])
         self.assertIn("FALLA: no usar", compare.text(result))
 
     def test_a_switch_that_never_runs_is_named_though_the_rest_cannot_be_told_apart(self):
-        switches = [f"SUSPECT_S{i}" for i in range(10)]
+        switches = [f"SCUBA_S{i}" for i in range(10)]
         with tempfile.TemporaryDirectory() as d:
             folder, steps = Path(d), []
             for i, row in enumerate(plans.plackett_burman(10)):
@@ -238,8 +238,8 @@ class Sessions(unittest.TestCase):
                 write_run(folder, steps[-1], i, seed=i, state="failed" if bad else "good", why="se cerró solo" if bad else "")
             make_session(folder, steps, switches)
             result = compare.analyse(compare.Session(folder), REPS)
-        self.assertEqual((result["mixed"]["enough"], result["mixed"]["suspects"]), (False, [switches[3]]))
-        self.assertIn("El juego falla con esto puesto, quítalo de la lista: SUSPECT_S3", compare.text(result))
+        self.assertEqual((result["mixed"]["enough"], result["mixed"]["scubas"]), (False, [switches[3]]))
+        self.assertIn("El juego falla con esto puesto, quítalo de la lista: SCUBA_S3", compare.text(result))
 
     def test_nothing_measured_yet(self):
         with tempfile.TemporaryDirectory() as d:

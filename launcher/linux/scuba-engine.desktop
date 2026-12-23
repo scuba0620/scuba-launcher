@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Scuba Private
+Comment=The game's window, started by Scuba Private Launcher
+Exec="@PROGRAM@" --play
+Icon=scuba-engine-launcher
+Terminal=false
+NoDisplay=true
+StartupWMClass=scuba-engine.exe

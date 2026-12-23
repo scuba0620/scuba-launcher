@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The HDR tone mapping of the title's final composite as one function of our own code: what
-// suspect joins into the composite the translator makes on the player's PC, at the composite's
+// scuba joins into the composite the translator makes on the player's PC, at the composite's
 // sample of its second grading LUT (console 0x1118 in 7c649c422f6208e4). Nothing of the title's
 // program is in this file: the values it works on are handed to it.
 //
@@ -23,7 +23,7 @@ cbuffer RenoDXConfig : register(b13, space50)
     float rdx_tone_map_type;        // 0=Vanilla, 1=RenoDRT, 2=ACES, 3=DICE, 4=Reinhard
     float rdx_peak_nits;            // Target display peak brightness (nits)
     float rdx_game_nits;            // Game paper white brightness (nits, ref 203)
-    uint  rdx_heap_view_slot;       // Host suspect heap_view_slot (e.g. 606783; auto-detected from DXIL)
+    uint  rdx_heap_view_slot;       // Host scuba heap_view_slot (e.g. 606783; auto-detected from DXIL)
     float rdx_exposure;             // Linear exposure multiplier (1.0 = neutral)
     float rdx_highlights;           // Highlight gain/power (1.0 = neutral)
     float rdx_shadows;              // Shadow lift/depth (1.0 = neutral)
@@ -60,7 +60,7 @@ cbuffer RenoDXConfig : register(b13, space50)
 
 static const float3 RDX_AP1_LUMA = float3(0.272228718f, 0.674081683f, 0.0536895208f);
 
-// Safe raw-buffer byte offset matching suspect-shader's unsigned wrap guard + 2^31-64 clamp
+// Safe raw-buffer byte offset matching scuba-shader's unsigned wrap guard + 2^31-64 clamp
 uint rdx_safe_raw_off(uint base_off, uint field_off)
 {
     uint sum = base_off + field_off;
@@ -296,7 +296,7 @@ float3 rdx_apply_user_grading(float3 c, float peak)
 
 
 
-float3 suspect_hdr_join(float3 lut_result, float3 ungraded, float3 grade_log, float lut_scale, float lut_offset,
+float3 scuba_hdr_join(float3 lut_result, float3 ungraded, float3 grade_log, float lut_scale, float lut_offset,
                      Texture3D<float4> lut, SamplerState lut_sampler, bool is_hdr, float2 position)
 {
     float3 rdx_out = lut_result;
@@ -489,7 +489,7 @@ float3 suspect_hdr_join(float3 lut_result, float3 ungraded, float3 grade_log, fl
 
                     rdx_out = rdx_mapped * rdx_pw_units;
 
-                    // An HDR screenshot (suspect-gpu hdrshot.rs, tone mapper 10 or 11): the scene before the
+                    // An HDR screenshot (scuba-gpu hdrshot.rs, tone mapper 10 or 11): the scene before the
                     // tone mapping instead, ungraded (10) or through the game's grade (11), 100 nits a unit,
                     // and a marker in the top left corner (red or blue) for the frame read back.
                     if (rdx_tm >= 10)

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! One answer for a setting chosen both here and in the game's own menu (F10): the later choice.
 //!
-//! A start sends the options chosen here over the game's file (`VICTORY_F10_START`). When the
+//! A start sends the options chosen here over the game's file (`SCUBA_F10_START`). When the
 //! player then changes one of them in F10, the engine writes the new value and, in the file's
 //! `launcher_passed` line, which value of ours it took the place of. This module reads that line,
 //! takes the menu's value as the launcher's own and clears it, so that the next start and this
@@ -317,7 +317,7 @@ mod tests {
     fn should_go_back_to_the_stable_settings_and_keep_the_former_ones() {
         let s = Scratch::new("stable");
         let mut cfg = with(&[("upscaler", "dlss"), ("resolution", "1920x1080")]);
-        cfg.experiments.insert("SUSPECT_NV_FEED_QUEUES".into(), "1".into());
+        cfg.experiments.insert("SCUBA_NV_FEED_QUEUES".into(), "1".into());
         cfg.save(&s.0).unwrap();
         put(&s.0, "settings.ini", "ray_tracing = full\n");
         assert_eq!((stable_since(&s.0), back_to_stable(&s.0, &mut cfg)), (None, Err("no_stable".into())));
@@ -330,7 +330,7 @@ mod tests {
         assert_eq!((cfg.options.len(), cfg.experiments.len()), (1, 0));
         assert_eq!(Config::load(&s.0), cfg);
         let former = std::fs::read_to_string(s.0.launcher().join("config.before-stable.json")).unwrap();
-        assert!(former.contains("SUSPECT_NV_FEED_QUEUES") && former.contains("dlss"));
+        assert!(former.contains("SCUBA_NV_FEED_QUEUES") && former.contains("dlss"));
     }
 
     #[test]

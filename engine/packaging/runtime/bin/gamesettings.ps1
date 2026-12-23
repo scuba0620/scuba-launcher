@@ -11,7 +11,7 @@ function Get-GameSettingsPath([string]$root) {
     Join-Path (Join-Path (Join-Path $root 'data') $tid) 'settings.ini'
 }
 # The file as the game writes it at its first start (every option at default, with its comments), made by
-# `victory-suspect.exe settings-template` when the package is built: the launcher shows the F10 options from it before
+# `scuba-engine.exe settings-template` when the package is built: the launcher shows the F10 options from it before
 # the game has run, and the file is started from it when the launcher changes one first.
 function Get-GameSettingsTemplate { Join-Path $(if ($Bin) { $Bin } else { $PSScriptRoot }) 'settings-template.ini' }
 

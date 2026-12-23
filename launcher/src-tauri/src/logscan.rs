@@ -274,22 +274,22 @@ mod tests {
         s.finish()
     }
 
-    const LOG: &str = "2026-12-16T01:00:00.000000Z  INFO suspect_gpu::host: times between presents over 248 frames: shortest 1.0 ms, median 4.0, 95th percentile 17.2, 99th 17.6, longest 577.0; change\n\
-2026-12-16T01:00:00.000000Z  INFO suspect_gpu::host: 250.0 fps, 4.0 ms/frame (0.3 ms preparing: copies 0.0 ms 0.0 MB; 0.0 ms on the GPU; 0.0 ms copying back 0.0 MB), 2 draws/frame; dropped per frame: 0\n\
-2026-12-16T01:02:00.000000Z  INFO suspect_gpu::host: times between presents over 125 frames: shortest 34.4 ms, median 40.0, 95th percentile 49.7, 99th 50.0, longest 56.7; change\n\
-\x1b[2m2026-12-16T01:02:00.000000Z\x1b[0m \x1b[32m INFO\x1b[0m suspect_gpu::host: 25.0 fps, 40.0 ms/frame (6.5 ms preparing: copies 0.4 ms 1.0 MB; 21.5 ms on the GPU; 0.0 ms copying back 0.0 MB), 6300 draws/frame; dropped per frame: 0\n\
-2026-12-16T01:02:01.000000Z  WARN suspect_gpu::host: hitch: frame interval exceeded threshold dt_ms=179.5 present_ms=0.2\n\
-2026-12-16T01:02:02.000000Z  INFO suspect_gpu::cardmem: card memory summary pools=Streamed 995 card_mb=2878 budget_mb=7250 target_mb=7023 pool_mb=0\n\
-2026-12-16T01:02:02.000000Z  INFO suspect_gpu::cardmem: card memory: the PC's shared memory in use (NVIDIA) shared_mb=212 shared_budget_mb=15000\n\
-2026-12-16T01:02:03.000000Z  INFO suspect_gpu::cardmem: card memory summary pools=Streamed 995 card_mb=5491 budget_mb=5155 target_mb=4995 pool_mb=0\n\
-\x1b[2m2026-12-16T01:02:03.000000Z\x1b[0m \x1b[32m INFO\x1b[0m \x1b[2msuspect_gpu::cardmem\x1b[0m\x1b[2m:\x1b[0m card memory: the PC's shared memory in use (NVIDIA) \x1b[3mshared_mb\x1b[0m\x1b[2m=\x1b[0m900 \x1b[3mshared_budget_mb\x1b[0m\x1b[2m=\x1b[0m15000\n";
+    const LOG: &str = "2026-12-16T01:00:00.000000Z  INFO scuba_gpu::host: times between presents over 248 frames: shortest 1.0 ms, median 4.0, 95th percentile 17.2, 99th 17.6, longest 577.0; change\n\
+2026-12-16T01:00:00.000000Z  INFO scuba_gpu::host: 250.0 fps, 4.0 ms/frame (0.3 ms preparing: copies 0.0 ms 0.0 MB; 0.0 ms on the GPU; 0.0 ms copying back 0.0 MB), 2 draws/frame; dropped per frame: 0\n\
+2026-12-16T01:02:00.000000Z  INFO scuba_gpu::host: times between presents over 125 frames: shortest 34.4 ms, median 40.0, 95th percentile 49.7, 99th 50.0, longest 56.7; change\n\
+\x1b[2m2026-12-16T01:02:00.000000Z\x1b[0m \x1b[32m INFO\x1b[0m scuba_gpu::host: 25.0 fps, 40.0 ms/frame (6.5 ms preparing: copies 0.4 ms 1.0 MB; 21.5 ms on the GPU; 0.0 ms copying back 0.0 MB), 6300 draws/frame; dropped per frame: 0\n\
+2026-12-16T01:02:01.000000Z  WARN scuba_gpu::host: hitch: frame interval exceeded threshold dt_ms=179.5 present_ms=0.2\n\
+2026-12-16T01:02:02.000000Z  INFO scuba_gpu::cardmem: card memory summary pools=Streamed 995 card_mb=2878 budget_mb=7250 target_mb=7023 pool_mb=0\n\
+2026-12-16T01:02:02.000000Z  INFO scuba_gpu::cardmem: card memory: the PC's shared memory in use (NVIDIA) shared_mb=212 shared_budget_mb=15000\n\
+2026-12-16T01:02:03.000000Z  INFO scuba_gpu::cardmem: card memory summary pools=Streamed 995 card_mb=5491 budget_mb=5155 target_mb=4995 pool_mb=0\n\
+\x1b[2m2026-12-16T01:02:03.000000Z\x1b[0m \x1b[32m INFO\x1b[0m \x1b[2mscuba_gpu::cardmem\x1b[0m\x1b[2m:\x1b[0m card memory: the PC's shared memory in use (NVIDIA) \x1b[3mshared_mb\x1b[0m\x1b[2m=\x1b[0m900 \x1b[3mshared_budget_mb\x1b[0m\x1b[2m=\x1b[0m15000\n";
 
     #[test]
     fn should_read_the_played_windows_and_leave_menus_out() {
         let s = scan(LOG);
         assert_eq!((s.real_fps, s.world_fps, s.light_fps, s.windows), (Some(25.0), Some(25.0), None, 1));
         assert_eq!((s.prep_ms, s.gpu_ms, s.gpu_wait_ms, s.draws), (Some(6.5), None, Some(21.5), Some(6300.0)));
-        let rates = scan(&format!("{LOG}2026-12-16T01:02:03.100000Z  INFO suspect_gpu::overlay::perf: frame rates: presented_fps=50.0 card_busy_pct=95 card_busy_ms=38.0\n"));
+        let rates = scan(&format!("{LOG}2026-12-16T01:02:03.100000Z  INFO scuba_gpu::overlay::perf: frame rates: presented_fps=50.0 card_busy_pct=95 card_busy_ms=38.0\n"));
         assert_eq!((rates.presented_fps, rates.gpu_ms), (Some(50.0), Some(38.0)));
         assert_eq!((s.hitches, s.hitches_100, s.worst_hitch_ms, s.minutes), (1, 1, 179.5, 2.0));
         assert_eq!(s.presented_fps, None, "not said: not made up");
@@ -305,9 +305,9 @@ mod tests {
     #[test]
     fn should_name_a_lost_device_and_streamline_errors() {
         let s = scan(
-            "2026-12-16T01:00:00.000000Z  WARN suspect_gpu::streamline: Streamline: [01-43-20][streamline][error][tid:1912] slSetTag failed\n\
-2026-12-16T01:00:01.000000Z ERROR suspect_gpu::host: host GPU device removed: DXGI_ERROR_DEVICE_HUNG (0x887A0006); page fault at GPU address 0x1\n\
-2026-12-16T01:00:01.000000Z ERROR suspect_gpu::host: Present: DXGI_ERROR_DEVICE_REMOVED\n",
+            "2026-12-16T01:00:00.000000Z  WARN scuba_gpu::streamline: Streamline: [01-43-20][streamline][error][tid:1912] slSetTag failed\n\
+2026-12-16T01:00:01.000000Z ERROR scuba_gpu::host: host GPU device removed: DXGI_ERROR_DEVICE_HUNG (0x887A0006); page fault at GPU address 0x1\n\
+2026-12-16T01:00:01.000000Z ERROR scuba_gpu::host: Present: DXGI_ERROR_DEVICE_REMOVED\n",
         );
         assert!(s.device_lost && s.dred && !s.panicked);
         assert_eq!((s.device_error.as_str(), s.streamline_errors, s.errors, s.warnings), ("DXGI_ERROR_DEVICE_HUNG", 1, 2, 1));
@@ -319,20 +319,20 @@ mod tests {
     #[test]
     fn should_read_the_lines_of_the_later_engines() {
         let s = scan(
-            "2026-12-22T01:00:00.000000Z  INFO suspect_gpu::host: times between presents over 125 frames: shortest 34.4 ms, median 40.0, 95th percentile 49.7, 99th 50.0, longest 56.7; change\n\
-2026-12-22T01:00:00.000000Z  INFO suspect_gpu::host: 25.0 fps, 40.0 ms/frame (6.5 ms preparing: copies 0.4 ms 1.0 MB; 21.5 ms on the GPU; 0.0 ms copying back 0.0 MB), 6300 draws/frame; dropped per frame: 0 without a host pipeline (0 being made), 0 indirect executions; card 95% busy\n  \
+            "2026-12-22T01:00:00.000000Z  INFO scuba_gpu::host: times between presents over 125 frames: shortest 34.4 ms, median 40.0, 95th percentile 49.7, 99th 50.0, longest 56.7; change\n\
+2026-12-22T01:00:00.000000Z  INFO scuba_gpu::host: 25.0 fps, 40.0 ms/frame (6.5 ms preparing: copies 0.4 ms 1.0 MB; 21.5 ms on the GPU; 0.0 ms copying back 0.0 MB), 6300 draws/frame; dropped per frame: 0 without a host pipeline (0 being made), 0 indirect executions; card 95% busy\n  \
 card memory, the system's count: the card's own in use 9012 MB of a budget of 10300 MB, the PC's shared with the card in use 312 MB of 15000 MB\n\
-2026-12-22T01:00:05.000000Z  INFO suspect_gpu::host: video memory as the system counts it, at the end: the card's own: budget 8000 MB, in use 10400 MB, 100 MB could still be reserved, 0 MB reserved; the PC's shared with the card: budget 15000 MB, in use 700 MB, 7000 MB could still be reserved, 0 MB reserved\n\
-2026-12-22T01:00:06.000000Z  WARN suspect_gpu::slfg: Streamline: DLSS-G is not supported here: the adapter is not supported (5)\n\
-2026-12-22T01:00:06.000000Z  WARN suspect_gpu::slfg: Streamline: slSetD3DDevice failed: invalid state (12); frame generation through it stays off\n\
+2026-12-22T01:00:05.000000Z  INFO scuba_gpu::host: video memory as the system counts it, at the end: the card's own: budget 8000 MB, in use 10400 MB, 100 MB could still be reserved, 0 MB reserved; the PC's shared with the card: budget 15000 MB, in use 700 MB, 7000 MB could still be reserved, 0 MB reserved\n\
+2026-12-22T01:00:06.000000Z  WARN scuba_gpu::slfg: Streamline: DLSS-G is not supported here: the adapter is not supported (5)\n\
+2026-12-22T01:00:06.000000Z  WARN scuba_gpu::slfg: Streamline: slSetD3DDevice failed: invalid state (12); frame generation through it stays off\n\
 2026-12-22T01:00:06.000000Z ERROR streamline: [01-43-20][streamline][error] slSetTag failed\n",
         );
         assert_eq!((s.world_fps, s.draws, s.prep_ms, s.gpu_wait_ms, s.windows), (Some(25.0), Some(6300.0), Some(6.5), Some(21.5), 1));
         assert_eq!((s.vram_peak_mb, s.vram_budget_mb, s.vram_over_budget, s.shared_peak_mb), (10_400, 8000, true, 700));
         assert_eq!((s.streamline_errors, s.device_lost), (2, false), "a card without the feature is no error");
         let lost = scan(
-            "2026-12-22T01:00:07.000000Z ERROR suspect_gpu::host: host GPU device removed after a submission of 3 lists; device removed: The GPU will not respond to more commands (0x887A0006); page fault at GPU address 0x1\n\
-2026-12-22T01:00:07.000000Z ERROR suspect_gpu::host: CreateCommandList; device removed: The device was removed (0x887A0005); no breadcrumbs (0x887A0004)\n",
+            "2026-12-22T01:00:07.000000Z ERROR scuba_gpu::host: host GPU device removed after a submission of 3 lists; device removed: The GPU will not respond to more commands (0x887A0006); page fault at GPU address 0x1\n\
+2026-12-22T01:00:07.000000Z ERROR scuba_gpu::host: CreateCommandList; device removed: The device was removed (0x887A0005); no breadcrumbs (0x887A0004)\n",
         );
         assert!(lost.device_lost && lost.dred);
         assert_eq!(lost.device_error, "DXGI_ERROR_DEVICE_HUNG", "the first one is the cause");
@@ -341,7 +341,7 @@ card memory, the system's count: the card's own in use 9012 MB of a budget of 10
     /// The lines above are the engine's: its sources still write them so.
     #[test]
     fn the_later_engines_still_write_those_lines() {
-        let gpu = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../engine/crates/suspect-gpu/src");
+        let gpu = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../engine/crates/scuba-gpu/src");
         let read = |name: &str| std::fs::read_to_string(gpu.join(name)).unwrap_or_else(|e| panic!("{name}: {e}"));
         let host = read("host.rs");
         for words in [
@@ -360,10 +360,10 @@ card memory, the system's count: the card's own in use 9012 MB of a budget of 10
         assert!(read("stall.rs").contains("\"stall: {why};") && read("stall.rs").contains("no frame begun for {s} s"));
     }
 
-    /// Reads a real log (VICTORY_SUSPECT_TEST_LOG) and prints its numbers (run with --ignored).
+    /// Reads a real log (SCUBA_ENGINE_TEST_LOG) and prints its numbers (run with --ignored).
     #[test]
     #[ignore]
     fn reads_a_real_log() {
-        println!("{:#?}", scan_file(std::path::Path::new(&std::env::var("VICTORY_SUSPECT_TEST_LOG").unwrap())).unwrap());
+        println!("{:#?}", scan_file(std::path::Path::new(&std::env::var("SCUBA_ENGINE_TEST_LOG").unwrap())).unwrap());
     }
 }

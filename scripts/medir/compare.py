@@ -100,10 +100,10 @@ def analyse(session, reps=stats.REPS):
         rows = [[1.0 if n in s["on"] else -1.0 for n in names] for s, _ in mixed]
         found = stats.mixed([r for _, r in mixed], rows, names, same, groups, reps)
         # A switch that only breaks when it is on is out, whatever its speed.
-        suspects = [n for n in names if broke[n]["on"] > broke[n]["off"] + 1]
-        out["mixed"] = {"runs": len(mixed), "of": len(session.steps("mixed")), "enough": bool(found), **(found or {}), "broke": broke, "suspects": suspects}
+        scubas = [n for n in names if broke[n]["on"] > broke[n]["off"] + 1]
+        out["mixed"] = {"runs": len(mixed), "of": len(session.steps("mixed")), "enough": bool(found), **(found or {}), "broke": broke, "scubas": scubas}
         for n, e in ((found or {}).get("effects") or {}).items():
-            e["suspect"] = n in suspects
+            e["scuba"] = n in scubas
     if len(confirm) == 2:
         step = next(s for s in session.steps("confirm") if s["on"])
         out["confirm"] = {"on": step["on"], **stats.compare(confirm[False], confirm[True], same, [g for g in groups if g not in confirm.values()], reps)}
@@ -114,7 +114,7 @@ def winners(result):
     """The switches worth four more runs: better on their own interval in the average or in the slow frames, worse in
     neither, not broken. It is only to try them again: what is said of them comes from those runs."""
     effects = (result["mixed"] or {}).get("effects") or {}
-    return [n for n, e in effects.items() if not e["suspect"] and max(e["avg"]["low_alone"], e["low1"]["low_alone"]) > 0
+    return [n for n, e in effects.items() if not e["scuba"] and max(e["avg"]["low_alone"], e["low1"]["low_alone"]) > 0
             and stats.WORSE not in (e["avg"]["verdict"], e["low1"]["verdict"])]
 
 
@@ -160,8 +160,8 @@ def text(result):
         out.append(f"INTERRUPTORES: {m['runs']} de {m['of']} vueltas mezcladas")
         if not m["enough"]:
             out.append("  Faltan vueltas para poder separarlos. Repite las falladas: --resume NOMBRE --retry-failed")
-            if m["suspects"]:
-                out.append(f"  El juego falla con esto puesto, quítalo de la lista: {', '.join(m['suspects'])}")
+            if m["scubas"]:
+                out.append(f"  El juego falla con esto puesto, quítalo de la lista: {', '.join(m['scubas'])}")
         else:
             wide = max(map(len, m["effects"]))
             out.append(f"  {'':<{wide}}  {'media':>8}  {'(entre)':<17} {'1 % bajo':>8} {'0,1 % bajo':>10}  veredicto")
@@ -172,7 +172,7 @@ def text(result):
                     said += ", peor en los tirones"
                 elif stats.BETTER in (l["verdict"], worst["verdict"]):
                     said += ", mejor en los tirones"
-                if e["suspect"]:
+                if e["scuba"]:
                     said = "FALLA: no usar"
                 span = f"({number(a['low'], 1, True)} a {number(a['high'], 1, True)})"
                 out.append(f"  {n:<{wide}}  {number(a['difference'], 1, True) + ' %':>8}  {span:<17} {number(l['difference'], 1, True) + ' %':>8} "

@@ -1,53 +1,53 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The options of an engine with suspect.toml: its pages are made from the list the engine's own tables give
+// The options of an engine with scuba.toml: its pages are made from the list the engine's own tables give
 // (settings_view), never from a list of here. An option this file does not know goes to the page of its group,
 // and every one is in "All options".
 'use strict';
 
-/** Whether the engine chosen has its settings in suspect.toml. */
-const toml = () => S.boot?.settings_file === 'suspect.toml';
+/** Whether the engine chosen has its settings in scuba.toml. */
+const toml = () => S.boot?.settings_file === 'scuba.toml';
 
 /** Where the options go: page, sections in their order, and their options; `*` ends a common beginning. */
 const OPTION_PAGES = {
   graphics: [
-    ['picture', ['suspect.picture_mode', 'meta.console', 'suspect.ultrawide', 'graphics.scaling_mode', 'graphics.taa', 'display.exposure', 'display.gamma', 'graphics.ui_half']],
-    ['detail', ['graphics.texture_detail', 'graphics.texture_bias', 'suspect.anisotropy', 'graphics.aniso_16', 'graphics.view_distance', 'graphics.lod_scale', 'graphics.water_quality', 'graphics.reflection_quality', 'graphics.volumetrics_quality', 'graphics.tree_tessellation']],
+    ['picture', ['scuba.picture_mode', 'meta.console', 'scuba.ultrawide', 'graphics.scaling_mode', 'graphics.taa', 'display.exposure', 'display.gamma', 'graphics.ui_half']],
+    ['detail', ['graphics.texture_detail', 'graphics.texture_bias', 'scuba.anisotropy', 'graphics.aniso_16', 'graphics.view_distance', 'graphics.lod_scale', 'graphics.water_quality', 'graphics.reflection_quality', 'graphics.volumetrics_quality', 'graphics.tree_tessellation']],
     ['shadows', ['graphics.directional_shadow_quality', 'graphics.local_shadow_quality', 'graphics.soft_shadows', 'graphics.hair_tile_shadows']],
-    ['rt', ['suspect.ray_tracing', 'suspect.host_ray_tracing', 'graphics.rt_ultra', 'graphics.rt_gi_ultra']],
-    ['effects', ['graphics.motion_blur*', 'graphics.depth_of_field', 'graphics.vignette', 'graphics.aim_vignette', 'suspect.dark_edges', 'graphics.heatwave']],
+    ['rt', ['scuba.ray_tracing', 'scuba.host_ray_tracing', 'graphics.rt_ultra', 'graphics.rt_gi_ultra']],
+    ['effects', ['graphics.motion_blur*', 'graphics.depth_of_field', 'graphics.vignette', 'graphics.aim_vignette', 'scuba.dark_edges', 'graphics.heatwave']],
     ['fixes', ['graphics.weather_fix', 'graphics.rain_fix', 'graphics.water_disturber_order']],
     ['raw', ['raw_block.*']],
   ],
   display: [
     ['screen', ['display.resolution', 'display.window_mode', 'display.monitor']],
     ['limits', ['display.frame_rate', 'display.background_fps', 'display.vsync', 'display.no_tearing', 'display.sync_interval', 'display.frame_pacing']],
-    ['hdr', ['display.hdr', 'suspect.hdr_with_windows', 'display.hdr_*', 'suspect.game_hdr_*']],
+    ['hdr', ['display.hdr', 'scuba.hdr_with_windows', 'display.hdr_*', 'scuba.game_hdr_*']],
   ],
   nvidia: [
     ['upscaling', ['graphics.upscaler', 'graphics.upscaler_mode', 'graphics.dlss_preset', 'graphics.sharpening', 'graphics.sharpen_mode', 'graphics.ray_reconstruction', 'graphics.rr_*']],
     ['fg', ['graphics.fg_multiplier', 'graphics.fg_backend', 'graphics.fg_camera', 'graphics.mfg_unlocker']],
-    ['latency', ['graphics.latency_mode', 'graphics.frame_warp_with_fg', 'suspect.frame_warp_reach']],
-    ['neural', ['graphics.dlss_nr*', 'suspect.neural_rendering_*']],
+    ['latency', ['graphics.latency_mode', 'graphics.frame_warp_with_fg', 'scuba.frame_warp_reach']],
+    ['neural', ['graphics.dlss_nr*', 'scuba.neural_rendering_*']],
   ],
   performance: [
-    ['world', ['suspect.fps_mode', 'suspect.draw_scale', 'suspect.crowd_density', 'suspect.traffic_density']],
-    ['memory', ['graphics.vram_limit', 'suspect.texture_thinning', 'suspect.vram_zones', 'graphics.card_budget', 'graphics.stream_budget', 'suspect.kept_textures_mb', 'suspect.inflate_cache_mb', 'graphics.low_memory', 'graphics.nvapi_cvv']],
+    ['world', ['scuba.fps_mode', 'scuba.draw_scale', 'scuba.crowd_density', 'scuba.traffic_density']],
+    ['memory', ['graphics.vram_limit', 'scuba.texture_thinning', 'scuba.vram_zones', 'graphics.card_budget', 'graphics.stream_budget', 'scuba.kept_textures_mb', 'scuba.inflate_cache_mb', 'graphics.low_memory', 'graphics.nvapi_cvv']],
     ['shaders', ['graphics.prewarm_tier', 'graphics.shader_replace']],
   ],
   controls: [
-    ['keyboard', ['controls.kbm_enabled', 'controls.preset', 'controls.keyboard_driving', 'controls.mixed_input', 'controls.prompts', 'suspect.native_*']],
+    ['keyboard', ['controls.kbm_enabled', 'controls.preset', 'controls.keyboard_driving', 'controls.mixed_input', 'controls.prompts', 'scuba.native_*']],
     ['camera', ['controls.first_person', 'controls.first_person_fov', 'controls.pad_first_person']],
-    ['controller', ['controls.ds_*', 'suspect.ds_*']],
-    ['sticks', ['suspect.left_stick_*', 'suspect.right_stick_*']],
-    ['pad', ['suspect.pad_*']],
+    ['controller', ['controls.ds_*', 'scuba.ds_*']],
+    ['sticks', ['scuba.left_stick_*', 'scuba.right_stick_*']],
+    ['pad', ['scuba.pad_*']],
   ],
   overlay: [
-    ['monitor', ['suspect.monitor', 'suspect.monitor_*']],
-    ['interface', ['ui.language', 'suspect.menu_key', 'ui.pad_chord', 'ui.shader_toast', 'ui.reduce_motion']],
+    ['monitor', ['scuba.monitor', 'scuba.monitor_*']],
+    ['interface', ['ui.language', 'scuba.menu_key', 'ui.pad_chord', 'ui.shader_toast', 'ui.reduce_motion']],
   ],
   achievements: [['notices', ['achievements.*']]],
   settings: [
-    ['start', ['graphics.movies', 'suspect.discord_presence']],
+    ['start', ['graphics.movies', 'scuba.discord_presence']],
     ['addons', ['addons.*']],
   ],
   presets: [['presets', ['meta.profile']]],
@@ -57,10 +57,10 @@ const GROUP_PAGE = { graphics: 'graphics', display: 'display', controls: 'contro
 
 /** The options of each page's first list, chosen together and applied with one press. */
 const QUICK_OPTIONS = {
-  graphics: ['suspect.picture_mode', 'graphics.texture_detail', 'suspect.ray_tracing', 'graphics.rt_ultra', 'graphics.view_distance', 'graphics.motion_blur'],
-  display: ['display.resolution', 'display.window_mode', 'display.frame_rate', 'display.vsync', 'display.hdr', 'suspect.ultrawide'],
+  graphics: ['scuba.picture_mode', 'graphics.texture_detail', 'scuba.ray_tracing', 'graphics.rt_ultra', 'graphics.view_distance', 'graphics.motion_blur'],
+  display: ['display.resolution', 'display.window_mode', 'display.frame_rate', 'display.vsync', 'display.hdr', 'scuba.ultrawide'],
   nvidia: ['graphics.upscaler', 'graphics.upscaler_mode', 'graphics.sharpening', 'graphics.ray_reconstruction', 'graphics.latency_mode', 'graphics.fg_multiplier'],
-  performance: ['suspect.fps_mode', 'suspect.draw_scale', 'suspect.crowd_density', 'suspect.traffic_density', 'graphics.vram_limit'],
+  performance: ['scuba.fps_mode', 'scuba.draw_scale', 'scuba.crowd_density', 'scuba.traffic_density', 'graphics.vram_limit'],
 };
 
 /** Whether there is something to choose: an option whose only choice is its default is not shown. */
@@ -210,10 +210,10 @@ function optionLine(row, extra) {
   to.setAttribute('aria-label', optionName(row));
   to.dataset.focus = row.id;
   const when = optionWhen(row);
-  const name = h('div', { class: 'name' }, row.id.startsWith('suspect.pad_') ? wordOf(row, row.default) : optionName(row), when && [' ', h('span', { class: 'tag', title: say(`${when}_t`) }, say(when))],
+  const name = h('div', { class: 'name' }, row.id.startsWith('scuba.pad_') ? wordOf(row, row.default) : optionName(row), when && [' ', h('span', { class: 'tag', title: say(`${when}_t`) }, say(when))],
     row.tier === 'experimental' && [' ', h('span', { class: 'tag warn' }, say('opt_experimental'))]);
   // What each button of the controller is for is said once, over all of them.
-  const about = row.id.startsWith('suspect.pad_') || optionAbout(row) === `${optionName(row)}.` ? '' : optionAbout(row);
+  const about = row.id.startsWith('scuba.pad_') || optionAbout(row) === `${optionName(row)}.` ? '' : optionAbout(row);
   const line = h('div', { class: `opt o-line ${row.set ? 'set' : ''} ${row.idle || row.no_use ? 'idle' : ''}`, 'data-option': row.id },
     h('div', null, name, about && h('div', { class: 'hint' }, about),
       optionNotes(row).map(([text, warn]) => h('div', { class: `hint o-note ${warn ? 'warn-t' : ''}` }, text)), extra),
@@ -326,7 +326,7 @@ function givesPanel() {
       f.why && h('div', { class: 'note' }, f.state === 'override' ? say('opt_overridden', f.why) : reasonOf(f.why))))))));
 }
 
-const PICTURE_MODE = 'suspect.picture_mode';
+const PICTURE_MODE = 'scuba.picture_mode';
 function picturePanel() {
   const row = optionById(PICTURE_MODE);
   if (!row) return null;
@@ -413,7 +413,7 @@ function undoRow() {
 function variablesPanel() {
   const { variables, running } = S.view;
   const set = (name, value) => settingsDo('settings_variable', { name, value });
-  const name = h('input', { type: 'text', placeholder: 'SUSPECT_…', maxlength: 80, 'aria-label': say('var_name') });
+  const name = h('input', { type: 'text', placeholder: 'SCUBA_…', maxlength: 80, 'aria-label': say('var_name') });
   const value = h('input', { type: 'text', placeholder: say('var_value'), maxlength: 1024, 'aria-label': say('var_value') });
   return h('details', { class: 'panel', open: variables.length > 0 }, h('summary', null, h('h2', { style: 'display:inline' }, say('var_title'))), h('p', { class: 'sub', style: 'margin:8px 0' }, say('var_sub')),
     h('fieldset', { class: 'o-rows', disabled: running }, variables.map(([k, v]) => h('div', { class: 'opt' }, h('div', null, h('div', { class: 'name path' }, k), h('div', { class: 'hint' }, v === '' ? say('var_empty') : v)), btn(say('var_remove'), () => set(k, null), 'quiet'))),
@@ -446,7 +446,7 @@ PAGES_TOML.presets = async () => {
     if (path) await again('preset_import', { path }, (got) => `${say('preset_saved', got.name)}${got.left.length ? ` ${say('preset_left', got.left.length)}` : ''}`);
   };
   const give = async () => {
-    const path = await T.dialog.save({ defaultPath: 'VIctory-Suspect.toml', filters: [{ name: 'TOML', extensions: ['toml'] }] });
+    const path = await T.dialog.save({ defaultPath: 'Scuba-Private.toml', filters: [{ name: 'TOML', extensions: ['toml'] }] });
     if (path && (await attempt('preset_export', { name: path.split(/[\\/]/).pop().replace(/\.toml$/i, ''), path })) !== undefined) toast(say('done'));
   };
   const difference = (d) => {

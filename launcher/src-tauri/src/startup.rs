@@ -33,7 +33,7 @@ fn show_logo(app: &AppHandle) -> bool {
         .no_redirection_bitmap(true)
         // The frameless intro signals completion without any IPC permissions.
         .on_document_title_changed(|_, title| {
-            if title == "SUSPECT-ready" {
+            if title == "SCUBA-ready" {
                 INTRO_FINISHED.notify_one();
             }
         })

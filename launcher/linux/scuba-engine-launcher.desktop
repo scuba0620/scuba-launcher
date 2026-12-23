@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Scuba Private Launcher
+Comment=Install, set up and start Scuba Private, NVIDIA Edition (experimental on Linux)
+Exec="@PROGRAM@"
+Icon=scuba-engine-launcher
+Terminal=false
+Categories=Game;
+Actions=play;
+
+[Desktop Action play]
+Name=Play
+Name[es]=Jugar
+Exec="@PROGRAM@" --play

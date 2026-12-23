@@ -5,13 +5,13 @@
 # files and the window always agree.
 param([string]$Root = (Split-Path -Parent $PSScriptRoot), [switch]$NoStart, [switch]$KeepConsole, [switch]$Hub, [string]$At = '')
 # -Hub: the shared launcher (tracks.ps1, Sync-Hub), on the active track's install; its scripts are the hub's
-# copy, the install's own files (victory-suspect.exe, options.ini, plugins...) are $Bin's.
+# copy, the install's own files (scuba-engine.exe, options.ini, plugins...) are $Bin's.
 if ($Hub) {
     . (Join-Path $PSScriptRoot 'tracks.ps1')
     $activeTrack = Get-ActiveTrack
     if (-not $activeTrack) {
         Add-Type -AssemblyName System.Windows.Forms
-        [void][System.Windows.Forms.MessageBox]::Show("No suspect install was found. Start launcher.cmd in the folder of an install once: it makes this launcher work on it.", 'suspect', 'OK', 'Information')
+        [void][System.Windows.Forms.MessageBox]::Show("No scuba install was found. Start launcher.cmd in the folder of an install once: it makes this launcher work on it.", 'scuba', 'OK', 'Information')
         exit
     }
     $Root = Get-TrackFolder $activeTrack
@@ -27,7 +27,7 @@ Add-Type -AssemblyName System.Drawing
 trap {
     # (And in logs\launcher-error.txt, for a report.)
     try { $logDir = Join-Path $Root 'logs'; New-Item -ItemType Directory -Force $logDir | Out-Null; Set-Content -LiteralPath (Join-Path $logDir 'launcher-error.txt') -Value @((Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $_.Exception.Message, $_.InvocationInfo.PositionMessage, $_.ScriptStackTrace) } catch { }
-    try { [void][System.Windows.Forms.MessageBox]::Show("The launcher stopped: $($_.Exception.Message)`r`n`r`n$($_.InvocationInfo.PositionMessage)", 'suspect launcher', 'OK', 'Error') } catch { }
+    try { [void][System.Windows.Forms.MessageBox]::Show("The launcher stopped: $($_.Exception.Message)`r`n`r`n$($_.InvocationInfo.PositionMessage)", 'scuba launcher', 'OK', 'Error') } catch { }
     break
 }
 # An error inside a button, timer or other window event: Windows Forms showed .NET's own "Unhandled exception"
@@ -48,12 +48,12 @@ try { [System.Windows.Forms.Application]::SetUnhandledExceptionMode([System.Wind
     $key = "$($ex.Message)|$where"
     if (-not $script:eventErrorsShown.ContainsKey($key)) {
         $script:eventErrorsShown[$key] = $true
-        try { [void][System.Windows.Forms.MessageBox]::Show("Something in the launcher went wrong (it keeps running): $($ex.Message)`r`n`r`n$where`r`n`r`nWritten to logs\launcher-error.txt: please send it with a report.", 'suspect launcher', 'OK', 'Warning') } catch { }
+        try { [void][System.Windows.Forms.MessageBox]::Show("Something in the launcher went wrong (it keeps running): $($ex.Message)`r`n`r`n$where`r`n`r`nWritten to logs\launcher-error.txt: please send it with a report.", 'scuba launcher', 'OK', 'Warning') } catch { }
     }
 })
 # The console this runs in is hidden here, not by `-WindowStyle Hidden` in launcher.cmd: Windows
 # hands that "hidden" to the first window the process shows, which could be this window.
-Add-Type -Namespace SuspectLauncher -Name Native -MemberDefinition @'
+Add-Type -Namespace ScubaLauncher -Name Native -MemberDefinition @'
 [DllImport("kernel32.dll")] public static extern System.IntPtr GetConsoleWindow();
 [DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr window, int show);
 [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
@@ -67,7 +67,7 @@ Add-Type -Namespace SuspectLauncher -Name Native -MemberDefinition @'
 # seen 10 Dec). uxtheme's undocumented ordinals (SetPreferredAppMode #135, AllowDarkModeForWindow #133) that forced
 # it everywhere are gone: imports by ordinal made Kaspersky take launcher.ps1 for a trojan (RC9, 11 Dec).
 function Set-DarkScroll($control) {
-    $control.Add_HandleCreated({ try { [void][SuspectLauncher.Native]::SetWindowTheme($this.Handle, 'DarkMode_Explorer', $null) } catch { } })
+    $control.Add_HandleCreated({ try { [void][ScubaLauncher.Native]::SetWindowTheme($this.Handle, 'DarkMode_Explorer', $null) } catch { } })
 }
 # The window's icon and title bar (11 Dec): an icon of our own drawing (a sunset over the sea with a palm, after
 # the game's setting; no artwork of the game's), and the title bar in the launcher's purple (Windows 11's caption
@@ -98,28 +98,28 @@ function New-LauncherIcon {
     $g.Dispose()
     $h = $bmp.GetHicon()
     $icon = ([System.Drawing.Icon]::FromHandle($h)).Clone()
-    [void][SuspectLauncher.Native]::DestroyIcon($h)
+    [void][ScubaLauncher.Native]::DestroyIcon($h)
     $bmp.Dispose()
     $icon
 }
-function Set-SuspectWindow($window) {
+function Set-ScubaWindow($window) {
     if ($script:launcherIcon) { $window.Icon = $script:launcherIcon }
     $window.Add_HandleCreated({
         try {
             $caption = 0x601840   # COLORREF 0x00BBGGRR: RGB(64, 24, 96), the launcher's purple
             $text = 0xF8F0FA
-            [void][SuspectLauncher.Native]::DwmSetWindowAttribute($this.Handle, 35, [ref]$caption, 4)
-            [void][SuspectLauncher.Native]::DwmSetWindowAttribute($this.Handle, 36, [ref]$text, 4)
+            [void][ScubaLauncher.Native]::DwmSetWindowAttribute($this.Handle, 35, [ref]$caption, 4)
+            [void][ScubaLauncher.Native]::DwmSetWindowAttribute($this.Handle, 36, [ref]$text, 4)
         } catch { }
     })
 }
-if (-not $KeepConsole) { [void][SuspectLauncher.Native]::ShowWindow([SuspectLauncher.Native]::GetConsoleWindow(), 0) }
+if (-not $KeepConsole) { [void][ScubaLauncher.Native]::ShowWindow([ScubaLauncher.Native]::GetConsoleWindow(), 0) }
 # Sharp at any Windows scaling: the window is sized by the launcher itself (Set-UiScale), not stretched by Windows.
-try { [void][SuspectLauncher.Native]::SetProcessDPIAware() } catch { }
+try { [void][ScubaLauncher.Native]::SetProcessDPIAware() } catch { }
 # The icon after the DPI call: drawing it starts GDI+, and GDI+ started before it made the window's scale wrong.
 $script:launcherIcon = try { New-LauncherIcon } catch { $null }
 # A controller's buttons and sticks (XInput), for moving around the window with a pad (the pad block below).
-Add-Type -Namespace SuspectLauncher -Name PadApi -MemberDefinition @'
+Add-Type -Namespace ScubaLauncher -Name PadApi -MemberDefinition @'
 [StructLayout(LayoutKind.Sequential)] public struct State { public uint Packet; public ushort Buttons; public byte LT; public byte RT; public short LX; public short LY; public short RX; public short RY; }
 [DllImport("xinput1_4.dll", EntryPoint = "XInputGetState")] static extern uint Get14(uint index, out State state);
 [DllImport("xinput9_1_0.dll", EntryPoint = "XInputGetState")] static extern uint Get91(uint index, out State state);
@@ -317,7 +317,7 @@ $isAmd = $gpu -match 'AMD|Radeon'
 $isIntel = $gpu -match 'Intel'
 # An RTX 20 or 30 card (Turing, Ampere): DLSS frame generation only through DLSS Unlocked (the wizard's step for it).
 $isRtx2030 = $gpu -match 'RTX\s*(20|30)[0-9]{2}'
-# An NVIDIA card of 8 GB or less (as victory-suspect.exe tells it: crates\suspect-gpu\src\host.rs): the NVIDIA fixes stay off on it.
+# An NVIDIA card of 8 GB or less (as scuba-engine.exe tells it: crates\scuba-gpu\src\host.rs): the NVIDIA fixes stay off on it.
 # The card's own video memory (MB; 0 not known), for the defaults that go by it.
 $script:cardMb = 0
 try {
@@ -434,8 +434,8 @@ function Invoke-L10n($root) {
     }
 }
 $form = New-Object System.Windows.Forms.Form
-Set-SuspectWindow $form
-$form.Text = 'suspect Launcher'
+Set-ScubaWindow $form
+$form.Text = 'scuba Launcher'
 $form.StartPosition = 'Manual'
 # (A restart in place, -At x,y: the shared launcher switching track or version.)
 $script:atPoint = if ($At -match '^(-?\d+),(-?\d+)$') { New-Object System.Drawing.Point([int]$Matches[1], [int]$Matches[2]) } else { $null }
@@ -480,7 +480,7 @@ $header.Add_Paint({
 $header.Add_Resize({ $this.Invalidate() })
 $form.Controls.Add($header)
 $brand = New-Object System.Windows.Forms.Label
-$brand.Text = 'suspect'
+$brand.Text = 'scuba'
 $brand.AutoSize = $true
 $brand.BackColor = [System.Drawing.Color]::Transparent
 $brand.Location = New-Object System.Drawing.Point(18, 10)
@@ -721,15 +721,15 @@ foreach ($r in $gameRows) {
     if ($r.Key -eq 'rt_directional_shadows') { $r.Label = 'RT sun shadows (held at Low)' }   # (the long name ran out of the In-game tab's column)
 }
 $gameChoices = [ordered]@{}   # settings.ini key -> its ComboBox (items in .Tag, first value in .AccessibleName)
-# The settings suspect holds whatever is asked (settings.rs held() and floor()): the value each is kept at
+# The settings scuba holds whatever is asked (settings.rs held() and floor()): the value each is kept at
 # ('default': the game's own), the Debugging option (env.ini line) that lets it run, and why. Greyed out here
-# and in F10; suspect writes them back at their held value at every start.
+# and in F10; scuba writes them back at their held value at every start.
 $heldGame = @{
-    rt_directional_shadows = @('low', 'SUSPECT_RT_SUN_ABOVE_LOW', 'Held at Low: above it hair glows in sunlight.')
-    tree_quality           = @('default', 'SUSPECT_TREES_ABOVE_RETAIL', 'Held at the game''s own: above it trees vanish.')
-    imposter_quality       = @('default', 'SUSPECT_TREES_ABOVE_RETAIL', 'Held at the game''s own: above it trees vanish.')
-    alpha_transmission     = @('default', 'SUSPECT_THIN_LIGHT_ABOVE_RETAIL', 'Held at the game''s own: at Ultra faces fill with coloured noise.')
-    rt_local_shadows       = @('default', 'SUSPECT_RT_LOCAL_SHADOWS_ABOVE_RETAIL', 'Held at the game''s own: above it lamps cast blocky tiles.')
+    rt_directional_shadows = @('low', 'SCUBA_RT_SUN_ABOVE_LOW', 'Held at Low: above it hair glows in sunlight.')
+    tree_quality           = @('default', 'SCUBA_TREES_ABOVE_RETAIL', 'Held at the game''s own: above it trees vanish.')
+    imposter_quality       = @('default', 'SCUBA_TREES_ABOVE_RETAIL', 'Held at the game''s own: above it trees vanish.')
+    alpha_transmission     = @('default', 'SCUBA_THIN_LIGHT_ABOVE_RETAIL', 'Held at the game''s own: at Ultra faces fill with coloured noise.')
+    rt_local_shadows       = @('default', 'SCUBA_RT_LOCAL_SHADOWS_ABOVE_RETAIL', 'Held at the game''s own: above it lamps cast blocky tiles.')
 }
 # The hold on `key` (value, variable, why), or $null where it has none or its Debugging option lets it run.
 function Get-HeldGame([string]$key) {
@@ -758,7 +758,7 @@ function Add-GameChoice([string]$key, [string]$label, [object[]]$items, [string]
     foreach ($i in $list) { [void]$c.Items.Add($i[0]) }
     $held = Get-HeldGame $key
     if ($held) {
-        # At its held value, and not changeable (suspect keeps it there whatever the file says).
+        # At its held value, and not changeable (scuba keeps it there whatever the file says).
         $at = -1
         for ($i = 0; $i -lt $list.Count; $i++) { if ($list[$i][1] -eq $held[0]) { $at = $i; break } }
         $c.Enabled = $false
@@ -786,7 +786,7 @@ function Set-GameChoice([string]$key, [string]$value) {
     if (Get-HeldGame $key) { return }   # held: stays at its held value (presets, maker tabs, the wizard)
     $c = $gameChoices[$key]
     for ($i = 0; $i -lt $c.Tag.Count; $i++) { if ($c.Tag[$i][1] -eq $value) { $c.SelectedIndex = $i; return } }
-    # A value the game's settings file does not list yet (written by an older victory-suspect.exe, refreshed at
+    # A value the game's settings file does not list yet (written by an older scuba-engine.exe, refreshed at
     # the next start): added, so that a maker tab's pick of it is kept.
     if ($c.Tag -is [System.Collections.Generic.List[object]]) {
         # One custom entry, replaced each time (a slider's drag gave one a step).
@@ -842,7 +842,7 @@ function New-WhatsNewBox([int]$x, [int]$y, [int]$w, [int]$h) {
     $b.Size = New-Object System.Drawing.Size($w, $h)
     $b.BackColor = $Theme.Field; $b.ForeColor = $Theme.Text
     $name = Get-BuildName
-    $b.Text = $(if ($name) { "suspect $name`r`n`r`n" } else { '' }) + (Get-WhatsNewText)
+    $b.Text = $(if ($name) { "scuba $name`r`n`r`n" } else { '' }) + (Get-WhatsNewText)
     $b.Select(0, 0)
     $b
 }
@@ -984,7 +984,7 @@ function Restart-InLauncher([string]$track) {
 }
 function Switch-LauncherTrack([string]$track) {
     if (-not (Get-TrackFolder $track)) { Get-NewestOfTrack $track; return }
-    if (@(Get-GameProcesses).Count) { [void][System.Windows.Forms.MessageBox]::Show('The game is running: close it, then switch.', 'suspect'); return }
+    if (@(Get-GameProcesses).Count) { [void][System.Windows.Forms.MessageBox]::Show('The game is running: close it, then switch.', 'scuba'); return }
     if ($track -eq 'experimental') {
         $bj = Read-BuildJson (Get-TrackFolder $track)
         if ($bj -and $bj.version -and -not (Confirm-ExperimentalBehind ([string]$bj.version))) { return }
@@ -998,9 +998,9 @@ function Show-Rollback([string]$track) {
         [void][System.Windows.Forms.MessageBox]::Show("No older version of $($TrackNames[$track]) is kept yet.`r`n`r`nRollback starts with RC8.2: from its next update on, the last $RollbackKeep versions of each track are kept, each in a folder of its own with its settings and shader cache, and you can go back to any of them here.", 'Roll back', 'OK', 'Information')
         return
     }
-    if (@(Get-GameProcesses).Count) { [void][System.Windows.Forms.MessageBox]::Show('The game is running: close it, then roll back.', 'suspect'); return }
+    if (@(Get-GameProcesses).Count) { [void][System.Windows.Forms.MessageBox]::Show('The game is running: close it, then roll back.', 'scuba'); return }
     $f = New-Object System.Windows.Forms.Form
-    Set-SuspectWindow $f
+    Set-ScubaWindow $f
     $f.Text = "Roll back $($TrackNames[$track])"
     $f.FormBorderStyle = 'FixedDialog'; $f.MaximizeBox = $false; $f.MinimizeBox = $false
     $f.StartPosition = 'CenterParent'; $f.BackColor = $Theme.Back; $f.ForeColor = $Theme.Text
@@ -1048,7 +1048,7 @@ function Confirm-ExperimentalBehind([string]$tag, [object[]]$releases = $null) {
     if (-not $rc) { return $true }
     try { if ((Test-Path -LiteralPath $expBehindOk) -and (@(Get-Content -LiteralPath $expBehindOk) -contains $tag)) { return $true } } catch { }
     $f = New-Object System.Windows.Forms.Form
-    Set-SuspectWindow $f
+    Set-ScubaWindow $f
     $f.Text = 'Experimental is behind the Release Candidate'
     $f.FormBorderStyle = 'FixedDialog'; $f.MaximizeBox = $false; $f.MinimizeBox = $false
     $f.StartPosition = 'CenterParent'; $f.BackColor = $Theme.Back; $f.ForeColor = $Theme.Text
@@ -1090,7 +1090,7 @@ function Get-NewestOfTrack([string]$track) {
         if ($installed.Version -eq $r.tag_name) { return }
         $json = ''
         $vj = @($r.assets | Where-Object { $_.name -eq 'version.json' })[0]
-        if ($vj) { try { $json = [string](Invoke-WebRequest -UseBasicParsing -TimeoutSec 10 -Uri $vj.browser_download_url -Headers @{ 'User-Agent' = 'suspect-launcher' }).Content } catch { } }
+        if ($vj) { try { $json = [string](Invoke-WebRequest -UseBasicParsing -TimeoutSec 10 -Uri $vj.browser_download_url -Headers @{ 'User-Agent' = 'scuba-launcher' }).Content } catch { } }
         $script:pendingUpdate = [pscustomobject]@{ Release = $r; Verdict = (Get-ShaderVerdict $json $installed) }
         Invoke-Update
         return
@@ -1109,7 +1109,7 @@ function Get-NewestOfTrack([string]$track) {
             $lines = Install-TrackBuild $track $r $target $row.Folder
             $out.AppendText((@($lines) -join "`r`n") + "`r`n")
             Update-Tracks; Update-ReleaseCards
-            if ([System.Windows.Forms.MessageBox]::Show("$($TrackNames[$track]) is now $($r.tag_name) in $target.`r`n`r`nSwitch to it now?", 'suspect', 'YesNo') -eq 'Yes') {
+            if ([System.Windows.Forms.MessageBox]::Show("$($TrackNames[$track]) is now $($r.tag_name) in $target.`r`n`r`nSwitch to it now?", 'scuba', 'YesNo') -eq 'Yes') {
                 Restart-InLauncher $track
             }
         } catch {
@@ -1175,7 +1175,7 @@ function Add-Step([string]$name, [string]$title, [string]$button) {
 }
 $bStream = Add-Step 'streamline' 'NVIDIA Streamline (DLSS frame generation)' 'Download Streamline'
 $bHeap = Add-Step 'heap' 'NVIDIA shader heap (REQUIRED: 2048 MiB)' 'Apply 2048 MiB Shader Heap (Admin)'
-$bPref = Add-Step 'pref' 'Windows graphics preference for victory-suspect.exe' 'Use high-performance GPU'
+$bPref = Add-Step 'pref' 'Windows graphics preference for scuba-engine.exe' 'Use high-performance GPU'
 $bHags = Add-Step 'hags' 'Hardware-accelerated GPU scheduling' 'Open graphics settings'
 $bNr = Add-Step 'nr' 'DLSS 5 model (not included)' 'Add DLSS 5 model...'
 $bNr.Visible = $false
@@ -1231,7 +1231,7 @@ function Update-Status {
     $status['streamline'].Text = if (Test-Streamline) { 'In the package (bin\streamline)' } elseif ($isNvidia) { 'Streamline runtime incomplete (install it here to use Skodar or Streamline frame generation)' } else { 'Not needed (no NVIDIA card)' }
     $bStream.Enabled = $isNvidia -and -not (Test-Streamline)
     if ($isNvidia) {
-        $activeExe = Get-ActiveSuspectExe -BinDir $Bin -RootDir $Root
+        $activeExe = Get-ActiveScubaExe -BinDir $Bin -RootDir $Root
         $mb = Get-ShaderHeapMb -ExePath $activeExe
         $want = Get-WantedShaderHeapMb
         $status['heap'].Text = if ($mb -ge $want) { "$mb MiB (set)" } elseif ($mb) { "REQUIRED MISSING: $mb MiB -- $want MiB required (build will be unstable without it)" } else { "REQUIRED MISSING: 512 MiB default -- $want MiB required (build will be unstable without it)" }
@@ -1283,16 +1283,16 @@ $browse.Add_Click({
 })
 $useDir.Add_Click({ Invoke-Step { [void](Set-GameDir $gameBox.Text) } })
 $bStream.Add_Click({ $out.AppendText("Streamline: downloading, this can take a few minutes...`r`n"); $form.Refresh(); Invoke-Step { [void](Get-Streamline -Yes) } })
-$bHeap.Add_Click({ Invoke-Step { [void](Set-ShaderHeap -Yes -ExePath (Get-ActiveSuspectExe -BinDir $Bin -RootDir $Root)) } })
+$bHeap.Add_Click({ Invoke-Step { [void](Set-ShaderHeap -Yes -ExePath (Get-ActiveScubaExe -BinDir $Bin -RootDir $Root)) } })
 $bPref.Add_Click({ Invoke-Step { [void](Set-GpuPreference -Yes -Always) } })
-# victory-suspect.exe on the high-performance GPU, by itself, at each start where it isn't (a per-user setting, no
+# scuba-engine.exe on the high-performance GPU, by itself, at each start where it isn't (a per-user setting, no
 # admin); the button stays for when this fails.
 $script:prefAuto = $false; $script:prefError = ''
 if (-not (Test-GpuPreference)) {
     try { [void](Set-GpuPreference -Yes -Always 6>$null); $script:prefAuto = Test-GpuPreference } catch { $script:prefError = $_.Exception.Message }
 }
 $bHags.Add_Click({ Start-Process 'ms-settings:display-advancedgraphics' })
-# ---- GraphicsMods: the files suspect can't ship (GraphicsMods.7z, from the community), taken only by checksum ----
+# ---- GraphicsMods: the files scuba can't ship (GraphicsMods.7z, from the community), taken only by checksum ----
 # bin\graphicsmods.sha256 lists every file the launcher accepts from the pack (its folder's paths); a file is used only
 # when its SHA-256 is on that list. The pack is chosen once (the .7z, or SHA256SUMS.txt in its unpacked folder) and
 # remembered in graphicsmods-source.txt beside bin\. A .7z is read with Windows' own tar (Windows 11), else 7-Zip.
@@ -1311,7 +1311,7 @@ function Test-GraphicsModsFile([string]$path, [string]$rel) {
 }
 # Optional user-supplied local graphics runtime pack, verified by SHA-256 against bin\graphicsmods.sha256.
 $gmUrl = ''
-$gmDownloaded = Join-Path $env:LOCALAPPDATA 'suspect\GraphicsRuntime.7z'
+$gmDownloaded = Join-Path $env:LOCALAPPDATA 'scuba\GraphicsRuntime.7z'
 $gmAssetBase = ''
 # A pack path's prefix -> its own archive and what to call it.
 $gmAssets = [ordered]@{
@@ -1328,7 +1328,7 @@ function Save-GraphicsModsDownload([string]$url, [string]$dest, [string]$what) {
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
     $client = [System.Net.Http.HttpClient]::new()
     $client.Timeout = [TimeSpan]::FromMinutes(60)
-    $client.DefaultRequestHeaders.UserAgent.ParseAdd('suspect-launcher')
+    $client.DefaultRequestHeaders.UserAgent.ParseAdd('scuba-launcher')
     $form.Cursor = [System.Windows.Forms.Cursors]::WaitCursor
     try {
         $response = $client.GetAsync($url, [System.Net.Http.HttpCompletionOption]::ResponseHeadersRead).GetAwaiter().GetResult()
@@ -1416,14 +1416,14 @@ function Install-GraphicsModsFile([string]$rel, [string]$dest) {
         $src = switch ($s[0]) {
             'have' { $s[1] }
             'asset' {
-                $file = Join-Path $env:LOCALAPPDATA "suspect\$($s[1][0])"
+                $file = Join-Path $env:LOCALAPPDATA "scuba\$($s[1][0])"
                 if (Test-Path -LiteralPath $file) { $file }
                 elseif ($false) { } else { $null }
             }
             'pack' { Get-GraphicsModsSource -Ask }
         }
         if (-not $src) { continue }
-        $tmp = Join-Path ([IO.Path]::GetTempPath()) ('suspect-gm-' + [guid]::NewGuid().ToString('N'))
+        $tmp = Join-Path ([IO.Path]::GetTempPath()) ('scuba-gm-' + [guid]::NewGuid().ToString('N'))
         try {
             New-Item -ItemType Directory -Force $tmp | Out-Null
             $form.Cursor = [System.Windows.Forms.Cursors]::WaitCursor
@@ -1526,7 +1526,7 @@ $bVise.Add_Click({ Install-PluginBundleFromZip })
 function Install-PluginBundleFromZip { [void][System.Windows.Forms.MessageBox]::Show('Place optional .dll / .asi plugins in the mods\ folder.', 'Plugins') }
 
 # ================= HDR pictures in the launcher =================
-# Windows Forms draws SDR only. With Windows HDR on, victory-suspect.exe hdr-view puts a window of its own over a picture
+# Windows Forms draws SDR only. With Windows HDR on, scuba-engine.exe hdr-view puts a window of its own over a picture
 # box of ours (its child): a half-float scRGB swap chain, so an HDR picture shows as HDR. It shows what the
 # watch file names (a .jxr, or a .lsrg the calibration writes), reads it again when it changes, and ends
 # with the window it sits in. With Windows HDR off the picture boxes' SDR pictures show as before.
@@ -1542,7 +1542,7 @@ function Set-HdrWatch([string]$watch, [string]$path) {
 }
 
 # ================= screenshots (F11 in play with HDR on) =================
-# Each F11 writes screenshots\suspect <time>.jxr (the HDR picture, scRGB: Windows Photos shows it in HDR on an
+# Each F11 writes screenshots\scuba <time>.jxr (the HDR picture, scRGB: Windows Photos shows it in HDR on an
 # HDR screen) and a .png of it tone mapped to SDR. The list here shows the PNG; View in HDR hands the JXR to
 # Windows Photos (its viewer is the one Windows has that shows HDR pictures as HDR).
 $shotDir = Join-Path $Root 'screenshots'
@@ -1561,7 +1561,7 @@ function Open-HdrPicture([string]$path) {
 }
 function Show-Screenshots {
     $d = New-Object System.Windows.Forms.Form
-    Set-SuspectWindow $d
+    Set-ScubaWindow $d
     $d.Text = 'Screenshots'
     $d.ClientSize = New-Object System.Drawing.Size(1000, 520)
     $d.StartPosition = 'CenterParent'
@@ -1592,7 +1592,7 @@ function Show-Screenshots {
     $bClose = & $mk 'Close' 878 110
     $script:shots = @()
     $hdrOn = Test-HdrDisplay -Again
-    $shotWatch = Join-Path ([IO.Path]::GetTempPath()) "suspect-hdr-view-shots-$PID.txt"
+    $shotWatch = Join-Path ([IO.Path]::GetTempPath()) "scuba-hdr-view-shots-$PID.txt"
     Set-HdrWatch $shotWatch ''
     $script:shotView = $null
     $fill = {
@@ -1662,7 +1662,7 @@ function Show-Screenshots {
 }
 
 # ================= saves from other builds =================
-# Import saves...: the places on this PC that hold the game's saves (saves.ps1: other suspect builds' folders,
+# Import saves...: the places on this PC that hold the game's saves (saves.ps1: other scuba builds' folders,
 # packages near this one, earlier imports' backups), or a folder or zip chosen by hand.
 function Update-SavesStatus {
     $s = Get-SaveSummary (Join-Path $Root "data\$SaveTitle\saves")
@@ -1698,22 +1698,22 @@ function Invoke-SaveImport([string]$source, [string]$label) {
     } else { '' }
     $answer = [System.Windows.Forms.MessageBox]::Show("Import all $(if ($slots.Count) { "$($slots.Count) save(s)" } else { 'the saves' }) from $label?$list`r`n`r`n$source`r`n`r`nThis install's saves are replaced; they are kept first in data\$SaveTitle\save-backups (Import saves lists them, to go back). Your game settings (picture, controls, sound) stay as they are.", 'Import game saves', 'YesNo')
     if ($answer -ne 'Yes') { return }
-    Show-ImportResult { Import-SuspectSaves $Root $source }
+    Show-ImportResult { Import-ScubaSaves $Root $source }
 }
 function Invoke-SaveSlotImport([string]$source, [string]$label, $slots) {
     $list = (@($slots | ForEach-Object { Format-SaveSlot $_ }) -join "`r`n")
     $answer = [System.Windows.Forms.MessageBox]::Show("Add $($slots.Count) save(s) from $label?`r`n`r`n$list`r`n`r`nEach takes the place of the same slot here; this install's other saves stay. Its saves are kept first in data\$SaveTitle\save-backups.", 'Import game saves', 'YesNo')
     if ($answer -ne 'Yes') { return }
-    Show-ImportResult { Import-SuspectSaveSlots $Root $source @($slots | ForEach-Object { $_.Path }) }
+    Show-ImportResult { Import-ScubaSaveSlots $Root $source @($slots | ForEach-Object { $_.Path }) }
 }
 # The importer: every place on this PC with saves (or a folder or zip chosen here) above, and the saves of the
 # chosen one below, each with its mission and when it was saved: import them all, or add the ticked ones.
 function Show-SaveImporter {
     $form.Cursor = [System.Windows.Forms.Cursors]::WaitCursor
-    try { $found = @(Find-SuspectSaves $Root (Get-GameDir)) } finally { $form.Cursor = [System.Windows.Forms.Cursors]::Default }
+    try { $found = @(Find-ScubaSaves $Root (Get-GameDir)) } finally { $form.Cursor = [System.Windows.Forms.Cursors]::Default }
     $stages = [System.Collections.Generic.List[string]]::new()
     $d = New-Object System.Windows.Forms.Form
-    Set-SuspectWindow $d
+    Set-ScubaWindow $d
     $d.Text = 'Import game saves'
     $d.ClientSize = New-Object System.Drawing.Size(900, 624)
     $d.StartPosition = 'CenterParent'
@@ -1721,7 +1721,7 @@ function Show-SaveImporter {
     $d.MaximizeBox = $false; $d.MinimizeBox = $false
     $d.BackColor = $Theme.Back; $d.ForeColor = $Theme.Text
     $l = New-Object System.Windows.Forms.Label
-    $l.Text = if ($found.Count) { "Places on this PC with saves, newest first ($($found.Count)). Choose one to see its saves below. Import all replaces this install's saves; Add the ticked saves keeps the rest of yours. Either way yours are kept first in data\$SaveTitle\save-backups, and your game settings stay as they are." } else { 'No other saves found in the usual places (suspect''s folders in %LOCALAPPDATA%, packages near this one, on the Desktop, in Downloads and Documents, beside the game). Choose a folder or a zip of saves.' }
+    $l.Text = if ($found.Count) { "Places on this PC with saves, newest first ($($found.Count)). Choose one to see its saves below. Import all replaces this install's saves; Add the ticked saves keeps the rest of yours. Either way yours are kept first in data\$SaveTitle\save-backups, and your game settings stay as they are." } else { 'No other saves found in the usual places (scuba''s folders in %LOCALAPPDATA%, packages near this one, on the Desktop, in Downloads and Documents, beside the game). Choose a folder or a zip of saves.' }
     $l.Location = New-Object System.Drawing.Point(12, 8); $l.Size = New-Object System.Drawing.Size(876, 40)
     $d.Controls.Add($l)
     $lv = New-Object System.Windows.Forms.ListView
@@ -1790,7 +1790,7 @@ function Show-SaveImporter {
     # A folder or zip chosen by hand is read into a place of its own and listed at the top, its saves shown.
     $addPicked = {
         param([string]$path)
-        $stage = Join-Path ([IO.Path]::GetTempPath()) ('suspect-saves-' + [guid]::NewGuid().ToString('N'))
+        $stage = Join-Path ([IO.Path]::GetTempPath()) ('scuba-saves-' + [guid]::NewGuid().ToString('N'))
         try {
             New-Item -ItemType Directory -Force $stage | Out-Null
             $stages.Add($stage)
@@ -1866,7 +1866,7 @@ function Start-UpdateCheck([bool]$byHand = $false) {
         [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
         $client = [System.Net.Http.HttpClient]::new()
         $client.Timeout = [TimeSpan]::FromSeconds(8)
-        $client.DefaultRequestHeaders.UserAgent.ParseAdd('suspect-launcher')
+        $client.DefaultRequestHeaders.UserAgent.ParseAdd('scuba-launcher')
         $script:updateCheck = @{ Client = $client; Task = $client.GetStringAsync($UpdateApi); Stage = 'releases'; Installed = $installed; Channel = (Get-UpdateChannel $setting $installed); Release = $null }
     } catch { $status['update'].Text = "$($installed.Version): not checked ($($_.Exception.Message))"; return }
     $status['update'].Text = "$($installed.Version): checking for updates..."
@@ -1923,7 +1923,7 @@ function Invoke-Update {
     $track = Get-BuildTrack $r.tag_name
     if ($track -eq 'experimental' -and -not (Confirm-ExperimentalBehind $r.tag_name)) { return }
     $keepText = ''
-    $own = Show-TrackQuestion 'suspect update' ("Update to {0}, {1}? A {2:N0} MB download.`r`n`r`n{3}`r`n`r`nKept: options.ini (new options added at their defaults), bindings.ini, your saves, the shader cache, logs, and your mods. The launcher starts again when it is done." -f $r.tag_name, $r.name, ($asset.Size / 1MB), $note) $keepText 'Update'
+    $own = Show-TrackQuestion 'scuba update' ("Update to {0}, {1}? A {2:N0} MB download.`r`n`r`n{3}`r`n`r`nKept: options.ini (new options added at their defaults), bindings.ini, your saves, the shader cache, logs, and your mods. The launcher starts again when it is done." -f $r.tag_name, $r.name, ($asset.Size / 1MB), $note) $keepText 'Update'
     if ($null -eq $own) { return }
     # RC8.2 on: every update goes into a version folder of its own, and this build stays for rollback.
     $own = $true
@@ -1985,7 +1985,7 @@ function Update-Tracks {
 # A question with an optional check box: $null when cancelled, else whether the box was ticked.
 function Show-TrackQuestion([string]$title, [string]$text, [string]$check, [string]$yes) {
     $f = New-Object System.Windows.Forms.Form
-    Set-SuspectWindow $f
+    Set-ScubaWindow $f
     $f.Text = $title
     $f.FormBorderStyle = 'FixedDialog'; $f.MaximizeBox = $false; $f.MinimizeBox = $false
     $f.StartPosition = 'CenterParent'
@@ -2051,7 +2051,7 @@ function Invoke-Track([string]$track) {
     $form.Cursor = [System.Windows.Forms.Cursors]::WaitCursor
     try {
         [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-        $releases = @(Invoke-RestMethod -Uri $UpdateApi -TimeoutSec 10 -Headers @{ 'User-Agent' = 'suspect-launcher' } | ForEach-Object { $_ })
+        $releases = @(Invoke-RestMethod -Uri $UpdateApi -TimeoutSec 10 -Headers @{ 'User-Agent' = 'scuba-launcher' } | ForEach-Object { $_ })
     } catch {
         $out.AppendText("$($TrackNames[$track]): Update host not reached ($($_.Exception.Message)).`r`n"); return
     } finally { $form.Cursor = [System.Windows.Forms.Cursors]::Default }
@@ -2076,7 +2076,7 @@ function Invoke-Track([string]$track) {
         $lines = Install-TrackBuild $track $r $target
         $out.AppendText((@($lines) -join "`r`n") + "`r`n")
         Update-Tracks
-        if ([System.Windows.Forms.MessageBox]::Show("$($TrackNames[$track]) $($r.tag_name) is installed in $target.`r`n`r`nSwitch to it now?", 'suspect', 'YesNo') -eq 'Yes') {
+        if ([System.Windows.Forms.MessageBox]::Show("$($TrackNames[$track]) $($r.tag_name) is installed in $target.`r`n`r`nSwitch to it now?", 'scuba', 'YesNo') -eq 'Yes') {
             Restart-InLauncher $track
         }
     } catch {
@@ -2100,14 +2100,14 @@ Add-Choice 'screen_overlay' 'Screen overlay' @(@('On (the game''s)', 'on'), @('O
 Set-GroupVisible (Stop-Group) $false
 $script:y = $script:deadY
 Add-Heading 'Effects'
-Add-Choice 'depth_of_field' 'Depth of field' @(@('On (the game''s)', 'on'), @('Off', 'off')) 'on' 'Off disables depth of field passes (SUSPECT_DOF=0) at launch without changing SUSPECT_SKIP_PIPELINES.' | Out-Null
+Add-Choice 'depth_of_field' 'Depth of field' @(@('On (the game''s)', 'on'), @('Off', 'off')) 'on' 'Off disables depth of field passes (SCUBA_DOF=0) at launch without changing SCUBA_SKIP_PIPELINES.' | Out-Null
 Add-Choice 'vignette' 'Screen vignette' @(@('On (the game''s)', 'on'), @('Off', 'off')) 'on' 'Off removes the screen vignette in SDR and HDR.' | Out-Null
-Add-Choice 'aim_vignette' 'Aim & speed vignette' @(@('On (the game''s)', 'on'), @('Off', 'off')) 'on' 'Off disables the darker edge vignette when aiming or moving fast (SUSPECT_AIM_VIGNETTE=0).' | Out-Null
-Add-Choice 'launcher_heatwave' 'Heat haze' @(@('On (the game''s)', 'on'), @('Off', 'off')) 'on' 'Off skips the heat haze passes. Its shaders are added to SUSPECT_SKIP_PIPELINES after env.ini, hashes already there are kept, and an empty SUSPECT_SKIP_PIPELINES line in env.ini leaves the list empty.' | Out-Null
+Add-Choice 'aim_vignette' 'Aim & speed vignette' @(@('On (the game''s)', 'on'), @('Off', 'off')) 'on' 'Off disables the darker edge vignette when aiming or moving fast (SCUBA_AIM_VIGNETTE=0).' | Out-Null
+Add-Choice 'launcher_heatwave' 'Heat haze' @(@('On (the game''s)', 'on'), @('Off', 'off')) 'on' 'Off skips the heat haze passes. Its shaders are added to SCUBA_SKIP_PIPELINES after env.ini, hashes already there are kept, and an empty SCUBA_SKIP_PIPELINES line in env.ini leaves the list empty.' | Out-Null
 Add-Heading 'Ray tracing'
 Add-Choice 'rt_experimental' 'Experimental ray tracing' @(@('Off (recommended default)', 'off'), @('On (Q2+ / full-res Q3)', 'on'), @('Auto (>8 GB NVIDIA = On, <=8 GB = Off)', 'default')) 'off' 'Opt-in Experimental RT (Q2+ 32 SSR/32 probes + full-res Q3 GI). Off by default; enable only if you want experimental Q2+/Q3 RT upgrades.' | Out-Null
 Add-Choice 'rt_ultra' 'RT tuning' @(@('Off (default: the game''s)', 'off'), @('Auto (Crisp)', 'auto'), @('Crisp (2-pass denoiser)', 'crisp'), @('Max (high-end cards)', 'max'), @('Raw (1-frame, for DLSS-RR)', 'raw'), @('RR (DLSS Ray Reconstruction)', 'rr')) 'off' 'RT Ultra reflection/GI denoiser tuning (always-on Q3 NaN and double-free crash guards stay active in every mode).' | Out-Null
-Add-Choice 'rt_gi_ultra' 'Ultra global illumination' @(@('Off (held at High)', 'off'), @('On', 'on')) 'off' 'On lets global illumination run at Ultra (SUSPECT_RT_GI_ULTRA=1). Off holds it at High, which avoids outdoor white fog.' | Out-Null
+Add-Choice 'rt_gi_ultra' 'Ultra global illumination' @(@('Off (held at High)', 'off'), @('On', 'on')) 'off' 'On lets global illumination run at Ultra (SCUBA_RT_GI_ULTRA=1). Off holds it at High, which avoids outdoor white fog.' | Out-Null
 Add-Choice 'rr_raw' 'RR raw reflections (Beer)' $onOff 'off' 'Feeds Ray Reconstruction the raw reflection signal. Needs DLSS Ray Reconstruction.' | Out-Null
 Add-Choice 'stream_pool_12g' '12 GB streaming pool' @(@('Auto (>=12 GB = On, <=8 GB / Series S = Off)', 'default'), @('On', 'on'), @('Off (8 GB VRAM safe)', 'off')) 'default' 'Raises streaming pool headroom on detected >=12 GB GPUs; fails closed (Off) on <=8 GB, undetected VRAM, or Series S.' | Out-Null
 Add-Choice 'ui_half' 'Half-resolution HUD / UI' @(@('Default', 'default'), @('Off (full resolution)', 'off')) 'default' 'Off explicitly uses full-resolution UI.' | Out-Null
@@ -2117,7 +2117,7 @@ Add-Choice 'hair_tile_shadows' 'Hair tile shadows' $onOff 'on' 'Fixes missing ha
 Add-Choice 'aniso_16' '16x anisotropic filtering' $onOff 'on' 'Forces crisp 16x anisotropic texture filtering.' | Out-Null
 $rtSafe = Add-Label '' ($script:y) 10 540 $true 70
 $rtSafe.ForeColor = $Theme.Good
-function Update-RtSafe { $rtSafe.Text = if ((Get-Choice 'rt_experimental') -eq 'on') { 'Experimental ray tracing is on (opt-in; global illumination Ultra runs as full-res Q3 and can over-brighten some interior mirrors). Ray-traced local shadows: on before the game starts. RT sun shadows are held at Low (above it hair glows in sunlight).' } elseif ((Get-Choice 'rt_experimental') -eq 'default') { 'Experimental ray tracing is on Auto (opt-in; enables full-res Q3 GI on >8 GB NVIDIA and can over-brighten some interior mirrors). Ray-traced local shadows: on before the game starts. RT sun shadows are held at Low (above it hair glows in sunlight).' } else { 'Global illumination Ultra runs as High (the raw Ultra tier is broken under suspect). Experimental ray tracing is opt-in and can over-brighten some interior mirrors.' } }
+function Update-RtSafe { $rtSafe.Text = if ((Get-Choice 'rt_experimental') -eq 'on') { 'Experimental ray tracing is on (opt-in; global illumination Ultra runs as full-res Q3 and can over-brighten some interior mirrors). Ray-traced local shadows: on before the game starts. RT sun shadows are held at Low (above it hair glows in sunlight).' } elseif ((Get-Choice 'rt_experimental') -eq 'default') { 'Experimental ray tracing is on Auto (opt-in; enables full-res Q3 GI on >8 GB NVIDIA and can over-brighten some interior mirrors). Ray-traced local shadows: on before the game starts. RT sun shadows are held at Low (above it hair glows in sunlight).' } else { 'Global illumination Ultra runs as High (the raw Ultra tier is broken under scuba). Experimental ray tracing is opt-in and can over-brighten some interior mirrors.' } }
 $choices['rt_experimental'].Add_SelectedIndexChanged({ Update-RtSafe })
 if ($isNvidia) {
     $script:deadY = $script:y
@@ -2175,7 +2175,7 @@ $script:y += 4
 $which = Add-Label 'Which upscaler and which frame generator run is chosen on your card maker''s tab (NVIDIA, AMD or Intel), with its own options and fixes.' $script:y 580 540 $true 32
 $script:y += $which.Height + 12
 Add-Heading 'Owned add-ons (opt-in)'
-$ownedAddons = Add-Choice 'owned_addons' 'Additional store IDs' @(, @('None', 'none')) 'none' 'Optional comma-separated store product IDs for SUSPECT_OWNED (e.g. 9EXAMPLE0001); None or empty for none. Only activates content already in your game files.'
+$ownedAddons = Add-Choice 'owned_addons' 'Additional store IDs' @(, @('None', 'none')) 'none' 'Optional comma-separated store product IDs for SCUBA_OWNED (e.g. 9EXAMPLE0001); None or empty for none. Only activates content already in your game files.'
 $ownedAddons.DropDownStyle = 'DropDown'
 if ((Get-Choice 'owned_addons') -notmatch '^(none|[a-z0-9]+(,[a-z0-9]+)*)$') { Reset-EditableChoice $ownedAddons 'none' }
 
@@ -2380,11 +2380,11 @@ Add-Choice 'view_distance' 'View distance' @(@('0.75x (shorter)', '0.75'), @('1.
 Add-Choice 'max_refresh' 'Maximum refresh rate' @(@('Auto (the monitor''s)', 'auto'), @('60 Hz', '60'), @('75 Hz', '75'), @('90 Hz', '90'), @('100 Hz', '100'), @('120 Hz', '120'), @('144 Hz', '144'), @('165 Hz', '165'), @('180 Hz', '180'), @('200 Hz', '200'), @('240 Hz', '240'), @('280 Hz', '280'), @('360 Hz', '360'), @('480 Hz', '480')) 'auto' 'The most frames a second the screen is given, under the monitor''s own refresh where you want it lower. The frame cap''s auto, frame pacing and frame generation''s target keep under it.' | Out-Null
 Add-Choice 'fg_target' 'Dynamic frame generation (DLSS)' @(@('Off: a fixed multiplier', 'off'), @('Dynamic: up to the frame cap', 'auto'), @('Dynamic: 60 fps', '60'), @('Dynamic: 90 fps', '90'), @('Dynamic: 120 fps', '120'), @('Dynamic: 144 fps', '144'), @('Dynamic: 165 fps', '165'), @('Dynamic: 200 fps', '200'), @('Dynamic: 240 fps', '240'), @('Dynamic: 360 fps', '360'), @('Dynamic: 480 fps', '480')) 'off' 'Dynamic frame generation: the multiplier (2x to 6x) follows the game''s frame rate to reach this many frames a second, up to the multiplier asked. Set Frame generation to 6x to give it all the room.' | Out-Null
 Add-Choice 'fg_min_fps' 'Frame generation: game at least' @(@('60 fps', '60'), @('30 fps', '30'), @('40 fps', '40'), @('45 fps', '45'), @('50 fps', '50'), @('70 fps', '70'), @('80 fps', '80'), @('90 fps', '90'), @('100 fps', '100'), @('120 fps', '120'), @('Off: the multiplier as asked', 'off')) 'off' 'With the frame cap on (variable refresh), frames shown = the game''s frames x the multiplier, so a high multiplier held the game itself down (5x under a 224 cap: 45 fps). The multiplier is lowered so the game renders at least this many (120 Hz: 2x at most for 60). Off keeps the multiplier as asked.' | Out-Null
-Add-Choice 'vsync' 'VSync (swap chain)' @(@('Default (off)', 'default'), @('On', 'on'), @('Off', 'off')) 'default' 'Explicit Present VSync (SUSPECT_VSYNC). Default leaves VSync off; try On if VRR flickers or frames tear.' | Out-Null
-Add-Choice 'no_tearing' 'Disable swap-chain tearing' @(@('Default (allow tearing)', 'default'), @('On (no tearing / composed flip)', 'on'), @('Off', 'off')) 'default' 'Disables DXGI swap-chain tearing (SUSPECT_NO_TEARING). Try On if VRR flickers or fullscreen/borderless loses signal.' | Out-Null
-Add-Choice 'background_fps' 'Background FPS limit' @(@('Default', 'default'), @('Off (uncapped)', 'off'), @('10 fps', '10'), @('15 fps', '15'), @('20 fps', '20'), @('30 fps', '30'), @('60 fps', '60')) 'default' 'Caps the frame rate while the game window is unfocused or tabbed out (SUSPECT_UNFOCUSED_FPS) to reduce background CPU and GPU load.' | Out-Null
-Add-Choice 'frame_pacing' 'Frame pacing' @(@('Uncapped: the cap alone (default)', 'cap'), @('Smooth, dynamic', 'smooth'), @('Smooth, static (one rate, below)', 'static')) 'cap' 'Frame pacing mode (SUSPECT_FRAME_PACING): Smooth paces present intervals dynamically; Static holds a fixed base frame rate below.' | Out-Null
-$cPacingFps = Add-Choice 'pacing_fps' 'Static frame rate' @(@('Auto (the cap / the FG multiplier)', 'auto'), @('30', '30'), @('40', '40'), @('48', '48'), @('60', '60'), @('72', '72'), @('80', '80'), @('90', '90'), @('120', '120')) 'auto' 'Target FPS for Static frame pacing (SUSPECT_FRAME_PACING_FPS); Auto leaves it to the engine.'
+Add-Choice 'vsync' 'VSync (swap chain)' @(@('Default (off)', 'default'), @('On', 'on'), @('Off', 'off')) 'default' 'Explicit Present VSync (SCUBA_VSYNC). Default leaves VSync off; try On if VRR flickers or frames tear.' | Out-Null
+Add-Choice 'no_tearing' 'Disable swap-chain tearing' @(@('Default (allow tearing)', 'default'), @('On (no tearing / composed flip)', 'on'), @('Off', 'off')) 'default' 'Disables DXGI swap-chain tearing (SCUBA_NO_TEARING). Try On if VRR flickers or fullscreen/borderless loses signal.' | Out-Null
+Add-Choice 'background_fps' 'Background FPS limit' @(@('Default', 'default'), @('Off (uncapped)', 'off'), @('10 fps', '10'), @('15 fps', '15'), @('20 fps', '20'), @('30 fps', '30'), @('60 fps', '60')) 'default' 'Caps the frame rate while the game window is unfocused or tabbed out (SCUBA_UNFOCUSED_FPS) to reduce background CPU and GPU load.' | Out-Null
+Add-Choice 'frame_pacing' 'Frame pacing' @(@('Uncapped: the cap alone (default)', 'cap'), @('Smooth, dynamic', 'smooth'), @('Smooth, static (one rate, below)', 'static')) 'cap' 'Frame pacing mode (SCUBA_FRAME_PACING): Smooth paces present intervals dynamically; Static holds a fixed base frame rate below.' | Out-Null
+$cPacingFps = Add-Choice 'pacing_fps' 'Static frame rate' @(@('Auto (the cap / the FG multiplier)', 'auto'), @('30', '30'), @('40', '40'), @('48', '48'), @('60', '60'), @('72', '72'), @('80', '80'), @('90', '90'), @('120', '120')) 'auto' 'Target FPS for Static frame pacing (SCUBA_FRAME_PACING_FPS); Auto leaves it to the engine.'
 $cPacingFps.DropDownStyle = 'DropDown'
 if ((Get-Choice 'pacing_fps') -notmatch '^(auto|[1-9][0-9]{1,2}(\.[0-9]+)?)$') { Reset-EditableChoice $cPacingFps 'auto' }
 function Update-PacingFps { $cPacingFps.Enabled = (Get-Choice 'frame_pacing') -eq 'static' }
@@ -2419,7 +2419,7 @@ Add-Choice 'hdr' 'HDR10 output' @(@('Off (SDR)', 'off'), @('On', 'on')) 'off' 'P
 Add-Choice 'hdr_auto' 'Windows HDR for the game' @(@('On: switched on for the game, off after (default)', 'on'), @('Off: as Windows has it', 'off')) 'on' 'With HDR10 output on: Windows'' HDR is switched on for the game''s monitor when the game starts (if the monitor can show HDR and it is off) and off again when the game ends. After RHI''s HDR Auto-Toggle.' | Out-Null
 $hdrNoteY = $script:y
 Start-Group
-Add-Choice 'hdr_paper_white' 'Menu and HUD brightness' @(@('150 nits', '150'), @('100 nits', '100'), @('200 nits', '200'), @('250 nits', '250'), @('300 nits', '300')) '150' 'The brightness of the menus, HUD and suspect''s panels over HDR (paper white).' | Out-Null
+Add-Choice 'hdr_paper_white' 'Menu and HUD brightness' @(@('150 nits', '150'), @('100 nits', '100'), @('200 nits', '200'), @('250 nits', '250'), @('300 nits', '300')) '150' 'The brightness of the menus, HUD and scuba''s panels over HDR (paper white).' | Out-Null
 Add-Choice 'hdr_tonemap' 'HDR tone mapping' @(@('The game''s look (default)', 'game'), @('RenoDRT (reference)', 'renodrt'), @('RenoDX (clshortfuse''s own RenoDRT)', 'renodx'), @('RenoDX PsychoV-22', 'psychov'), @('ACES filmic', 'aces'), @('DICE neutral', 'dice'), @('Reinhard', 'reinhard'), @('Off (the game''s own picture)', 'off')) 'game' 'Tone mapping and grading before the HUD, built in (native RenoDX-style HDR; no ReShade needed). Only with HDR on. Peak brightness below is its target; exposure, contrast, saturation, black floor, vignette and the rest are in F10 (Picture), live. Off: the game''s HDR as before.' | Out-Null
 Add-Choice 'hdr_max_nits' 'Peak brightness' @(@('The monitor''s own', 'display'), @('400 nits', '400'), @('600 nits', '600'), @('1000 nits', '1000'), @('1500 nits', '1500'), @('4000 nits', '4000')) 'display' 'The peak the game tone-maps to. The monitor''s own is what Windows reports; set it lower if highlights clip.' | Out-Null
 # RenoDX's grading (native), the game's settings F10 shows too: shown with the rest once HDR is on.
@@ -2491,7 +2491,7 @@ Add-Choice 'mouse_confine' 'Keep the mouse in the window' @(@('On (default)', 'o
 Set-GroupVisible (Stop-Group) $false
 $script:y = $script:deadY
 Add-Choice 'prompts' 'Button prompts' @(@('Auto (your keys with mouse and keyboard on, else the pad''s)', 'auto'), @('Xbox', 'xbox'), @('PlayStation', 'playstation'), @('Keyboard keys', 'keys')) 'auto' 'Which buttons the game''s hints show. Keyboard keys are the ones bound on the Controls tab (Interact shows F if F is bound to it). Auto: your keys while mouse and keyboard is on, PlayStation symbols when a DualSense/DS4 is in, else Xbox.' | Out-Null
-Add-Choice 'mixed_input' 'Mixed input (live controller / KB+M)' @(@('On (auto-switch controller / KB+M input, default)', 'on'), @('Off (prefer startup input device)', 'off')) 'on' 'Seamlessly switches active input between controller and keyboard/mouse as you use them without releasing mouse look (SUSPECT_MIXED_INPUT).' | Out-Null
+Add-Choice 'mixed_input' 'Mixed input (live controller / KB+M)' @(@('On (auto-switch controller / KB+M input, default)', 'on'), @('Off (prefer startup input device)', 'off')) 'on' 'Seamlessly switches active input between controller and keyboard/mouse as you use them without releasing mouse look (SCUBA_MIXED_INPUT).' | Out-Null
 $script:y += 6
 Add-Heading 'Camera'
 Add-GameChoice 'vehicle_camera' 'Driving camera' @(@('The game''s own', 'default'), @('Auto (re-centres 1.5 s after the mouse)', 'auto'), @('Never re-centre', 'off'), @('The game''s own (on)', 'on')) 'Auto-centre, for mouse players. Game build 1.0.2.1. Shared with F10.' | Out-Null
@@ -2499,8 +2499,8 @@ Start-Column 570
 Add-Heading 'Controller'
 Add-Choice 'ds_triggers' 'PS5 adaptive triggers' @(@('Auto (with a PlayStation pad)', 'auto'), @('Off', 'off')) 'auto' 'DualSense adaptive triggers.' | Out-Null
 Add-Choice 'ds_haptics' 'PS5 haptics' @(@('Auto (with a PlayStation pad)', 'auto'), @('Off', 'off')) 'auto' 'DualSense haptics and rumble.' | Out-Null
-Add-Choice 'ds_haptics_gain' 'PS5 haptics strength' @(@('+8 dB (default)', '8'), @('+12 dB', '12'), @('+14 dB', '14'), @('+16 dB', '16'), @('+18 dB', '18'), @('+20 dB', '20'), @('+22 dB', '22'), @('Strongest (+24 dB)', '24')) '8' 'Gain on DualSense haptic sounds (SUSPECT_HAPTICS_GAIN_DB).' | Out-Null
-Add-Choice 'ds_trigger_rumble' 'PS5 trigger rumble' @(@('Vibration (the default)', 'vibration'), @('Rigid wall', 'wall')) 'vibration' 'Trigger rumble mode (SUSPECT_DS_TRIGGER_RUMBLE).' | Out-Null
+Add-Choice 'ds_haptics_gain' 'PS5 haptics strength' @(@('+8 dB (default)', '8'), @('+12 dB', '12'), @('+14 dB', '14'), @('+16 dB', '16'), @('+18 dB', '18'), @('+20 dB', '20'), @('+22 dB', '22'), @('Strongest (+24 dB)', '24')) '8' 'Gain on DualSense haptic sounds (SCUBA_HAPTICS_GAIN_DB).' | Out-Null
+Add-Choice 'ds_trigger_rumble' 'PS5 trigger rumble' @(@('Vibration (the default)', 'vibration'), @('Rigid wall', 'wall')) 'vibration' 'Trigger rumble mode (SCUBA_DS_TRIGGER_RUMBLE).' | Out-Null
 Add-Choice 'ds_lightbar' 'PS5 light bar' @(@('As the game sets it', 'game'), @('Off', 'off'), @('Red', 'red'), @('Amber', 'amber'), @('Magenta', 'magenta'), @('White', 'white')) 'game' 'DualSense light bar colour.' | Out-Null
 Add-Choice 'ds_trigger_strength' 'PS5 trigger strength' @(@('Strong', 'strong'), @('Medium', 'medium'), @('Weak', 'weak'), @('Off', 'off')) 'strong' 'Resistance and vibration on the DualSense adaptive triggers.' | Out-Null
 $script:deadY = $script:y
@@ -2547,10 +2547,10 @@ $script:y = $script:deadY
 Add-Heading 'System memory'
 Add-Choice 'low_memory' 'Memory mode' @(@('Auto', 'off'), @('Low RAM', 'on')) 'off' 'Auto: automatic memory optimization with zero performance impact. Low RAM: saves extra RAM (~0.5-1 GB) for 16 GB PCs by trimming prewarm and streaming caches; may add slight pop-in or load hitches. Applies at the next start; a value for the same variable in env.ini or the shell still wins.' | Out-Null
 Add-Heading 'Video memory'
-Add-Choice 'kept_textures' 'Kept texture levels' @(@('As much as the card allows (default)', 'default'), @('At most 16 GB', '16384'), @('At most 8 GB', '8192'), @('At most 4 GB', '4096'), @('At most 2 GB', '2048')) 'default' 'suspect keeps detailed texture levels the game let go, in case it asks again: video memory fills up to just under the card''s budget and stays there. That is a cache, not a leak. Cap it to keep memory for other programs or recording.' | Out-Null
-Add-GameChoice 'vram_limit' 'Video memory limit' @(@('Default (off: Windows'' budget)', 'default'), @('Off', 'off'), @('90% of the card''s memory', '90%'), @('85% of the card''s memory', '85%'), @('80% of the card''s memory', '80%'), @('75% of the card''s memory', '75%'), @('70% of the card''s memory', '70%'), @('65% of the card''s memory', '65%'), @('60% of the card''s memory', '60%'), @('55% of the card''s memory', '55%'), @('50% of the card''s memory', '50%')) 'Holds suspect to a share of the card''s own memory (90% at most): the kept textures and the layer''s pools stay under it, leaving room for other programs or recording. Shared with F10, where a change applies at once. The game''s own streaming is not cut by it (see its budget below).' | Out-Null
-Add-Choice 'card_budget' 'Video memory suspect may use' @(@('What Windows allows (default)', 'default'), @('24 GB', '24576'), @('16 GB', '16384'), @('12 GB', '12288'), @('10 GB', '10240'), @('8 GB', '8192')) 'default' 'A fixed budget in MB, for testing how a smaller card behaves. The Video memory limit above takes its place whenever it is set (in F10 too), so leave this at default and use the limit.' | Out-Null
-Add-Choice 'stream_budget' 'Game''s streaming budget' @(@('Auto (lower on cards of 10 GB or less)', 'default'), @('The game''s own, always', 'title'), @('5000 MB', '5000'), @('4000 MB', '4000')) 'default' 'The game''s own budget for streamed textures and geometry (6236 MB as a Series X, 3977 as a Series S). Auto: on a card of 10 GB or less where the game''s own would take most of the card (a Series X on 8 GB), suspect lowers it in the card''s ratio (about 3800 MB on 8 GB). Lower: textures get coarser; too low and they pop.' | Out-Null
+Add-Choice 'kept_textures' 'Kept texture levels' @(@('As much as the card allows (default)', 'default'), @('At most 16 GB', '16384'), @('At most 8 GB', '8192'), @('At most 4 GB', '4096'), @('At most 2 GB', '2048')) 'default' 'scuba keeps detailed texture levels the game let go, in case it asks again: video memory fills up to just under the card''s budget and stays there. That is a cache, not a leak. Cap it to keep memory for other programs or recording.' | Out-Null
+Add-GameChoice 'vram_limit' 'Video memory limit' @(@('Default (off: Windows'' budget)', 'default'), @('Off', 'off'), @('90% of the card''s memory', '90%'), @('85% of the card''s memory', '85%'), @('80% of the card''s memory', '80%'), @('75% of the card''s memory', '75%'), @('70% of the card''s memory', '70%'), @('65% of the card''s memory', '65%'), @('60% of the card''s memory', '60%'), @('55% of the card''s memory', '55%'), @('50% of the card''s memory', '50%')) 'Holds scuba to a share of the card''s own memory (90% at most): the kept textures and the layer''s pools stay under it, leaving room for other programs or recording. Shared with F10, where a change applies at once. The game''s own streaming is not cut by it (see its budget below).' | Out-Null
+Add-Choice 'card_budget' 'Video memory scuba may use' @(@('What Windows allows (default)', 'default'), @('24 GB', '24576'), @('16 GB', '16384'), @('12 GB', '12288'), @('10 GB', '10240'), @('8 GB', '8192')) 'default' 'A fixed budget in MB, for testing how a smaller card behaves. The Video memory limit above takes its place whenever it is set (in F10 too), so leave this at default and use the limit.' | Out-Null
+Add-Choice 'stream_budget' 'Game''s streaming budget' @(@('Auto (lower on cards of 10 GB or less)', 'default'), @('The game''s own, always', 'title'), @('5000 MB', '5000'), @('4000 MB', '4000')) 'default' 'The game''s own budget for streamed textures and geometry (6236 MB as a Series X, 3977 as a Series S). Auto: on a card of 10 GB or less where the game''s own would take most of the card (a Series X on 8 GB), scuba lowers it in the card''s ratio (about 3800 MB on 8 GB). Lower: textures get coarser; too low and they pop.' | Out-Null
 Add-Heading 'Fast paths (turn one off only to test a problem)'
 Add-Choice 'opt_fast_heap_tables' 'Fast heap tables' $onOff 'on' '' | Out-Null
 Add-Choice 'opt_copy_batch' 'Copy batching' $onOff 'on' '' | Out-Null
@@ -2566,7 +2566,7 @@ Add-Choice 'mesh_warm' 'Warm new mesh pipelines' $onOff 'on' '' | Out-Null
 Add-Choice 'd3d12_background' 'Driver background recompiles' @(@('Off', 'off'), @('On', 'on')) 'off' '' | Out-Null
 Add-Choice 'arena_keep' 'Keep freed streaming memory' $onOff 'on' '' | Out-Null
 Add-Choice 'host_dedupe' 'Skip repeated state' $onOff 'on' '' | Out-Null
-Add-Choice 'defer_lists' 'Translate lists on suspect''s threads' $onOff 'on' '' | Out-Null
+Add-Choice 'defer_lists' 'Translate lists on scuba''s threads' $onOff 'on' '' | Out-Null
 Set-GroupVisible (Stop-Group) $false
 $script:y = $script:deadY
 
@@ -2588,7 +2588,7 @@ function New-MakerPage([string]$maker, [string]$title) {
         $w.Height = Measure-LabelHeight $w.Text $w.Font $w.Width
         $script:y = $w.Top + $w.Height + 10
     } elseif (-not $mine) {
-        Add-Label "suspect could not tell which maker made this PC's card ($gpu): choose the tab of its maker." 8 10 1110 $true 20 | Out-Null
+        Add-Label "scuba could not tell which maker made this PC's card ($gpu): choose the tab of its maker." 8 10 1110 $true 20 | Out-Null
         $script:y = 36
     } else {
         Add-Label "Your card: $gpu." 8 10 1110 $true 20 | Out-Null
@@ -2703,7 +2703,7 @@ Add-Heading 'Experimental'
 Start-Group
 Add-Choice 'frame_warp' 'Reflex 2 Frame Warp' $onOff 'off' 'Updates the camera before each native present. For 3x or 4x DLSS Multi Frame Generation, choose DLSS as the frame generator and enable Frame Warp. Restart to apply.' | Out-Null
 Add-Choice 'mfg_unlocker' 'MFG Unlocker (RTX 20, 30, 40)' @(@('Auto: built-in on RTX 40, else an installed DLL', 'auto'), @('On', 'on'), @('Off', 'off')) 'auto' 'Auto turns the built-in unlock on for RTX 40 and looks for an installed MFG proxy, including bin\winmm.dll, on RTX 20 and 30. For an external unlocker, install Streamline, select DLSS as the generator, choose 3x or 4x on the Game tab and restart. RTX 40 can also use the built-in unlock with a compatible DLSS-G model. Auto leaves it off when Skodar is the frame generator; On still turns it on.' | Out-Null
-# Not on an RTX 50 card (11 Dec): its multi frame generation is its own; launch.ps1 and victory-suspect.exe refuse it there too.
+# Not on an RTX 50 card (11 Dec): its multi frame generation is its own; launch.ps1 and scuba-engine.exe refuse it there too.
 if ($gpu -match 'RTX\s*50[0-9]{2}') {
     # (Set-ChoiceValue comes later in the script.)
     $c = $choices['mfg_unlocker']
@@ -2716,7 +2716,7 @@ $script:y = $top
 $dlssNoteY = $script:y
 Start-Group
 Add-Heading 'DLSS 5: 3D-Guided Neural Rendering (known to be buggy: leave it off)'
-Add-Choice 'dlss_nr' 'Neural rendering' @(@('Off (recommended)', 'off'), @('On (known to be buggy)', 'on')) 'off' 'Known to be buggy under suspect: try it only to test, and report what you see. NVIDIA''s DLSS 5 model re-lights and re-shades each frame after DLSS (photoreal lighting and materials). Needs DLSS (or DLAA) as the upscaler in F10 and the model added on the Setup tab. RTX 50 by NVIDIA''s word; the FP16 build is for older RTX cards. Costs a lot of GPU time; untested in suspect.' | Out-Null
+Add-Choice 'dlss_nr' 'Neural rendering' @(@('Off (recommended)', 'off'), @('On (known to be buggy)', 'on')) 'off' 'Known to be buggy under scuba: try it only to test, and report what you see. NVIDIA''s DLSS 5 model re-lights and re-shades each frame after DLSS (photoreal lighting and materials). Needs DLSS (or DLAA) as the upscaler in F10 and the model added on the Setup tab. RTX 50 by NVIDIA''s word; the FP16 build is for older RTX cards. Costs a lot of GPU time; untested in scuba.' | Out-Null
 Add-Choice 'dlss_nr_build' 'Model build' @(@('Standard (RTX 50)', 'standard'), @('Unlocked (FP16, RTX 20/30/40)', 'fp16')) 'standard' '' | Out-Null
 Add-Choice 'dlss_nr_intensity' 'Intensity' @(@('0.09 (default)', '0.09'), @('1.0 (full)', '1.0'), @('0.75', '0.75'), @('0.5', '0.5'), @('0.25', '0.25')) '0.09' 'How much of the model''s picture is shown over the game''s.' | Out-Null
 Add-Choice 'dlss_nr_structure' 'Structure' @(@('0.26 (default)', '0.26'), @('0.7 (RTX Remix''s)', '0.7'), @('1.0', '1.0'), @('0.5', '0.5'), @('0.3', '0.3'), @('0', '0')) '0.26' 'How much surface detail and material structure the model adds.' | Out-Null
@@ -2736,16 +2736,16 @@ if ($gameChoices.Contains('upscaler')) { $gameChoices['upscaler'].Add_SelectedIn
 Update-Dlss5Group
 Set-GroupVisible (Stop-Group) $false
 
-Add-Choice 'nvapi_cvv' 'CPU-visible memory (RTX 20)' @(@('Off (default)', 'off'), @('On', 'on')) 'off' 'For cards without D3D12''s GPU upload heaps (RTX 20, or Windows 10 / before 11 24H2) with Resizable BAR on: suspect writes some buffers straight into the card''s memory through NVIDIA''s driver (NVAPI). Nothing changes where the card already has those heaps. From bandaid.' | Out-Null
+Add-Choice 'nvapi_cvv' 'CPU-visible memory (RTX 20)' @(@('Off (default)', 'off'), @('On', 'on')) 'off' 'For cards without D3D12''s GPU upload heaps (RTX 20, or Windows 10 / before 11 24H2) with Resizable BAR on: scuba writes some buffers straight into the card''s memory through NVIDIA''s driver (NVAPI). Nothing changes where the card already has those heaps. From bandaid.' | Out-Null
 
-# The NVIDIA driver's own settings for victory-suspect.exe, written into its profile (the shader heap's, "Suspect (shader
-# heap)") by victory-suspect.exe nv-profile --set, one administrator prompt (after RHI's driver settings, RankFTW/RHI,
+# The NVIDIA driver's own settings for scuba-engine.exe, written into its profile (the shader heap's, "Scuba (shader
+# heap)") by scuba-engine.exe nv-profile --set, one administrator prompt (after RHI's driver settings, RankFTW/RHI,
 # GPL-3.0). Default leaves the driver's own value.
 Start-Group
-Add-Heading 'NVIDIA driver profile for victory-suspect.exe'
+Add-Heading 'NVIDIA driver profile for scuba-engine.exe'
 Add-Choice 'nv_power' 'Power management' @(@('Default (the driver''s)', 'default'), @('Prefer maximum performance', '0x1'), @('Optimal power', '0x5'), @('Adaptive', '0x0')) 'default' 'The card''s clocks while the game runs. Maximum performance stops clocks dropping in light scenes (steadier frame times, more power).' | Out-Null
 Add-Choice 'nv_low_latency' 'Low Latency Mode' @(@('Default (the driver''s)', 'default'), @('Off', '0'), @('On', '1'), @('Ultra', '2')) 'default' 'The driver''s queue of frames ahead. With Reflex on (frame generation turns it on), Reflex takes this over.' | Out-Null
-Add-Choice 'nv_vsync' 'Vertical sync (driver)' @(@('Default (the driver''s)', 'default'), @('Use the game''s setting', '0x60925292'), @('Force off', '0x08416747'), @('Force on', '0x47814940'), @('Fast Sync', '0x18888888')) 'default' 'Over suspect''s own frame cap and sync interval. With G-SYNC: Force on in the driver and the game''s cap below the refresh is NVIDIA''s advice.' | Out-Null
+Add-Choice 'nv_vsync' 'Vertical sync (driver)' @(@('Default (the driver''s)', 'default'), @('Use the game''s setting', '0x60925292'), @('Force off', '0x08416747'), @('Force on', '0x47814940'), @('Fast Sync', '0x18888888')) 'default' 'Over scuba''s own frame cap and sync interval. With G-SYNC: Force on in the driver and the game''s cap below the refresh is NVIDIA''s advice.' | Out-Null
 Add-Choice 'nv_shader_cache' 'Driver shader cache size' @(@('Default (the driver''s)', 'default'), @('10 GB', '0x2800'), @('100 GB', '0x19000'), @('Unlimited', '0xFFFFFFFF')) 'default' 'How much compiled shader code the driver keeps on disk between runs. The game builds tens of thousands of pipelines: a small cache rebuilds some each start.' | Out-Null
 Add-Choice 'nv_smooth_motion' 'Smooth Motion (RTX 40/50)' @(@('Default (off)', 'default'), @('Off', '0'), @('On (DX12)', '1')) 'default' 'The driver''s own frame generation. Not with DLSS or Skodar frame generation: one generator at a time.' | Out-Null
 $bNvWrite = New-Object System.Windows.Forms.Button
@@ -2768,15 +2768,15 @@ function Get-NvDriverSets {
 }
 $bNvWrite.Add_Click({
     $sets = @(Get-NvDriverSets)
-    $suspect = Join-Path $Bin 'victory-suspect.exe'
-    $activeLeaf = Split-Path -Leaf (Get-ActiveSuspectExe -BinDir $Bin -RootDir $Root)
+    $scuba = Join-Path $Bin 'scuba-engine.exe'
+    $activeLeaf = Split-Path -Leaf (Get-ActiveScubaExe -BinDir $Bin -RootDir $Root)
     [string[]]$argv = @('nv-profile', '--mb', "$(Get-WantedShaderHeapMb)")
-    if ($activeLeaf -ne 'victory-suspect.exe') { $argv += @('--exe', $activeLeaf) }
+    if ($activeLeaf -ne 'scuba-engine.exe') { $argv += @('--exe', $activeLeaf) }
     $argv += @($sets | ForEach-Object { '--set'; $_ })
     try {
         # Not -WindowStyle Hidden: an elevated process started hidden is what antivirus heuristics look for (Kaspersky took
         # RC9's launcher.ps1 for a trojan); its console shows for a moment instead.
-        $pr = Start-Process -FilePath $suspect -ArgumentList $argv -Verb RunAs -Wait -PassThru
+        $pr = Start-Process -FilePath $scuba -ArgumentList $argv -Verb RunAs -Wait -PassThru
         $out.AppendText("NVIDIA profile: $(if ($pr.ExitCode -eq 0) { "written ($($sets.Count) setting(s) and the shader heap)" } else { "not written (exit $($pr.ExitCode))" })`r`n")
     } catch { $out.AppendText("NVIDIA profile: not written ($($_.Exception.Message))`r`n") }
 })
@@ -2787,8 +2787,8 @@ $top = New-MakerPage 'amd' 'AMD'
 Add-Heading 'FSR upscaling'
 Add-MakerPick 'upscaler' 'Upscaler' @(, @('FSR (FSR 4 where the card has it, else 3.1)', 'fsr')) 'Not FSR (another maker''s, or the game''s own)' 'AMD''s upscaler; runs on any card. Render size and sharpening: Game tab.'
 Add-Heading 'FSR frame generation and Anti-Lag'
-Add-MakerPick 'frame_generator' 'Frame generator' @(@('FSR frame generation', 'fsr'), @('MVFG (the layer''s own, 2x-4x)', 'mvfg')) 'Not FSR or MVFG (another maker''s)' 'FSR: AMD''s generator, one picture between two frames (2x), on any card. MVFG: suspect''s own generator from the game''s motion vectors and depth (after bandaid), any card, 2x to 4x (the multiplier is on the Game tab); no vendor runtime needed. Both work with either upscaler.'
-Add-Choice 'fg_proxy' 'FSR frame generation pacing' @(@('AMD swap chain (no ghosting)', 'on'), @('suspect (more frames, some ghosting)', 'off')) 'on' 'How FSR frame generation''s frames are paced: through AMD''s own swap chain (smooth, no ghosting) or by suspect (a few frames more, some ghosting at low frame rates). Only while FSR generates the frames.' | Out-Null
+Add-MakerPick 'frame_generator' 'Frame generator' @(@('FSR frame generation', 'fsr'), @('MVFG (the layer''s own, 2x-4x)', 'mvfg')) 'Not FSR or MVFG (another maker''s)' 'FSR: AMD''s generator, one picture between two frames (2x), on any card. MVFG: scuba''s own generator from the game''s motion vectors and depth (after bandaid), any card, 2x to 4x (the multiplier is on the Game tab); no vendor runtime needed. Both work with either upscaler.'
+Add-Choice 'fg_proxy' 'FSR frame generation pacing' @(@('AMD swap chain (no ghosting)', 'on'), @('scuba (more frames, some ghosting)', 'off')) 'on' 'How FSR frame generation''s frames are paced: through AMD''s own swap chain (smooth, no ghosting) or by scuba (a few frames more, some ghosting at low frame rates). Only while FSR generates the frames.' | Out-Null
 Add-Choice 'fsr_fg_version' 'FSR frame generation version' @(@('Auto (newest)', 'default'), @('3.1', '3.1'), @('4.0', '4.0')) 'default' 'Which FSR frame generation runs. Auto takes the newest the card offers. An RX 9000 whose picture goes black with frame generation on: try 3.1.' | Out-Null
 Add-RowChoice 'antilag2'
 Start-Column 570
@@ -2813,7 +2813,7 @@ Add-Choice 'intel_mesh_rest' 'Arc mesh-shader hang' @(@('Default', 'default'), @
 Set-GroupVisible (Stop-Group) $false
 $script:y = $script:deadY
 Add-Heading 'Upscaling'
-$xl = Add-Label 'XeSS upscaling is not in suspect yet. On Intel Arc, FSR (AMD tab) upscales well: it runs on any card.' $script:y 10 525 $true 32
+$xl = Add-Label 'XeSS upscaling is not in scuba yet. On Intel Arc, FSR (AMD tab) upscales well: it runs on any card.' $script:y 10 525 $true 32
 $script:y += $xl.Height + 8
 Add-Heading 'Intel CPUs'
 $cl = Add-Label 'Intel CPUs with E-cores that stutter: CPU cores = Free on the Performance tab. Processors without the console''s AMD-only instructions have the busiest of them patched once, at their first use.' $script:y 10 525 $true 46
@@ -2909,7 +2909,7 @@ $recordRtKeys = @('rt_directional_shadows', 'rt_local_shadows', 'rt_dynamic_shad
 function Restore-RecordSettings {
     $restore = Join-Path $Root 'data\record-restore.txt'
     if (-not (Test-Path -LiteralPath $restore)) { return }
-    if (Get-Process suspect, suspect-znver5, suspect-diag -ErrorAction SilentlyContinue) { return }
+    if (Get-Process scuba, scuba-znver5, scuba-diag -ErrorAction SilentlyContinue) { return }
     foreach ($l in Get-Content -LiteralPath $restore) {
         if ($l -cmatch '^([A-Za-z_]+)=(.*)$' -and $gameChoices.Contains($Matches[1])) { Set-GameChoice $Matches[1] $(if ($Matches[2]) { $Matches[2] } else { 'default' }) }
     }
@@ -2918,7 +2918,7 @@ function Restore-RecordSettings {
 }
 $script:y += 8
 Add-Heading 'Ray Reconstruction: record the game''s denoisers'
-$recNote = Add-Label 'For Ray Reconstruction to replace the game''s own ray-tracing denoisers, suspect needs one recording of them. Record starts the diagnostics build with the recorder on those passes. In the game, stand where ray-traced reflections and shadows show (a wet road, glass, water), press F8, wait two seconds, press F8 again, then quit. Zip the recording puts it and the log in one zip on the Desktop to send.' $script:y 10 525 $true 46
+$recNote = Add-Label 'For Ray Reconstruction to replace the game''s own ray-tracing denoisers, scuba needs one recording of them. Record starts the diagnostics build with the recorder on those passes. In the game, stand where ray-traced reflections and shadows show (a wet road, glass, water), press F8, wait two seconds, press F8 again, then quit. Zip the recording puts it and the log in one zip on the Desktop to send.' $script:y 10 525 $true 46
 $script:y += $recNote.Height + 6
 $bRecord = New-Object System.Windows.Forms.Button
 $bRecord.Text = 'Record the denoisers...'
@@ -2934,12 +2934,12 @@ $script:y += 36
 $bRecord.Add_Click({
     $dir = Get-GameDir
     if (-not ($dir -and (Test-GameDir $dir))) { [void][System.Windows.Forms.MessageBox]::Show('Choose the game''s folder on the Setup tab first.', 'Record the denoisers'); return }
-    if (-not (Test-Path -LiteralPath (Join-Path $Bin 'victory-suspect-diag.exe'))) { [void][System.Windows.Forms.MessageBox]::Show('This package has no diagnostics build (bin\victory-suspect-diag.exe).', 'Record the denoisers'); return }
+    if (-not (Test-Path -LiteralPath (Join-Path $Bin 'scuba-engine-diag.exe'))) { [void][System.Windows.Forms.MessageBox]::Show('This package has no diagnostics build (bin\scuba-engine-diag.exe).', 'Record the denoisers'); return }
     $answer = [System.Windows.Forms.MessageBox]::Show("The diagnostics build starts: a little slower than the normal one, and the recording takes up to 6 GB in data\.`r`n`r`nRay-traced shadows and reflections are set High for this recording (your values come back the next time the launcher opens). In the game, stand where ray-traced reflections and shadows show (a wet road, glass, water). Press F8, wait two seconds, press F8 again. Then quit the game and press Zip the recording.`r`n`r`nStart it now?", 'Record the denoisers', 'YesNo')
     if ($answer -ne 'Yes') { return }
     # The ray-traced passes run only with their options above the game's own: for this recording they are
     # set High (the values before kept in data\record-restore.txt, put back the next time the launcher opens
-    # with the game closed), and suspect's holds on them lifted for the run (the first recording, with them at
+    # with the game closed), and scuba's holds on them lifted for the run (the first recording, with them at
     # the game's own, caught no ray-traced pass, 10 Dec).
     $restore = Join-Path $Root 'data\record-restore.txt'
     if (-not (Test-Path -LiteralPath $restore)) {
@@ -2957,28 +2957,28 @@ $bRecord.Add_Click({
     }
     $saveTimer.Stop(); [void](Save-Choices)
     # Ray tracing's holds only (soft shadows are not ray traced: their hold stays, 10 Dec 23:37).
-    $env:SUSPECT_RT_LOCAL_SHADOWS_ABOVE_RETAIL = '1'
-    $env:SUSPECT_RECORD = $denoiserPasses
-    $env:SUSPECT_RECORD_TOGGLE_GB = '12'
+    $env:SCUBA_RT_LOCAL_SHADOWS_ABOVE_RETAIL = '1'
+    $env:SCUBA_RECORD = $denoiserPasses
+    $env:SCUBA_RECORD_TOGGLE_GB = '12'
     # 256 texture copies a frame, not 64: with the reflection passes watched too, 64 ran out before the chain's
     # end (10 Dec 22:33: TemporalResolveOpaque and VarianceFilterAlpha got none). Fewer frames fit the 12 GB, each whole.
-    $env:SUSPECT_RECORD_COPIES = '256'
+    $env:SCUBA_RECORD_COPIES = '256'
     # A frame of these passes copies about 300 MB: the 1 GB pool kept only the first frames' textures (10 Dec).
-    $env:SUSPECT_RECORD_POOL_MB = '4096'; $env:SUSPECT_RECORD_BACKLOG_MB = '4096'
-    # The ray-traced sun shadows run above Low for this recording only (suspect holds them at Low), so their
+    $env:SCUBA_RECORD_POOL_MB = '4096'; $env:SCUBA_RECORD_BACKLOG_MB = '4096'
+    # The ray-traced sun shadows run above Low for this recording only (scuba holds them at Low), so their
     # trace and denoise passes are recorded when F10 sets them higher.
-    $env:SUSPECT_RT_SUN_ABOVE_LOW = '1'
+    $env:SCUBA_RT_SUN_ABOVE_LOW = '1'
     try {
         $cmd = if ((Get-Choice '_console') -eq 's') { 'series-s.cmd' } else { 'series-x.cmd' }
         Start-Process -FilePath (Join-Path $Root $cmd) -ArgumentList '-Build', 'diag' -WorkingDirectory $Root
     } finally {
-        Remove-Item env:SUSPECT_RECORD, env:SUSPECT_RECORD_COPIES, env:SUSPECT_RECORD_TOGGLE_GB, env:SUSPECT_RECORD_POOL_MB, env:SUSPECT_RECORD_BACKLOG_MB, env:SUSPECT_RT_SUN_ABOVE_LOW, env:SUSPECT_RT_LOCAL_SHADOWS_ABOVE_RETAIL, env:SUSPECT_SOFT_SHADOWS_ABOVE_LOW -ErrorAction SilentlyContinue
+        Remove-Item env:SCUBA_RECORD, env:SCUBA_RECORD_COPIES, env:SCUBA_RECORD_TOGGLE_GB, env:SCUBA_RECORD_POOL_MB, env:SCUBA_RECORD_BACKLOG_MB, env:SCUBA_RT_SUN_ABOVE_LOW, env:SCUBA_RT_LOCAL_SHADOWS_ABOVE_RETAIL, env:SCUBA_SOFT_SHADOWS_ABOVE_LOW -ErrorAction SilentlyContinue
     }
 })
 $bZipRecord.Add_Click({
     $rec = Get-ChildItem -LiteralPath (Join-Path $Root 'data') -Directory -Filter 'record-toggle-*' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
     if (-not $rec) { [void][System.Windows.Forms.MessageBox]::Show('No recording yet (data\record-toggle-...): press Record the denoisers first, and F8 twice in the game.', 'Zip the recording'); return }
-    $zip = Join-Path ([Environment]::GetFolderPath('Desktop')) "suspect-denoiser-recording-$(Get-Date -Format 'yyyyMMdd-HHmm').zip"
+    $zip = Join-Path ([Environment]::GetFolderPath('Desktop')) "scuba-denoiser-recording-$(Get-Date -Format 'yyyyMMdd-HHmm').zip"
     $form.Cursor = [System.Windows.Forms.Cursors]::WaitCursor
     try {
         # (.NET's zip, not Compress-Archive: a recording's chunks can pass the 2 GB a file Compress-Archive takes.)
@@ -3016,7 +3016,7 @@ $envBox.ForeColor = [System.Drawing.Color]::FromArgb(240, 242, 246)
 $envBox.Location = New-Object System.Drawing.Point(580, $script:y)
 $envBox.Size = New-Object System.Drawing.Size(540, 300)
 if (Test-Path -LiteralPath $envFile) { $envBox.Text = [IO.File]::ReadAllText($envFile) }
-else { $envBox.Text = "# Examples (take the # away to use one):`r`n# SUSPECT_SEND_AS_PREPARED = 1`r`n# SUSPECT_WEATHER = off`r`n" }
+else { $envBox.Text = "# Examples (take the # away to use one):`r`n# SCUBA_SEND_AS_PREPARED = 1`r`n# SCUBA_WEATHER = off`r`n" }
 $script:page.Controls.Add($envBox)
 # In front of every label of the page, so nothing paints over what is typed.
 $envBox.BringToFront()
@@ -3362,7 +3362,7 @@ function Add-RecordedKey([string]$name) {
     if ($have -notcontains $name) { $have += $name }
     $cell.Value = $have -join ', '
     $script:recordAdds = $true
-    $own = @{ F7 = 'is first person'; F9 = 'is the performance panel'; F10 = 'is suspect''s menu' }
+    $own = @{ F7 = 'is first person'; F9 = 'is the performance panel'; F10 = 'is scuba''s menu' }
     $recordHint.Text = "$($rows[$row][1]): $($cell.Value)" + $(if ($own.ContainsKey($name)) { ". Note: $name $($own[$name]) too." } else { '' })
     $recordTimer.Stop(); $recordTimer.Start()
     $pad.Invalidate()
@@ -3908,7 +3908,7 @@ function Start-Game([string]$which) {
     if ($NoStart) { $form.Close(); return }
     $allowLowHeapForRun = $false
     if ($isNvidia) {
-        $activeExe = Get-ActiveSuspectExe -BinDir $Bin -RootDir $Root
+        $activeExe = Get-ActiveScubaExe -BinDir $Bin -RootDir $Root
         $wantHeap = Get-WantedShaderHeapMb
         $haveHeap = Get-ShaderHeapMb -ExePath $activeExe
         if ($haveHeap -lt $wantHeap) {
@@ -3930,22 +3930,22 @@ function Start-Game([string]$which) {
     # In this window, never one of its own: launch.ps1 runs with no console (on this one, which is hidden),
     # its output to logs\launch.log, and the shader build shows here as a full-window view (buildview.ps1)
     # until the game starts; then the launcher closes. A start that ends before the game says why here.
-    $prog = Join-Path ([IO.Path]::GetTempPath()) "suspect-start-$PID.txt"
+    $prog = Join-Path ([IO.Path]::GetTempPath()) "scuba-start-$PID.txt"
     Set-Content -LiteralPath $prog -Value "check`t0`t0`t0`t0`t0" -Encoding ascii
     $logs = Join-Path $Root 'logs'
     New-Item -ItemType Directory -Force $logs | Out-Null
     $argv = Build-LaunchArguments $Bin $prog $which ([bool]$script:userSupersededPreset)
-    $prevAllowLowHeap = $env:SUSPECT_ALLOW_LOW_NV_HEAP
+    $prevAllowLowHeap = $env:SCUBA_ALLOW_LOW_NV_HEAP
     try {
-        if ($allowLowHeapForRun) { $env:SUSPECT_ALLOW_LOW_NV_HEAP = '1' }
+        if ($allowLowHeapForRun) { $env:SCUBA_ALLOW_LOW_NV_HEAP = '1' }
         $script:startProc = Start-Process -FilePath 'powershell.exe' -ArgumentList $argv -WorkingDirectory $Root -NoNewWindow -PassThru `
             -RedirectStandardOutput (Join-Path $logs 'launch.log') -RedirectStandardError (Join-Path $logs 'launch.err.log')
     } catch {
         Set-SaveState "Not started: $($_.Exception.Message)" $true
         return
     } finally {
-        if ($null -eq $prevAllowLowHeap) { Remove-Item env:SUSPECT_ALLOW_LOW_NV_HEAP -ErrorAction SilentlyContinue }
-        else { $env:SUSPECT_ALLOW_LOW_NV_HEAP = $prevAllowLowHeap }
+        if ($null -eq $prevAllowLowHeap) { Remove-Item env:SCUBA_ALLOW_LOW_NV_HEAP -ErrorAction SilentlyContinue }
+        else { $env:SCUBA_ALLOW_LOW_NV_HEAP = $prevAllowLowHeap }
     }
     $script:hiddenForBuild = @($sidebar, $content, $footer, $wizard) | Where-Object { $_.Visible }
     foreach ($c in $script:hiddenForBuild) { $c.Visible = $false }
@@ -3961,7 +3961,7 @@ function Start-Game([string]$which) {
             $l = Join-Path $logs $f
             if (-not $why -and (Test-Path -LiteralPath $l)) { $why = (@(Get-Content -LiteralPath $l -Tail 6 -ErrorAction SilentlyContinue) -join "`r`n").Trim() }
         }
-        [void][System.Windows.Forms.MessageBox]::Show("The game did not start.`r`n`r`n$why`r`n`r`n(logs\launch.log has the whole of it.)", 'suspect')
+        [void][System.Windows.Forms.MessageBox]::Show("The game did not start.`r`n`r`n$why`r`n`r`n(logs\launch.log has the whole of it.)", 'scuba')
     }
 }
 
@@ -3988,7 +3988,7 @@ New-FooterButton 'Open logs' 90 $footLeft {
 } | Out-Null
 New-FooterButton 'Zip logs' 90 $footLeft {
     # logs\*.log, options.ini, bindings.ini and the game's settings in one zip, the Windows user name taken out
-    $tmp = Join-Path $env:TEMP ('suspect-logs-' + [guid]::NewGuid().ToString('n'))
+    $tmp = Join-Path $env:TEMP ('scuba-logs-' + [guid]::NewGuid().ToString('n'))
     New-Item -ItemType Directory -Force $tmp | Out-Null
     $files = @(Get-ChildItem (Join-Path $Root 'logs') -Filter *.log -ErrorAction SilentlyContinue)
     $files += @(Get-Item (Join-Path $Root 'options.ini'), $bindFile, $envFile -ErrorAction SilentlyContinue)
@@ -4000,7 +4000,7 @@ New-FooterButton 'Zip logs' 90 $footLeft {
         $text = $text.Replace($profilePath, $redactedPath).Replace($profilePath.Replace('\', '/'), $redactedPath.Replace('\', '/'))
         [IO.File]::WriteAllText((Join-Path $tmp $f.Name), $text)
     }
-    $made = Join-Path $Root ('suspect-logs-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.zip')
+    $made = Join-Path $Root ('scuba-logs-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.zip')
     if ($files.Count -gt 0) {
         Compress-Archive -Path (Join-Path $tmp '*') -DestinationPath $made -Force
         Set-SaveState "Logs zipped: $(Split-Path -Leaf $made)"
@@ -4254,7 +4254,7 @@ function Save-LauncherPreset([string]$name, [string]$Path = '', [switch]$NoGame,
     if (-not $Path) { New-Item -ItemType Directory -Force $userPresetDir | Out-Null; $Path = Join-Path $userPresetDir "$name.ini" }
     $out = [System.Collections.Generic.List[string]]::new()
     $parts = @($(if (-not $NoGame) { 'the game''s settings' }), $(if (-not $NoLauncher) { 'the launcher''s options' }), $(if (-not $NoKeys) { 'the keys' })) | Where-Object { $_ }
-    $out.Add("; suspect preset '$name', $(Get-Date -Format 'yyyy-MM-dd HH:mm'): $($parts -join ', ').")
+    $out.Add("; scuba preset '$name', $(Get-Date -Format 'yyyy-MM-dd HH:mm'): $($parts -join ', ').")
     if (-not $NoLauncher) {
         $out.Add('launcher.* = default')
         foreach ($k in $choices.Keys) { $out.Add("launcher.$k = $(Get-Choice $k)") }
@@ -4440,12 +4440,12 @@ function Show-PresetManager {
     $script:pmY += 10
     & $btn 'Import from a file...' {
         $d = New-Object System.Windows.Forms.OpenFileDialog
-        $d.Filter = 'suspect preset (*.ini)|*.ini|All files (*.*)|*.*'; $d.Title = 'Import a preset'
+        $d.Filter = 'scuba preset (*.ini)|*.ini|All files (*.*)|*.*'; $d.Title = 'Import a preset'
         if ($d.ShowDialog($f) -ne 'OK') { return }
         try {
             if ((Get-Item -LiteralPath $d.FileName).Length -gt 1MB) { throw 'the file is too big for a preset' }
             $m = Measure-PresetFile $d.FileName
-            if (($m.launcher + $m.game + $m.keys) -eq 0) { throw 'no settings in it (not a suspect preset?)' }
+            if (($m.launcher + $m.game + $m.keys) -eq 0) { throw 'no settings in it (not a scuba preset?)' }
             $suggest = [IO.Path]::GetFileNameWithoutExtension($d.FileName)
             if (-not (Test-PresetName $suggest) -or $suggest -in $builtInLauncherPresets) { $suggest = 'Imported' }
             $n = Read-PresetName 'Import preset' $suggest
@@ -4478,8 +4478,8 @@ function Show-PresetManager {
         if ($q.ShowDialog($f) -ne 'OK') { return }
         if ($rNow.Checked -and -not ($cGame.Checked -or $cLaunch.Checked -or $cKeys.Checked)) { $info.Text = 'Nothing to export: tick at least one part.'; return }
         $d = New-Object System.Windows.Forms.SaveFileDialog
-        $d.Filter = 'suspect preset (*.ini)|*.ini'; $d.Title = 'Export a preset'
-        $d.FileName = $(if ($rSel.Checked) { "$n.ini" } else { "suspect preset $(Get-Date -Format 'dd-MM-yyyy').ini" })
+        $d.Filter = 'scuba preset (*.ini)|*.ini'; $d.Title = 'Export a preset'
+        $d.FileName = $(if ($rSel.Checked) { "$n.ini" } else { "scuba preset $(Get-Date -Format 'dd-MM-yyyy').ini" })
         if ($d.ShowDialog($f) -ne 'OK') { return }
         try {
             if ($rSel.Checked) { Copy-Item -LiteralPath (Get-PresetFile $n) -Destination $d.FileName -Force }
@@ -4517,9 +4517,9 @@ $makerStep = @{
 }
 function Get-GuideSteps {
     $s = [System.Collections.Generic.List[object]]::new()
-    $s.Add(@('Setup', 'Choose the game''s folder (the one with MicrosoftGame.config) and press Use this folder. NVIDIA: Set shader heap once. (victory-suspect.exe is put on the high-performance GPU by itself.) Under Start: Series X for cards with 12 GB or more, Series S for 8 GB; skip the intro if you like. To start from a preset, choose one in Preset (bottom bar). Every change is saved as you make it.'))
+    $s.Add(@('Setup', 'Choose the game''s folder (the one with MicrosoftGame.config) and press Use this folder. NVIDIA: Set shader heap once. (scuba-engine.exe is put on the high-performance GPU by itself.) Under Start: Series X for cards with 12 GB or more, Series S for 8 GB; skip the intro if you like. To start from a preset, choose one in Preset (bottom bar). Every change is saved as you make it.'))
     # A question, answered with its own buttons in the guide's bar (the third element marks it).
-    $s.Add(@('Input', 'How will you play? Controller: the game''s own pad controls (a PlayStation pad gets its adaptive triggers, haptics and light bar). Mouse and keyboard: suspect''s native mouse and keyboard, keys on the Controls tab. Either can be changed here later.', 'input'))
+    $s.Add(@('Input', 'How will you play? Controller: the game''s own pad controls (a PlayStation pad gets its adaptive triggers, haptics and light bar). Mouse and keyboard: scuba''s native mouse and keyboard, keys on the Controls tab. Either can be changed here later.', 'input'))
     $s.Add(@('Game', 'Sharpening, vibrance, the aim vignette and lens flare are to taste. The upscaling rows (render size, sharpening, frame generation) apply whichever card''s upscaler runs. (The weather fix is always on.) Optional: place .dll / .asi plugins in the mods\ folder.'))
     $s.Add(@('Display', 'Monitor and output resolution (ultrawide sizes need the Series X). Borderless for quick alt-tab. Frame cap: Auto keeps G-Sync/FreeSync on. HDR10 only with Windows'' HDR on; then the tone mapper (RenoDRT) and peak brightness.'))
     $makers = if ($mine) { @($mine) } else { @('nvidia', 'amd', 'intel') }
@@ -4760,8 +4760,8 @@ function Invoke-PadPress([int]$button) {
 }
 function Invoke-PadTick {
     if ([System.Windows.Forms.Form]::ActiveForm -ne $form) { $script:padPrev = 0; return }
-    $s = New-Object SuspectLauncher.PadApi+State
-    if (-not [SuspectLauncher.PadApi]::Read([ref]$s)) { $script:padPrev = 0; return }
+    $s = New-Object ScubaLauncher.PadApi+State
+    if (-not [ScubaLauncher.PadApi]::Read([ref]$s)) { $script:padPrev = 0; return }
     $b = [int]$s.Buttons
     # The left stick as the d-pad (past a third of its travel).
     if ($s.LY -gt 11000) { $b = $b -bor 1 } elseif ($s.LY -lt -11000) { $b = $b -bor 2 }
@@ -4801,7 +4801,7 @@ $wizard.Visible = $false
 $wizard.BackgroundImageLayout = 'None'
 # Drawn whole off screen and shown at once (WS_EX_COMPOSITED): with its artwork behind see-through labels,
 # each label painted its own patch of the picture in turn and the page flickered hard (10 Dec).
-$wizard.Add_HandleCreated({ try { $ex = [SuspectLauncher.Native]::GetWindowLong($this.Handle, -20); [void][SuspectLauncher.Native]::SetWindowLong($this.Handle, -20, ($ex -bor 0x02000000)) } catch { } })
+$wizard.Add_HandleCreated({ try { $ex = [ScubaLauncher.Native]::GetWindowLong($this.Handle, -20); [void][ScubaLauncher.Native]::SetWindowLong($this.Handle, -20, ($ex -bor 0x02000000)) } catch { } })
 $wizard.GetType().GetProperty('DoubleBuffered', [System.Reflection.BindingFlags]'Instance,NonPublic').SetValue($wizard, $true)
 $form.Controls.Add($wizard)
 $wizard.BringToFront()
@@ -4860,92 +4860,92 @@ $wzSteps = @{}
 # env.ini lines (launch.ps1 sets them last). Only those for this computer's graphics card are listed
 # unless asked; each one at Default leaves no line.
 $debugOptions = @(
-    @{ Var = 'SUSPECT_SOFTWARE_RT'; Gpu = 'all'; Name = 'Ray tracing in software (as on GTX cards)'; Values = @(@('On', '1'))
+    @{ Var = 'SCUBA_SOFTWARE_RT'; Gpu = 'all'; Name = 'Ray tracing in software (as on GTX cards)'; Values = @(@('On', '1'))
        About = 'Cards without DXR 1.1 (GTX 10 and 16) always trace the game''s rays in software, in its own shaders: slow, but its ray-traced effects run. On: the same on any card, to compare the two (its shaders are built and kept apart from the hardware ones).' },
-    @{ Var = 'SUSPECT_REA_SCHED'; Gpu = 'all'; Name = 'Performance test: Dynamic render-phase scheduling (CPU-bound PCs)'; Values = @(@('On', '1'))
-       About = 'The render phases ordered by how long they take, the lighting phase split 4 ways and the scene/water/SSR phase 2 ways across the recording threads (measured -3.4 ms a frame measured on a CPU-bound Ryzen 7 5700X3D). A/B for CPU time; a freeze or missing lighting mean it is wrong. Each part has its own switch (SUSPECT_LIGHTING_SPLIT, SUSPECT_P11_SPLIT, SUSPECT_SUBRENDER_LPT).' },
-    @{ Var = 'SUSPECT_ALIAS_SHARE'; Gpu = 'all'; Name = 'Memory test: share the render targets'' memory (8 GB cards)'; Values = @(@('On', '1'), @('By the card (before 12 Dec)', 'auto'))
+    @{ Var = 'SCUBA_REA_SCHED'; Gpu = 'all'; Name = 'Performance test: Dynamic render-phase scheduling (CPU-bound PCs)'; Values = @(@('On', '1'))
+       About = 'The render phases ordered by how long they take, the lighting phase split 4 ways and the scene/water/SSR phase 2 ways across the recording threads (measured -3.4 ms a frame measured on a CPU-bound Ryzen 7 5700X3D). A/B for CPU time; a freeze or missing lighting mean it is wrong. Each part has its own switch (SCUBA_LIGHTING_SPLIT, SCUBA_P11_SPLIT, SCUBA_SUBRENDER_LPT).' },
+    @{ Var = 'SCUBA_ALIAS_SHARE'; Gpu = 'all'; Name = 'Memory test: share the render targets'' memory (8 GB cards)'; Values = @(@('On', '1'), @('By the card (before 12 Dec)', 'auto'))
        About = 'The game''s render targets share video memory where the game has them share it, saving up to a gigabyte on 8 GB cards. Off by default since 12 Dec: with it, water reflections showed coloured blocks and speckles on an 8 GB card. Turn on only if you run out of video memory, and say whether the speckles come back.' }
-    @{ Var = 'SUSPECT_DLSS_REACTIVE'; Gpu = 'nvidia'; Name = 'DLSS test: give DLSS the game''s reactive mask'; Values = @(@('On', '1'))
+    @{ Var = 'SCUBA_DLSS_REACTIVE'; Gpu = 'nvidia'; Name = 'DLSS test: give DLSS the game''s reactive mask'; Values = @(@('On', '1'))
        About = 'DLSS is told where the game marks water, light shafts and other surfaces whose history misleads it (FSR is always told). From Delusion 2.0.0-experimental.2. A/B for speckles or smearing in light through blinds and over water; say whether it helps.' }
-    @{ Var = 'SUSPECT_BARRIER_NARROW'; Gpu = 'all'; Name = 'Performance test: lighter GPU waits between compute jobs'; Values = @(@('On', '1'))
-       About = 'A barrier of the game''s that only compute work came before waits for compute work alone, instead of draining the whole card. A/B for performance; flicker or broken shadows mean it is wrong. Turns "Translate lists on suspect''s threads" off for that start.' },
+    @{ Var = 'SCUBA_BARRIER_NARROW'; Gpu = 'all'; Name = 'Performance test: lighter GPU waits between compute jobs'; Values = @(@('On', '1'))
+       About = 'A barrier of the game''s that only compute work came before waits for compute work alone, instead of draining the whole card. A/B for performance; flicker or broken shadows mean it is wrong. Turns "Translate lists on scuba''s threads" off for that start.' },
     # (The hair's wave64 fold test is gone: the over-lit hair was the ray-traced sun shadows above Low, now held there.)
-    @{ Var = 'SUSPECT_RT_LIVE'; Gpu = 'all'; Name = 'Ray tracing settings apply without a restart'; Values = @(@('On', '1'))
+    @{ Var = 'SCUBA_RT_LIVE'; Gpu = 'all'; Name = 'Ray tracing settings apply without a restart'; Values = @(@('On', '1'))
        About = 'Default: ray tracing options changed in F10 take effect at the next start. On: at once, as before (can break textures and shadows).' },
-    @{ Var = 'SUSPECT_RESIDENCY_ALIAS_POOL'; Gpu = 'all'; Name = 'Keep the shared screen-surface pool in video memory'; Values = @(@('Off', '0'))
+    @{ Var = 'SCUBA_RESIDENCY_ALIAS_POOL'; Gpu = 'all'; Name = 'Keep the shared screen-surface pool in video memory'; Values = @(@('Off', '0'))
        About = 'Default: the shared pool of the game''s render targets has their priority (a fall to 7 fps on 8 GB cards without it). Off: the default priority.' },
-    @{ Var = 'SUSPECT_SESSION_WATCH'; Gpu = 'all'; Name = 'Watch memory growth in long sessions (logs it)'; Values = @(@('On', '1'), @('Off', '0'))
+    @{ Var = 'SCUBA_SESSION_WATCH'; Gpu = 'all'; Name = 'Watch memory growth in long sessions (logs it)'; Values = @(@('On', '1'), @('Off', '0'))
        About = 'A log line a minute of the frame rate, the wait for the card and every memory pool, for runs that slow down for good after a while. Default: on only for a card under the console profile''s need.' },
-    @{ Var = 'SUSPECT_FG_PACE_MADE'; Gpu = 'all'; Name = 'Frame generation: smoother pacing test'; Values = @(@('Off', '0'))
+    @{ Var = 'SCUBA_FG_PACE_MADE'; Gpu = 'all'; Name = 'Frame generation: smoother pacing test'; Values = @(@('Off', '0'))
        About = 'Default: generated frames are spaced from when the card has made the first one (evener steps). Off: from the game''s present, as before EXP10.' },
-    @{ Var = 'SUSPECT_SHADOW_WAIT'; Gpu = 'all'; Name = 'Shadows: wait for missing shaders instead of popping in'; Values = @(@('Off', '0'))
+    @{ Var = 'SCUBA_SHADOW_WAIT'; Gpu = 'all'; Name = 'Shadows: wait for missing shaders instead of popping in'; Values = @(@('Off', '0'))
        About = 'Default: a shadow draw whose pipeline is still being built waits for it (cached far shadows flickered when one was skipped). Off: skipped, as before EXP10.' },
-    @{ Var = 'SUSPECT_COMPILE_ASYNC'; Gpu = 'all'; Name = 'Stutter vs pop-in: skip objects while their shader builds'; Values = @(@('Off (wait)', '0'))
+    @{ Var = 'SCUBA_COMPILE_ASYNC'; Gpu = 'all'; Name = 'Stutter vs pop-in: skip objects while their shader builds'; Values = @(@('Off (wait)', '0'))
        About = 'Default: a draw whose pipeline is still being built is skipped (no hitch). Off: every draw waits (hitches, but nothing missing for a frame).' },
-    @{ Var = 'SUSPECT_TEXTURE_AT_CACHE'; Gpu = 'all'; Name = 'Performance test: faster texture lookups (CPU)'; Values = @(@('On', '1'))
+    @{ Var = 'SCUBA_TEXTURE_AT_CACHE'; Gpu = 'all'; Name = 'Performance test: faster texture lookups (CPU)'; Values = @(@('On', '1'))
        About = 'Each recording thread keeps its placed texture lookups (less locking). A/B for CPU time.' },
-    @{ Var = 'SUSPECT_COPY_MEMO'; Gpu = 'all'; Name = 'Performance test: faster buffer copies (CPU)'; Values = @(@('On', '1'))
+    @{ Var = 'SCUBA_COPY_MEMO'; Gpu = 'all'; Name = 'Performance test: faster buffer copies (CPU)'; Values = @(@('On', '1'))
        About = 'Each recording thread remembers a list''s buffer copy lookups. A/B for CPU time.' },
-    @{ Var = 'SUSPECT_COMPUTE_CHAIN'; Gpu = 'all'; Name = 'Atlas Loom: lighter waits inside compute chains'; Values = @(@('On', '1'))
+    @{ Var = 'SCUBA_COMPUTE_CHAIN'; Gpu = 'all'; Name = 'Atlas Loom: lighter waits inside compute chains'; Values = @(@('On', '1'))
        About = 'A barrier of the game''s inside a run of compute dispatches waits for compute work only (the Atlas package''s Loom C27). A/B for performance; flicker or broken lighting mean it is wrong.' },
-    @{ Var = 'SUSPECT_COMPUTE_CHAIN_TEX'; Gpu = 'all'; Name = 'Atlas Loom: compute chains through texture barriers'; Values = @(@('On', '1'))
+    @{ Var = 'SCUBA_COMPUTE_CHAIN_TEX'; Gpu = 'all'; Name = 'Atlas Loom: compute chains through texture barriers'; Values = @(@('On', '1'))
        About = 'With the one above: texture barriers that compute can use keep the chain going (Loom C32/C33).' },
-    @{ Var = 'SUSPECT_BARRIER_COALESCE'; Gpu = 'all'; Name = 'Atlas Loom: merge back-to-back GPU barriers'; Values = @(@('On', '1'))
+    @{ Var = 'SCUBA_BARRIER_COALESCE'; Gpu = 'all'; Name = 'Atlas Loom: merge back-to-back GPU barriers'; Values = @(@('On', '1'))
        About = 'The game''s barrier calls with nothing between them go to the card as one (Loom C34). A/B for CPU and GPU time.' },
-    @{ Var = 'SUSPECT_SYNC_AFTER_COMPUTE'; Gpu = 'all'; Name = 'Atlas Loom: narrower waits before compute jobs'; Values = @(@('On', '1'))
+    @{ Var = 'SCUBA_SYNC_AFTER_COMPUTE'; Gpu = 'all'; Name = 'Atlas Loom: narrower waits before compute jobs'; Values = @(@('On', '1'))
        About = 'Barriers right before a compute dispatch wait for compute shading only; the graphics side waits once before the next draw (Loom C41/C42).' },
-    @{ Var = 'SUSPECT_MIDLAYER_BUDGET'; Gpu = 'all'; Name = 'Atlas Mid-Layer: keep textures near the player'; Values = @(@('Budget v2 (atlas)', 'atlas'), @('By place', 'place'), @('Hybrid', 'hybrid'))
+    @{ Var = 'SCUBA_MIDLAYER_BUDGET'; Gpu = 'all'; Name = 'Atlas Mid-Layer: keep textures near the player'; Values = @(@('Budget v2 (atlas)', 'atlas'), @('By place', 'place'), @('Hybrid', 'hybrid'))
        About = 'Default: kept textures leave oldest first. With it, textures used near where you are (read from the game four times a second) are kept, far ones go first (the Atlas package''s Mid-Layer). For texture pop-in or blurry textures on cards that run short of video memory.' },
-    @{ Var = 'SUSPECT_TEX_LINKS'; Gpu = 'all'; Name = 'Atlas Mid-Layer: learn which textures load together'; Values = @(@('On', '1'))
+    @{ Var = 'SCUBA_TEX_LINKS'; Gpu = 'all'; Name = 'Atlas Mid-Layer: learn which textures load together'; Values = @(@('On', '1'))
        About = 'Notes textures handed out together and where, kept beside the shader cache, for the budget above.' },
-    @{ Var = 'SUSPECT_ROOT_SIG_DEDUP'; Gpu = 'all'; Name = 'Atlas Loom: share identical root signatures (new, untested)'; Values = @(@('On', '1'))
+    @{ Var = 'SCUBA_ROOT_SIG_DEDUP'; Gpu = 'all'; Name = 'Atlas Loom: share identical root signatures (new, untested)'; Values = @(@('On', '1'))
        About = 'Pipelines with the same binding layout share one root signature, so fewer switches per draw (Loom C59A). A/B for CPU time.' },
-    @{ Var = 'SUSPECT_UPLOAD_POOL'; Gpu = 'all'; Name = 'Atlas Loom: reuse upload buffers (new, untested)'; Values = @(@('On', '1'))
+    @{ Var = 'SCUBA_UPLOAD_POOL'; Gpu = 'all'; Name = 'Atlas Loom: reuse upload buffers (new, untested)'; Values = @(@('On', '1'))
        About = 'Upload buffers of list copies are kept and reused instead of made for each copy (Loom C54/C60). A/B for stutter.' },
-    @{ Var = 'SUSPECT_DRIVER_CACHE_QUIET'; Gpu = 'all'; Name = 'Atlas: trim the driver''s shader cache only at quiet times'; Values = @(@('On', '1'))
+    @{ Var = 'SCUBA_DRIVER_CACHE_QUIET'; Gpu = 'all'; Name = 'Atlas: trim the driver''s shader cache only at quiet times'; Values = @(@('On', '1'))
        About = 'The NVIDIA driver''s shader cache leaves the working set only at the menu after the warm-up or two minutes into the world, never while the world loads (the Atlas package''s C07). For hitches entering the world.' },
-    @{ Var = 'SUSPECT_SKIP_EMPTY_LISTS'; Gpu = 'all'; Name = 'Performance test: skip empty GPU work lists'; Values = @(@('Off', '0'))
+    @{ Var = 'SCUBA_SKIP_EMPTY_LISTS'; Gpu = 'all'; Name = 'Performance test: skip empty GPU work lists'; Values = @(@('Off', '0'))
        About = 'Default: command lists with nothing in them are not sent to the card (fewer submissions). Off: every list is sent, as before EXP9.' },
-    @{ Var = 'SUSPECT_JOBPOOL_SCALE'; Gpu = 'all'; Name = 'Crash test: larger game job pool'; Values = @(@('The game''s own', '1'), @('8x', '8'))
+    @{ Var = 'SCUBA_JOBPOOL_SCALE'; Gpu = 'all'; Name = 'Crash test: larger game job pool'; Values = @(@('The game''s own', '1'), @('8x', '8'))
        About = 'Default: four times the game''s parallel-for batch contexts (a crash at title+0x8F67E7 when they ran out). The game''s own: as the console; 8x: more still.' },
-    @{ Var = 'SUSPECT_VEH_FREELIST_GUARD'; Gpu = 'all'; Name = 'Freeze test: vehicle pool guard'; Values = @(@('Off', '0'))
+    @{ Var = 'SCUBA_VEH_FREELIST_GUARD'; Gpu = 'all'; Name = 'Freeze test: vehicle pool guard'; Values = @(@('Off', '0'))
        About = 'Default: the vehicle buffer pool''s free list is walked first by the layer, and a loop in it is refused instead of freezing the game. Off: the game''s own walks.' },
-    @{ Var = 'SUSPECT_TILED_SHADOWS'; Gpu = 'nvidia'; Name = 'Shadows: blocky tiles fix variant'; Values = @(@('Stripped forms (before EXP12)', 'stripped'), @('Default lane pairs', 'pairs'), @('Lane pairs', 'pairs'), @('Lane pairs: both sets', 'all'))
+    @{ Var = 'SCUBA_TILED_SHADOWS'; Gpu = 'nvidia'; Name = 'Shadows: blocky tiles fix variant'; Values = @(@('Stripped forms (before EXP12)', 'stripped'), @('Default lane pairs', 'pairs'), @('Lane pairs', 'pairs'), @('Lane pairs: both sets', 'all'))
        About = 'Default on NVIDIA (Windows) over 8 GB: lane pairs; on 8 GB or less the stripped forms (RC8.1). Dark blocks on foliage, fences or clothes: try the stripped forms. Shaders are translated again once at the next start. (Also on All options > Diagnostics.)' },
-    @{ Var = 'SUSPECT_HAIR_SHADOWS'; Gpu = 'nvidia'; Name = 'Hair and hat shadows: fix variant'; Values = @(@('Lane pairs (as the console runs it)', 'pairs'), @('Stripped, cautious guard kept', 'guarded'))
+    @{ Var = 'SCUBA_HAIR_SHADOWS'; Gpu = 'nvidia'; Name = 'Hair and hat shadows: fix variant'; Values = @(@('Lane pairs (as the console runs it)', 'pairs'), @('Stripped, cautious guard kept', 'guarded'))
        About = 'Default: the stripped form. Square blocks in the shadows on hair and hats (8 x 8-pixel tiles of CS_GenerateShadowMasks_HairOnly): try Lane pairs. Shaders are translated again once at the next start.' },
-    @{ Var = 'SUSPECT_WEATHER'; Gpu = 'all'; Name = 'Seasonal weather fix'; Values = @(@('On', 'on'), @('Off', 'off'))
+    @{ Var = 'SCUBA_WEATHER'; Gpu = 'all'; Name = 'Seasonal weather fix'; Values = @(@('On', 'on'), @('Off', 'off'))
        About = 'Default: On (fixes seasonal weather transitions while preserving story chapter weather; early chapters 1-3 are naturally dry). Off: leaves the game''s own weather untouched.' },
-    @{ Var = 'SUSPECT_RAIN_FIX'; Gpu = 'all'; Name = 'Free-roam rain fix'; Values = @(@('On', '1'), @('Off', '0'))
+    @{ Var = 'SCUBA_RAIN_FIX'; Gpu = 'all'; Name = 'Free-roam rain fix'; Values = @(@('On', '1'), @('Off', '0'))
        About = 'Default: On (restores falling free-roam rain while preserving missions and cutscenes; early chapters 1-3 are naturally dry). Off: leaves free-roam rain untouched.' },
-    @{ Var = 'SUSPECT_RAWINPUT_THREAD'; Gpu = 'all'; Name = 'Mouse: read input on its own thread'; Values = @(@('Off (the window''s thread)', '0'))
+    @{ Var = 'SCUBA_RAWINPUT_THREAD'; Gpu = 'all'; Name = 'Mouse: read input on its own thread'; Values = @(@('Off (the window''s thread)', '0'))
        About = 'Default: the mouse is read on a thread of its own. Off: on the game window''s thread, as before EXP3.' },
-    @{ Var = 'SUSPECT_RT_LOCAL_SHADOWS_ABOVE_RETAIL'; Gpu = 'all'; Name = 'Ray-traced lamp shadows above the game''s own'; Values = @(@('Allowed', '1'))
+    @{ Var = 'SCUBA_RT_LOCAL_SHADOWS_ABOVE_RETAIL'; Gpu = 'all'; Name = 'Ray-traced lamp shadows above the game''s own'; Values = @(@('Allowed', '1'))
        About = 'Default: held at the game''s own value (above it, blocky tiles around lights at night). Allowed: as set.' },
-    @{ Var = 'SUSPECT_SOFT_SHADOWS_LOW'; Gpu = 'all'; Name = 'Hold soft shadows at Low (compatibility)'; Values = @(@('Hold at Low', '1'))
+    @{ Var = 'SCUBA_SOFT_SHADOWS_LOW'; Gpu = 'all'; Name = 'Hold soft shadows at Low (compatibility)'; Values = @(@('Hold at Low', '1'))
        About = 'Default: soft shadows follow your preset/F10 choice. Hold at Low: opt-in clamp if blocky soft-shadow tiles appear.' },
-    @{ Var = 'SUSPECT_SUN_SHADOWS_MEDIUM'; Gpu = 'all'; Name = 'Hold sun shadows at Medium (compatibility)'; Values = @(@('Hold at Medium', '1'))
+    @{ Var = 'SCUBA_SUN_SHADOWS_MEDIUM'; Gpu = 'all'; Name = 'Hold sun shadows at Medium (compatibility)'; Values = @(@('Hold at Medium', '1'))
        About = 'Default: sun shadow quality follows your preset/F10 choice. Hold at Medium: opt-in clamp if night local shadows drop out.' },
-    @{ Var = 'SUSPECT_RT_SUN_ABOVE_LOW'; Gpu = 'all'; Name = 'Ray-traced sun shadows above Low (hair may glow)'; Values = @(@('Allowed', '1'))
+    @{ Var = 'SCUBA_RT_SUN_ABOVE_LOW'; Gpu = 'all'; Name = 'Ray-traced sun shadows above Low (hair may glow)'; Values = @(@('Allowed', '1'))
        About = 'Default: held at Low (above it hair is left out of the sun''s shadows and glows in sunlight). Allowed: as set.' },
-    @{ Var = 'SUSPECT_TREES_ABOVE_RETAIL'; Gpu = 'all'; Name = 'Tree detail above the game''s own (trees may vanish)'; Values = @(@('Allowed', '1'))
+    @{ Var = 'SCUBA_TREES_ABOVE_RETAIL'; Gpu = 'all'; Name = 'Tree detail above the game''s own (trees may vanish)'; Values = @(@('Allowed', '1'))
        About = 'Default: tree and imposter quality held at the game''s own value (above it, trees disappear sooner). Allowed: as set.' },
-    @{ Var = 'SUSPECT_THIN_LIGHT_ABOVE_RETAIL'; Gpu = 'all'; Name = 'Light through thin surfaces above the game''s own (faces may fill with noise)'; Values = @(@('Allowed', '1'))
+    @{ Var = 'SCUBA_THIN_LIGHT_ABOVE_RETAIL'; Gpu = 'all'; Name = 'Light through thin surfaces above the game''s own (faces may fill with noise)'; Values = @(@('Allowed', '1'))
        About = 'Default: light through thin surfaces held at the game''s own value (High): at Ultra faces filled with green and magenta noise. Allowed: as set, to test it.' },
-    @{ Var = 'SUSPECT_VRAM_TRIM'; Gpu = 'all'; Name = 'Free video memory when it runs short'; Values = @(@('On', '1'))
+    @{ Var = 'SCUBA_VRAM_TRIM'; Gpu = 'all'; Name = 'Free video memory when it runs short'; Values = @(@('On', '1'))
        About = 'Default: a fixed kept-texture cache. On: textures trimmed to the card''s budget, as before EXP3.' },
-    @{ Var = 'SUSPECT_LIST_CUT'; Gpu = 'intel'; Name = 'Intel Arc crash test: split GPU work lists'; Values = @(@('Off', '0'))
+    @{ Var = 'SCUBA_LIST_CUT'; Gpu = 'intel'; Name = 'Intel Arc crash test: split GPU work lists'; Values = @(@('Off', '0'))
        About = 'Default: long command lists are cut into short host lists. Off: not.' },
-    @{ Var = 'SUSPECT_ALLOCATOR_PER_LIST'; Gpu = 'intel'; Name = 'Intel Arc crash test: separate memory per work list'; Values = @(@('Off (shared)', '0'))
+    @{ Var = 'SCUBA_ALLOCATOR_PER_LIST'; Gpu = 'intel'; Name = 'Intel Arc crash test: separate memory per work list'; Values = @(@('Off (shared)', '0'))
        About = 'Default: every host list records into its own command allocator. Off: shared, as on other cards.' },
-    @{ Var = 'SUSPECT_COMMAND_MEMORY'; Gpu = 'intel'; Name = 'Intel Arc crash test: command memory size'; Values = @(@('Released', 'release'))
+    @{ Var = 'SCUBA_COMMAND_MEMORY'; Gpu = 'intel'; Name = 'Intel Arc crash test: command memory size'; Values = @(@('Released', 'release'))
        About = 'Default: host command lists kept for the run. Released: given back, as on other cards.' },
-    @{ Var = 'SUSPECT_NO_LIVE_QUADS'; Gpu = 'intel'; Name = 'Intel Arc look test: discarded pixels'; Values = @(@('Off', '0'))
+    @{ Var = 'SCUBA_NO_LIVE_QUADS'; Gpu = 'intel'; Name = 'Intel Arc look test: discarded pixels'; Values = @(@('Off', '0'))
        About = 'Default (Intel): a killed pixel leaves at the kill. Off: with its quad, as on other cards.' },
-    @{ Var = 'SUSPECT_HOST_BARYCENTRICS'; Gpu = 'intel'; Name = 'Intel Arc look test: hair and foliage shading stand-in'; Values = @(@('Off (as a card that has them)', '1'), @('On for any card', '0'))
+    @{ Var = 'SCUBA_HOST_BARYCENTRICS'; Gpu = 'intel'; Name = 'Intel Arc look test: hair and foliage shading stand-in'; Values = @(@('Off (as a card that has them)', '1'), @('On for any card', '0'))
        About = 'Default: stand-ins where the card has no SV_Barycentrics (A-series). Off: none; On for any card: always.' },
-    @{ Var = 'SUSPECT_INTEL_KEEP'; Gpu = 'intel'; Name = 'Intel Arc test: keep shaders that were left out'; Values = @(@('Kept', '1'))
+    @{ Var = 'SCUBA_INTEL_KEEP'; Gpu = 'intel'; Name = 'Intel Arc test: keep shaders that were left out'; Values = @(@('Kept', '1'))
        About = 'Default: pipelines that crash Intel''s shader compiler are left out. Kept: made anyway (may crash).' }
 )
 function Show-DebugOptions {
@@ -4955,7 +4955,7 @@ function Show-DebugOptions {
     $fr = if ($dpiScale -and $script:fontScale) { $script:fontScale / $dpiScale } else { 1.0 }
     $px = { param([double]$v) [int][Math]::Round($v * $k) }
     $d = New-Object System.Windows.Forms.Form
-    Set-SuspectWindow $d
+    Set-ScubaWindow $d
     $d.Text = 'Debugging options (A/B)'
     $d.AutoScaleMode = 'None'
     $wa = [System.Windows.Forms.Screen]::FromControl($form).WorkingArea
@@ -5132,8 +5132,8 @@ $wzResetKeys = @{
         'game:hdr_hue_correction', 'game:hdr_grade_strength')
     graphics = @('game:upscaler', 'game:frame_generator', 'game:frame_generation', 'xess_fg')
     quality = @('game:quality_preset', 'game:rt_preset', 'view_distance', 'rt_experimental'); mods = @()
-    atlas = @('env:SUSPECT_MIDLAYER_BUDGET', 'env:SUSPECT_TEX_LINKS', 'env:SUSPECT_DRIVER_CACHE_QUIET', 'env:SUSPECT_COMPUTE_CHAIN', 'env:SUSPECT_COMPUTE_CHAIN_TEX',
-        'env:SUSPECT_BARRIER_COALESCE', 'env:SUSPECT_SYNC_AFTER_COMPUTE', 'env:SUSPECT_ROOT_SIG_DEDUP', 'env:SUSPECT_UPLOAD_POOL')
+    atlas = @('env:SCUBA_MIDLAYER_BUDGET', 'env:SCUBA_TEX_LINKS', 'env:SCUBA_DRIVER_CACHE_QUIET', 'env:SCUBA_COMPUTE_CHAIN', 'env:SCUBA_COMPUTE_CHAIN_TEX',
+        'env:SCUBA_BARRIER_COALESCE', 'env:SCUBA_SYNC_AFTER_COMPUTE', 'env:SCUBA_ROOT_SIG_DEDUP', 'env:SCUBA_UPLOAD_POOL')
 }
 function Reset-WizardStep([string]$id = $script:wzAt, [switch]$Quiet) {
     $keys = $wzResetKeys[$id]
@@ -5188,28 +5188,28 @@ $wzPresets = New-WizardButton $wizard 'Presets (load, save, share)' 610 590 260 
 # The order the questions come in (after "mode", and before "done"; "home" is the Play screen).
 $wzOrder = @('folder', 'saves', 'input', 'controls', 'dualsense', 'console', 'display', 'pacing', 'threads', 'shaders', 'hdr', 'hdrtone', 'graphics', 'quality', 'done')
 $wzText = @{
-    mode = @('Welcome to suspect', 'How would you like to set it up? The wizard asks a few questions, one at a time, and from then on opens on a simple Play screen. All options is the full launcher, with every setting on its tabs and a short tour of them. You can switch between the two at any time.')
+    mode = @('Welcome to scuba', 'How would you like to set it up? The wizard asks a few questions, one at a time, and from then on opens on a simple Play screen. All options is the full launcher, with every setting on its tabs and a short tour of them. You can switch between the two at any time.')
     folder = @('Where is the game?', 'Choose the unpacked GDK title folder containing MicrosoftGame.config.')
-    saves = @('Saves from other builds', 'Played on another suspect installation? Its saves can come here. The saves here are kept first (save-backups), and your game settings stay as they are. Or press Next to start afresh.')
-    input = @('How will you play?', 'Controller: the game''s own pad controls; a PlayStation pad also gets its adaptive triggers, haptics and light bar. Mouse and keyboard: suspect''s native mouse and keyboard (keys can be customised in controls.ini). Either way both work: pick up the other at any time, or use them together (a pad to drive, the mouse to aim). Mixed input switches seamlessly between controller and keyboard/mouse live (configure anytime under Input > Mixed input).')
+    saves = @('Saves from other builds', 'Played on another scuba installation? Its saves can come here. The saves here are kept first (save-backups), and your game settings stay as they are. Or press Next to start afresh.')
+    input = @('How will you play?', 'Controller: the game''s own pad controls; a PlayStation pad also gets its adaptive triggers, haptics and light bar. Mouse and keyboard: scuba''s native mouse and keyboard (keys can be customised in controls.ini). Either way both work: pick up the other at any time, or use them together (a pad to drive, the mouse to aim). Mixed input switches seamlessly between controller and keyboard/mouse live (configure anytime under Input > Mixed input).')
     controls = @('Your controls', '')
     dualsense = @('Your DualSense', 'The PlayStation controller''s own features: haptics, adaptive triggers, trigger rumble and the light bar (connect by USB cable for full audio haptics).')
     console = @('Which Xbox should the game think it runs on?', 'Series X has the full detail and textures and wants a graphics card with 12 GB of video memory or more. Series S is lighter, for cards with 8 GB.')
     display = @('Where should it show?', 'The game runs at the chosen monitor''s own size, and the frame cap stays just under its refresh so G-Sync and FreeSync keep working. Then choose how the window looks.')
     graphics = @('Upscaling and frame generation', '')
-    dlssunlocked = @('DLSS frame generation on your RTX 20 or 30 card', 'NVIDIA only lets RTX 40 and 50 cards run DLSS frame generation. DLSS Unlocked (by ShyVortex, with DLSSG for SM86 by sdli1995) brings it, up to 6x, to RTX 20 and 30 cards, and speeds up DLSS and Ray Reconstruction on them. It isn''t included with suspect: do you have it downloaded? Single-player use only.')
+    dlssunlocked = @('DLSS frame generation on your RTX 20 or 30 card', 'NVIDIA only lets RTX 40 and 50 cards run DLSS frame generation. DLSS Unlocked (by ShyVortex, with DLSSG for SM86 by sdli1995) brings it, up to 6x, to RTX 20 and 30 cards, and speeds up DLSS and Ray Reconstruction on them. It isn''t included with scuba: do you have it downloaded? Single-player use only.')
     pacing = @('Uncapped or smooth frame rate?', 'Uncapped (recommended): the game runs as fast as it can, up to the frame cap just under your monitor''s refresh, for the lowest input latency. Smooth: the frames are held to one even rate and can give excellent frame times, but its VRR interval algorithm is aggressive: it needs settings your PC holds steadily (reasonable expectations), or the average drops and each change of rate is a judder. You can change it later: Display tab > Frame pacing.')
     threads = @('How many threads should build the shaders?', "The first start and every update build the game's shaders on your processor (the precompile window, then at the game's menu). More threads build them sooner; fewer leave the PC free for other programs while it builds. This processor has $([Environment]::ProcessorCount) threads; the default leaves 2 free. Change it later: Performance tab > Shader build threads.")
     shaders = @('When should the shaders be built?', 'All before you play: after an update, the precompile window builds every shader earlier sessions made, then the game starts with nothing left to build: the fewest stutters, the longest wait. Only those drawn before: no precompile window; the game waits only for the shaders your earlier sessions drew with and builds the rest in the background while you play: in sooner, with some stutter the first time a new one is needed. (The first start builds them all either way.) Change it later: Setup tab > Precompile before start, Performance tab > First screen waits for.')
-    hdr = @('HDR', 'HDR10 makes highlights brighter and colours richer on an HDR monitor. suspect turns Windows'' HDR on for this monitor while the game runs and off again after (Display tab: Windows HDR for the game); left off there, turn it on yourself (Settings > System > Display > Use HDR) or the game stays in SDR. Tone mapping, menu brightness and peak brightness are on the Display tab.')
+    hdr = @('HDR', 'HDR10 makes highlights brighter and colours richer on an HDR monitor. scuba turns Windows'' HDR on for this monitor while the game runs and off again after (Display tab: Windows HDR for the game); left off there, turn it on yourself (Settings > System > Display > Use HDR) or the game stays in SDR. Tone mapping, menu brightness and peak brightness are on the Display tab.')
     hdrtone = @('HDR tone mapping and grading', 'RenoDX''s tone mapping, native: how bright highlights may go, how bright the scene and the HUD are, and the grading. RenoDRT is the reference. Peak brightness is best left at the monitor''s own, after Windows HDR Calibration. Every row is also on the Display tab and in F10, and changes there at once while playing.')
     quality = @('Graphics quality', 'Low (Performance): the game''s own Series S settings, for the most frames. Medium and High raise every option running below them and keep those already higher (ray tracing: all Low on Medium; at least Medium, with BVH quality High, on High). Ultra: every option at Ultra. Each option can be changed on its own later (In-game tab, or F10 while you play).')
     atlas = @('Experimental: Texture & Wait Tuning', 'Optional texture-budget and GPU-wait tuning switches. Each part is off unless ticked and takes effect at the next start.')
     mods = @('Mods', '')
-    dlss5 = @('DLSS 5 (optional)', 'NVIDIA''s DLSS 5 neural rendering (DLSS-NR) re-lights and re-shades each frame after DLSS. It is optional and still buggy under suspect. Use DLSS 5 puts in the model for your card: on an RTX 50 the standard build, which comes with suspect; on RTX 20, 30 and 40 the FP16 build, which suspect can''t include, from the GraphicsMods pack (GraphicsMods.7z, downloaded once from GitHub, or one you have): only its checked files are used.')
+    dlss5 = @('DLSS 5 (optional)', 'NVIDIA''s DLSS 5 neural rendering (DLSS-NR) re-lights and re-shades each frame after DLSS. It is optional and still buggy under scuba. Use DLSS 5 puts in the model for your card: on an RTX 50 the standard build, which comes with scuba; on RTX 20, 30 and 40 the FP16 build, which scuba can''t include, from the GraphicsMods pack (GraphicsMods.7z, downloaded once from GitHub, or one you have): only its checked files are used.')
     dlss5tone = @('DLSS 5 calibration', 'How the DLSS 5 model''s picture is mixed into the game''s: drag a slider or type a number; the arrow puts the default back. These are taken at the next start (F10 shows them in the game).')
     done = @('All set', 'Press Play. The first start builds the game''s shaders once, which takes a few minutes; after that it starts straight away. Next time the launcher opens here; Setup wizard asks the questions again, and All options shows every setting.')
-    home = @('suspect', '')
+    home = @('scuba', '')
 }
 
 # Any page of the wizard, from a list beside "Question n of m" (12 Dec, the user's): each question by its title.
@@ -5288,9 +5288,9 @@ $wzKbm = New-WizardButton $p 'Mouse and keyboard' 0 72 520 { Set-ChoiceValue 'kb
 
 # Controls (after "How will you play?"): what every key and button does, on a keyboard drawn here, and a
 # click on a key to change it. Mouse and keyboard: the bindings of the Controls tab's grid ($grid, saved to
-# bindings.ini as it changes) on a keyboard and a mouse, suspect's own F-keys apart; a controller: the pad's
-# buttons as the game uses them (its own; not changed here) and suspect's chords. After native-truekeys' keycap
-# idea (Night6767, MIT); the layout and wording are suspect's.
+# bindings.ini as it changes) on a keyboard and a mouse, scuba's own F-keys apart; a controller: the pad's
+# buttons as the game uses them (its own; not changed here) and scuba's chords. After native-truekeys' keycap
+# idea (Night6767, MIT); the layout and wording are scuba's.
 # DualSense (after Controls, for a controller player): how the pad is connected (haptics need USB), and its
 # options, each a list of the launcher's own (the Input tab's rows: one setting, two places).
 $p = New-WizardStep 'dualsense'
@@ -5311,7 +5311,7 @@ $p.Controls.Add($wzKeyInfo)
 $wzKeyLegend = New-Object System.Windows.Forms.Label
 $wzKeyLegend.Location = New-Object System.Drawing.Point(0, 262); $wzKeyLegend.Size = New-Object System.Drawing.Size(700, 40)
 $wzKeyLegend.ForeColor = $Theme.Muted
-$wzKeyLegend.Text = 'Pink: the game''s keys (click one to change what it does). Gold: suspect''s own keys. Red: one key on two controller buttons. Grey: free. Point at a key for everything it does.'
+$wzKeyLegend.Text = 'Pink: the game''s keys (click one to change what it does). Gold: scuba''s own keys. Red: one key on two controller buttons. Grey: free. Point at a key for everything it does.'
 $p.Controls.Add($wzKeyLegend)
 $wzKeyReset = New-WizardButton $p 'Default keys' 720 262 180 { $bPreset.PerformClick(); Update-WizardKeys }
 $wzKeyAll = New-WizardButton $p 'Every binding (Controls tab)...' 910 262 190 { Hide-Wizard; $tabs.SelectedTab = $keysPage }
@@ -5324,15 +5324,15 @@ $wzKeyWarn.ForeColor = $Theme.Warn
 $wzKeyWarn.Text = 'Keys follow the game''s Default control scheme. Turn aim assist, camera shake and the like off in the game''s own Controller settings: they are made for a pad and fight the mouse.'
 $p.Controls.Add($wzKeyWarn)
 
-# suspect's own keys (not the game's; not changed here). F6 is the custom radio's.
-$suspectKeys = [ordered]@{
-    'F4' = 'suspect: optional plugin menu'
+# scuba's own keys (not the game's; not changed here). F6 is the custom radio's.
+$scubaKeys = [ordered]@{
+    'F4' = 'scuba: optional plugin menu'
     'F6' = 'Custom radio: play / pause'
-    'F7' = 'suspect: first person on / off'
-    'F9' = 'suspect: performance panel'
-    'F10' = 'suspect: settings menu (F10)'
-    'F11' = 'suspect: HDR screenshot'
-    'Ins' = 'suspect: optional plugin menu'
+    'F7' = 'scuba: first person on / off'
+    'F9' = 'scuba: performance panel'
+    'F10' = 'scuba: settings menu (F10)'
+    'F11' = 'scuba: HDR screenshot'
+    'Ins' = 'scuba: optional plugin menu'
 }
 # The keyboard, in key widths (u): rows of (label, bindings name, width); an empty name is a gap.
 $kbRows = @(
@@ -5379,7 +5379,7 @@ $wzKeyPanel.Controls.Add($mouseHead)
 
 # What a key cap shows under its name: a few short words (a cap is about 7 letters wide, and a longer word
 # broke in the middle: "Weapo / n slot 1"); the whole of it is in the key's tip.
-$suspectCapText = @{ 'F6' = 'Radio'; 'F7' = '1st person'; 'F9' = 'Perf panel'; 'F10' = 'Menu'; 'F11' = 'HDR shot' }
+$scubaCapText = @{ 'F6' = 'Radio'; 'F7' = '1st person'; 'F9' = 'Perf panel'; 'F10' = 'Menu'; 'F11' = 'HDR shot' }
 function Get-CapText([string]$what, [int]$width = 37) {
     $s = ($what -split ' / |; | \(| \[')[0].Trim()
     foreach ($r in @(@('^Weapon slot ', 'Weapon '), @('Weapon', 'Wpn'), @('vehicle', 'veh'), @('Vehicle', 'Veh'), @('previous', 'prev'), @('Previous', 'Prev'),
@@ -5432,25 +5432,25 @@ function Update-WizardKeys {
     foreach ($b in $wzKeyCaps) {
         $label, $name = $b.Tag
         $uses = Get-KeyUses $name
-        $suspect = $suspectKeys[$name]
+        $scuba = $scubaKeys[$name]
         $pads = @($uses | Where-Object { $_[2] }).Count
-        $b.BackColor = if ($suspect) { [System.Drawing.Color]::FromArgb(120, 96, 30) } elseif ($pads -gt 1) { [System.Drawing.Color]::FromArgb(140, 45, 45) } elseif ($uses.Count) { $Theme.AccentDim } else { $Theme.Field }
-        $first = if ($suspect) { $suspectCapText[$name] } elseif ($uses.Count) { Get-CapText $uses[0][1] ([int]($b.Width / [Math]::Max(0.5, [double]$script:uiScale))) } else { '' }
+        $b.BackColor = if ($scuba) { [System.Drawing.Color]::FromArgb(120, 96, 30) } elseif ($pads -gt 1) { [System.Drawing.Color]::FromArgb(140, 45, 45) } elseif ($uses.Count) { $Theme.AccentDim } else { $Theme.Field }
+        $first = if ($scuba) { $scubaCapText[$name] } elseif ($uses.Count) { Get-CapText $uses[0][1] ([int]($b.Width / [Math]::Max(0.5, [double]$script:uiScale))) } else { '' }
         $b.Text = "$label`n$first"
         $tip = @()
-        if ($suspect) { $tip += $suspect }
+        if ($scuba) { $tip += $scuba }
         foreach ($u in $uses) { $tip += $u[1] }
         if ($pads -gt 1) { $tip += '(on two controller buttons: the game reads it for both)' }
         $tips.SetToolTip($b, $(if ($tip.Count) { "$label`r`n" + ($tip -join "`r`n") } else { "$label`r`nFree. Click to give it something to do." }))
     }
-    $wzKeyInfo.Text = 'Every key as suspect gives it to the game now (bindings.ini, the game''s Default control scheme). Click a key to change what it does: the change is saved at once, and the game takes it at its next start.'
+    $wzKeyInfo.Text = 'Every key as scuba gives it to the game now (bindings.ini, the game''s Default control scheme). Click a key to change what it does: the change is saved at once, and the game takes it at its next start.'
 }
 # A key clicked: a menu of what it can do.
 $wzKeyMenu = New-Object System.Windows.Forms.ContextMenuStrip
 function Show-KeyMenu($cap) {
     $label, $name = $cap.Tag
     if (-not $name) { return }
-    if ($suspectKeys[$name]) { [void][System.Windows.Forms.MessageBox]::Show("$label is suspect's own key: $($suspectKeys[$name]).", 'suspect'); return }
+    if ($scubaKeys[$name]) { [void][System.Windows.Forms.MessageBox]::Show("$label is scuba's own key: $($scubaKeys[$name]).", 'scuba'); return }
     $wzKeyMenu.Items.Clear()
     $head = $wzKeyMenu.Items.Add("$label does:"); $head.Enabled = $false
     $uses = Get-KeyUses $name
@@ -5513,14 +5513,14 @@ function Clear-KeyEverywhere([string]$name) {
     Update-WizardKeys
 }
 
-# A controller: the pad's buttons as the game uses them (on foot; in a vehicle), and suspect's own chords.
+# A controller: the pad's buttons as the game uses them (on foot; in a vehicle), and scuba's own chords.
 $wzPadPanel = New-Object System.Windows.Forms.Panel
 $wzPadPanel.Location = New-Object System.Drawing.Point(0, 44); $wzPadPanel.Size = New-Object System.Drawing.Size(1100, 280)
 $wzPadPanel.BackColor = $Theme.Back; $wzPadPanel.Visible = $false
 $p.Controls.Add($wzPadPanel)
 # Which controller the page names its buttons for: a DualSense (PlayStation) or an Xbox (XInput) pad. It
 # decides only the names here and whether the DualSense page follows; the game's mapping is the same for both
-# (the buttons are not changed by suspect). First: what the button prompts say, else a PlayStation pad if one is
+# (the buttons are not changed by scuba). First: what the button prompts say, else a PlayStation pad if one is
 # connected, else Xbox.
 $script:wzPadType = $null
 $wzPadPs = New-WizardButton $p 'DualSense (PlayStation)' 0 0 300 { $script:wzPadType = 'ps'; Update-WizardPad }
@@ -5565,7 +5565,7 @@ function Update-WizardPad {
         $wzPadPanel.Controls.Add($l)
         $i++
     }
-    $wzKeyInfo.Text = "The controller as the game uses it ($(if ($scheme -eq 'classic') { 'Classic' } else { 'Default' }) control scheme; change the scheme in the game's Settings > Controls). suspect's own: View + Menu (or LB + RB + View) opens suspect's settings menu (F10); PlayStation pads get their adaptive triggers, haptics and light bar."
+    $wzKeyInfo.Text = "The controller as the game uses it ($(if ($scheme -eq 'classic') { 'Classic' } else { 'Default' }) control scheme; change the scheme in the game's Settings > Controls). scuba's own: View + Menu (or LB + RB + View) opens scuba's settings menu (F10); PlayStation pads get their adaptive triggers, haptics and light bar."
 }
 
 function Set-WizardConsole([string]$mode) {
@@ -5731,7 +5731,7 @@ $wzG4 = New-WizardButton $p '' 0 216 720 { Set-WizardGraphics 4 } $true
 # needs it (one administrator prompt); the button stays for a second try if that prompt was declined.
 function Invoke-WizardHeap {
     $form.Cursor = [System.Windows.Forms.Cursors]::WaitCursor
-    try { [void](Set-ShaderHeap -Yes -ExePath (Get-ActiveSuspectExe -BinDir $Bin -RootDir $Root) 6>$null) } catch { } finally { $form.Cursor = [System.Windows.Forms.Cursors]::Default }
+    try { [void](Set-ShaderHeap -Yes -ExePath (Get-ActiveScubaExe -BinDir $Bin -RootDir $Root) 6>$null) } catch { } finally { $form.Cursor = [System.Windows.Forms.Cursors]::Default }
     Update-Status
     Update-WizardStep
 }
@@ -5971,8 +5971,8 @@ function Get-HdrNumber([string]$from, [string]$key, [double]$fallback) {
     $fallback
 }
 # The picture again with the settings as they are now.
-$script:hdrPreviewFile = Join-Path ([IO.Path]::GetTempPath()) "suspect-hdr-preview-$PID.lsrg"
-$script:hdrPreviewWatch = Join-Path ([IO.Path]::GetTempPath()) "suspect-hdr-view-preview-$PID.txt"
+$script:hdrPreviewFile = Join-Path ([IO.Path]::GetTempPath()) "scuba-hdr-preview-$PID.lsrg"
+$script:hdrPreviewWatch = Join-Path ([IO.Path]::GetTempPath()) "scuba-hdr-view-preview-$PID.txt"
 $script:hdrPreviewView = $null
 $form.Add_FormClosed({ Stop-HdrView $script:hdrPreviewView; Remove-Item -LiteralPath $script:hdrPreviewFile, $script:hdrPreviewWatch -Force -ErrorAction SilentlyContinue })
 function Update-HdrPreview {
@@ -5995,7 +5995,7 @@ function Update-HdrPreview {
     $f = $script:hdrShots[$i]
     $shot = $script:hdrShotCache[$f.FullName]
     if (-not $shot) {
-        try { $shot = [SuspectHdrShot]::Load($f.FullName) } catch { $shot = $null }
+        try { $shot = [ScubaHdrShot]::Load($f.FullName) } catch { $shot = $null }
         if (-not $shot) { $wzHdrPic.Image = $null; $wzHdrPicNote.Text = "This screenshot could not be read: $($f.Name)"; return }
         $script:hdrShotCache[$f.FullName] = $shot
     }
@@ -6018,8 +6018,8 @@ function Update-HdrPreview {
     try { $wzHdrPic.Image = $shot.Render($script:hdrRenderW) } catch { $wzHdrPicNote.Text = "Not drawn: $($_.Exception.Message)"; return }
     if ($script:hdrFull) { $script:hdrFull.Box.BackgroundImage = $wzHdrPic.Image }
     if ($old -and $old -ne $script:hdrRefImage) { $old.Dispose() }
-    # With Windows HDR on, the same picture in HDR over it (victory-suspect.exe hdr-view), written again as settings change.
-    # (Only while the page is on screen: the viewer is a victory-suspect.exe process, which holds bin\victory-suspect.exe open.)
+    # With Windows HDR on, the same picture in HDR over it (scuba-engine.exe hdr-view), written again as settings change.
+    # (Only while the page is on screen: the viewer is a scuba-engine.exe process, which holds bin\scuba-engine.exe open.)
     if ($wzHdrPic.Visible -and (Test-HdrDisplay)) {
         try {
             $shot.WriteScRgb($script:hdrRenderW, $script:hdrPreviewFile)
@@ -6171,7 +6171,7 @@ $wzQuality = @()
 $wy = 90
 # Low uses the Series S profile baseline settings
 # for it, below the Series X's), without forcing the Series S profile (the user's word, 11 Dec): the game's own
-# Series S value of each quality and ray-tracing row, written as ours. victory-suspect.exe logs them at a Series S run's first
+# Series S value of each quality and ray-tracing row, written as ours. scuba-engine.exe logs them at a Series S run's first
 # settings apply ("the title's own values (Xbox Series S): key=value ..."); bin\presets\series-s-own.txt keeps
 # them (shipped: the game's own values of a Series S run of 11 Dec, b99f876b; or taken from this PC's logs). Without them: the game's Low tier. No full-resolution upscaling
 # (DLAA / Native AA, which the Series S lacks): that is made Quality.
@@ -6207,7 +6207,7 @@ function Set-WizardPerfLowRows {
             if ($r.Key -in $notThese -or -not $gameChoices.Contains($r.Key) -or -not $s.Contains($r.Key)) { continue }
             $v = [string]$s[$r.Key]
             # A number the row's list of words does not have (volumetrics and water quality: 4 on both consoles, past
-            # Ultra): the game's own, which it is; suspect would not take the number (verified Series S values).
+            # Ultra): the game's own, which it is; scuba would not take the number (verified Series S values).
             $words = @($r.Items | Where-Object { $_ -in 'low', 'medium', 'high', 'ultra' })
             if ($v -match '^-?[0-9.]+$' -and $words.Count -gt 0 -and @($r.Items) -notcontains $v) { $v = 'default' }
             Set-GameChoice $r.Key $v
@@ -6311,7 +6311,7 @@ foreach ($k in $rtKeys) {
     $ry += 30
 }
 # Shadows that look wrong: ray-traced sun shadows above Low leave hair out of the sun's shadows, so hair glows in
-# sunlight (found 2026-12-10; suspect holds them at Low unless SUSPECT_RT_SUN_ABOVE_LOW=1); soft shadows above Low
+# sunlight (found 2026-12-10; scuba holds them at Low unless SCUBA_RT_SUN_ABOVE_LOW=1); soft shadows above Low
 # leave square 16 x 16 tiles on lit floors, walls and people on NVIDIA. Said here with one
 # button that sets both to Low (the game's own sun shadows are Low).
 $wzShadowWarn = New-Object System.Windows.Forms.Label
@@ -6395,15 +6395,15 @@ $wzAtlasState.ForeColor = $Theme.Muted
 $p.Controls.Add($wzAtlasState)
 # Its parts: variable, name, value when ticked, what it does. The Mid-Layer's budget has a choice of orders.
 $atlasParts = @(
-    @('SUSPECT_MIDLAYER_BUDGET', 'Mid-Layer: keep the textures near you', 'atlas', 'When video memory runs short, far-away textures go first and those near you stay (fewer blurry textures on 8-12 GB cards).'),
-    @('SUSPECT_TEX_LINKS', 'Mid-Layer: learn which textures load together', '1', 'Notes textures handed out together and where, kept beside the shader cache, for the budget above.'),
-    @('SUSPECT_DRIVER_CACHE_QUIET', 'Trim the driver''s shader cache only at quiet times', '1', 'NVIDIA''s shader cache leaves memory at the menu or two minutes into the world, never while it loads: fewer hitches entering the world.'),
-    @('SUSPECT_COMPUTE_CHAIN', 'Loom: lighter waits inside compute chains', '1', 'A GPU barrier inside a run of compute jobs waits for compute work only. Flicker or broken lighting: untick it.'),
-    @('SUSPECT_COMPUTE_CHAIN_TEX', 'Loom: compute chains through texture barriers', '1', 'With the one above: texture barriers that compute can use keep the chain going.'),
-    @('SUSPECT_BARRIER_COALESCE', 'Loom: merge back-to-back GPU barriers', '1', 'Barriers with nothing between them go to the card as one call.'),
-    @('SUSPECT_SYNC_AFTER_COMPUTE', 'Loom: narrower waits before compute jobs', '1', 'Barriers right before a compute job wait for compute only; the graphics side waits once before the next draw.'),
-    @('SUSPECT_ROOT_SIG_DEDUP', 'Loom: share identical root signatures (new, untested)', '1', 'Pipelines with the same binding layout share one, so fewer switches per draw (processor time).'),
-    @('SUSPECT_UPLOAD_POOL', 'Loom: reuse upload buffers (new, untested)', '1', 'Upload buffers for copies are kept and reused instead of made each time. The first try (10 Dec) smeared textures; fixed since, not yet proven.')
+    @('SCUBA_MIDLAYER_BUDGET', 'Mid-Layer: keep the textures near you', 'atlas', 'When video memory runs short, far-away textures go first and those near you stay (fewer blurry textures on 8-12 GB cards).'),
+    @('SCUBA_TEX_LINKS', 'Mid-Layer: learn which textures load together', '1', 'Notes textures handed out together and where, kept beside the shader cache, for the budget above.'),
+    @('SCUBA_DRIVER_CACHE_QUIET', 'Trim the driver''s shader cache only at quiet times', '1', 'NVIDIA''s shader cache leaves memory at the menu or two minutes into the world, never while it loads: fewer hitches entering the world.'),
+    @('SCUBA_COMPUTE_CHAIN', 'Loom: lighter waits inside compute chains', '1', 'A GPU barrier inside a run of compute jobs waits for compute work only. Flicker or broken lighting: untick it.'),
+    @('SCUBA_COMPUTE_CHAIN_TEX', 'Loom: compute chains through texture barriers', '1', 'With the one above: texture barriers that compute can use keep the chain going.'),
+    @('SCUBA_BARRIER_COALESCE', 'Loom: merge back-to-back GPU barriers', '1', 'Barriers with nothing between them go to the card as one call.'),
+    @('SCUBA_SYNC_AFTER_COMPUTE', 'Loom: narrower waits before compute jobs', '1', 'Barriers right before a compute job wait for compute only; the graphics side waits once before the next draw.'),
+    @('SCUBA_ROOT_SIG_DEDUP', 'Loom: share identical root signatures (new, untested)', '1', 'Pipelines with the same binding layout share one, so fewer switches per draw (processor time).'),
+    @('SCUBA_UPLOAD_POOL', 'Loom: reuse upload buffers (new, untested)', '1', 'Upload buffers for copies are kept and reused instead of made each time. The first try (10 Dec) smeared textures; fixed since, not yet proven.')
 )
 $wzAtlasChecks = @()
 $aboutFont = New-Object System.Drawing.Font('Segoe UI', 8.5)
@@ -6439,14 +6439,14 @@ $wzAtlasOrder.SelectedIndex = 0
 $wzAtlasOrder.Add_SelectionChangeCommitted({
     $v = $atlasOrders[$wzAtlasOrder.SelectedIndex][1]
     $wzAtlasChecks[0].Tag[2] = $v
-    if ($wzAtlasChecks[0].Checked) { Set-EnvLine 'SUSPECT_MIDLAYER_BUDGET' $v; Update-AtlasState }
+    if ($wzAtlasChecks[0].Checked) { Set-EnvLine 'SCUBA_MIDLAYER_BUDGET' $v; Update-AtlasState }
 })
 Add-FocusMark $wzAtlasOrder
 $p.Controls.Add($wzAtlasOrder)
 # Recommended tuning defaults; the upload pool and shared root signatures are newer
-# (Atlas v1.6 / v1.8) and not proven on suspect: the first run with them all on (10 Dec) showed blocky
+# (Atlas v1.6 / v1.8) and not proven on scuba: the first run with them all on (10 Dec) showed blocky
 # smears from the upload pool.
-$atlasRecommended = @('SUSPECT_MIDLAYER_BUDGET', 'SUSPECT_DRIVER_CACHE_QUIET', 'SUSPECT_COMPUTE_CHAIN_TEX', 'SUSPECT_SYNC_AFTER_COMPUTE')
+$atlasRecommended = @('SCUBA_MIDLAYER_BUDGET', 'SCUBA_DRIVER_CACHE_QUIET', 'SCUBA_COMPUTE_CHAIN_TEX', 'SCUBA_SYNC_AFTER_COMPUTE')
 $wzAtlasAll = New-WizardButton $p 'Tick recommended set' 0 288 255 {
     foreach ($cb in $wzAtlasChecks) {
         $on = $cb.Tag[0] -in $atlasRecommended
@@ -6470,7 +6470,7 @@ function Sync-WizardAtlas {
         $v = $now[$cb.Tag[0]]
         $cb.Checked = [bool]$v -and $v -ne '0' -and $v -ne 'off'
     }
-    $mv = $now['SUSPECT_MIDLAYER_BUDGET']
+    $mv = $now['SCUBA_MIDLAYER_BUDGET']
     for ($k = 0; $k -lt $atlasOrders.Count; $k++) { if ($atlasOrders[$k][1] -eq $mv) { $wzAtlasOrder.SelectedIndex = $k; $wzAtlasChecks[0].Tag[2] = $mv } }
     Update-AtlasState
 }
@@ -6494,7 +6494,7 @@ function Select-DlssUnlockedFolder {
         return
     }
     Set-ChoiceValue 'dlss_unlocked' $d.SelectedPath
-    # Not with MFG Unlocker (12 Dec: both loaded crashed an RTX 3070 at the game's first DLSS call; suspect refuses it too).
+    # Not with MFG Unlocker (12 Dec: both loaded crashed an RTX 3070 at the game's first DLSS call; scuba refuses it too).
     if ($choices.Contains('mfg_unlocker')) { Set-ChoiceValue 'mfg_unlocker' 'off' }
     Show-WizardStep (Get-WizardNext)
 }
@@ -6759,7 +6759,7 @@ function Update-WizardStep {
             # (Looked for once each time the step shows: it reads a few folders.)
             if ($null -eq $script:wzFound) {
                 $form.Cursor = [System.Windows.Forms.Cursors]::WaitCursor
-                try { $script:wzFound = @(Find-SuspectSaves $Root (Get-GameDir) | Where-Object { $_.Build -notlike 'this install*' }) } catch { $script:wzFound = @() }
+                try { $script:wzFound = @(Find-ScubaSaves $Root (Get-GameDir) | Where-Object { $_.Build -notlike 'this install*' }) } catch { $script:wzFound = @() }
                 finally { $form.Cursor = [System.Windows.Forms.Cursors]::Default }
             }
             $here = Get-SaveSummary (Join-Path $Root "data\$SaveTitle\saves")
@@ -6857,7 +6857,7 @@ function Update-WizardStep {
                 Set-WizardPicked $btns $(if ($at -ge 0) { $btns[$at] } else { $null })
             }
             if (-not $ready) { $body = 'The upscaler and frame generation can be chosen once the game has started once (it writes its settings file then). Press Next; after the first start, choose them on your card maker''s tab (All options) or in the game''s F10 menu.' }
-            $needHeap = $isNvidia -and ((Get-ShaderHeapMb -ExePath (Get-ActiveSuspectExe -BinDir $Bin -RootDir $Root)) -lt (Get-WantedShaderHeapMb))
+            $needHeap = $isNvidia -and ((Get-ShaderHeapMb -ExePath (Get-ActiveScubaExe -BinDir $Bin -RootDir $Root)) -lt (Get-WantedShaderHeapMb))
             $wzHeap.Visible = $needHeap
             $wzMfg.Visible = $wzMfgCard
             $wzMfg.Checked = Test-WizardMfgOn (Get-Choice 'mfg_unlocker') $gpu $Bin
@@ -6871,7 +6871,7 @@ function Update-WizardStep {
             $d = Get-GameDir
             $ok = $d -and (Test-GameDir $d)
             $body = if ($ok) { "Ready: $(if ((Get-Choice '_console') -eq 's') { 'Xbox Series S' } else { 'Xbox Series X' }), $(if ((Get-Choice 'kbm_controls') -eq 'on') { 'mouse and keyboard' } else { 'controller' })." } else { 'The game''s folder is not set: press Setup wizard.' }
-            if ($isNvidia -and ((Get-ShaderHeapMb -ExePath (Get-ActiveSuspectExe -BinDir $Bin -RootDir $Root)) -lt (Get-WantedShaderHeapMb))) {
+            if ($isNvidia -and ((Get-ShaderHeapMb -ExePath (Get-ActiveScubaExe -BinDir $Bin -RootDir $Root)) -lt (Get-WantedShaderHeapMb))) {
                 $body += ' WARNING: REQUIRED 2048 MiB NVIDIA Shader Heap is NOT set -- this build will be unstable (crashes / broken rendering) until applied on Setup.'
             }
             if ($script:systemAlert) { $body += " $script:systemAlert" }
@@ -7036,7 +7036,7 @@ function Invoke-TopEndOffer {
         "  - all ray tracing at Ultra, with RT tuning Max`r`n" +
         "  - DLSS at Balanced`r`n" +
         "  - frame generation at 2x`r`n`r`n" +
-        "The best picture suspect can give, for testing on top-end hardware. Try it? Every setting can be changed after (Game and In-game tabs, or F10)."
+        "The best picture scuba can give, for testing on top-end hardware. Try it? Every setting can be changed after (Game and In-game tabs, or F10)."
     $a = [System.Windows.Forms.MessageBox]::Show($form, $q, 'Recommended test settings', 'YesNo', 'Question')
     try { Set-Content -LiteralPath $ultraOffered -Value "$(Get-Date -Format 'yyyy-MM-dd HH:mm') $a" -Encoding ascii } catch { }
     if ($a -eq 'Yes') {

@@ -62,7 +62,7 @@ pub struct Plan {
     pub driver: String,
     pub settings: BTreeMap<String, String>,
     /// The same of the first run of the other kind of engine, where one side has its settings in `settings.ini` and the
-    /// other in `suspect.toml`: the two note them under other names.
+    /// other in `scuba.toml`: the two note them under other names.
     pub settings_other: Option<BTreeMap<String, String>>,
 }
 
@@ -79,7 +79,7 @@ pub fn make(mut p: Plan, rounds: usize) -> Result<Plan, String> {
     if p.variants[0].set == p.variants[1].set && p.variants[0].engine == p.variants[1].engine {
         return Err("bench_same".into());
     }
-    if p.variants.iter().any(|v| v.set.iter().any(|(k, x)| !k.starts_with("SUSPECT_") || x.len() > 64 || !x.chars().all(|c| c.is_ascii_alphanumeric() || "._-%".contains(c)))) {
+    if p.variants.iter().any(|v| v.set.iter().any(|(k, x)| !k.starts_with("SCUBA_") || x.len() > 64 || !x.chars().all(|c| c.is_ascii_alphanumeric() || "._-%".contains(c)))) {
         return Err("bench_variants".into());
     }
     p.order = if p.order == "ab" { "ab" } else { "abba" }.into();
@@ -273,7 +273,7 @@ mod tests {
     use crate::home::scratch::Scratch;
 
     fn plan(order: &str, rounds: usize) -> Plan {
-        let b = Variant { name: "B".into(), set: [("SUSPECT_NV_FEED_QUEUES".to_string(), "1".to_string())].into(), ..Variant::default() };
+        let b = Variant { name: "B".into(), set: [("SCUBA_NV_FEED_QUEUES".to_string(), "1".to_string())].into(), ..Variant::default() };
         make(Plan { variants: vec![Variant { name: "A".into(), ..Variant::default() }, b], order: order.into(), length_s: 60.0, ..Plan::default() }, rounds).unwrap()
     }
     fn fill(p: &mut Plan, fps: &[f64]) {
@@ -312,7 +312,7 @@ mod tests {
         assert!(make(Plan { variants: vec![v.clone(), v.clone()], ..Plan::default() }, 1).is_err());
         let named = Variant { name: "x".into(), ..v.clone() };
         assert_eq!(make(Plan { variants: vec![v.clone(), named], ..Plan::default() }, 1).unwrap_err(), "bench_same");
-        let odd = Variant { set: [("SUSPECT_X".to_string(), "a;b".to_string())].into(), ..v.clone() };
+        let odd = Variant { set: [("SCUBA_X".to_string(), "a;b".to_string())].into(), ..v.clone() };
         assert!(make(Plan { variants: vec![v, odd], ..Plan::default() }, 1).is_err());
     }
 
@@ -341,7 +341,7 @@ mod tests {
         assert!(extra(&s.0, &p, 1).real_frames && extra(&s.0, &p, 1).cache.is_none());
     }
 
-    /// An engine with `settings.ini` against one with `suspect.toml`: each kind is held to its own first run.
+    /// An engine with `settings.ini` against one with `scuba.toml`: each kind is held to its own first run.
     #[test]
     fn two_kinds_of_engine_are_each_compared_with_their_own_first_run() {
         let s = Scratch::new("bench-kinds");

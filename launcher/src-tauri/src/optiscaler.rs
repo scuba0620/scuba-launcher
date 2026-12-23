@@ -5,7 +5,7 @@ use std::path::Path;
 
 const CHOICES: &[&str] = &["auto", "dlss", "xess", "ffx", "fsr21", "fsr22"];
 const INI: &str = "OptiScaler.ini";
-const BACKUP: &str = "OptiScaler.ini.suspect-backup";
+const BACKUP: &str = "OptiScaler.ini.scuba-backup";
 
 #[derive(serde::Serialize)]
 pub struct Selection {
@@ -135,7 +135,7 @@ mod tests {
     #[test]
     fn retains_first_backup_and_does_not_change_other_graphics_settings() {
         let root = std::env::temp_dir().join(format!(
-            "suspect-optiscaler-test-{}-{}",
+            "scuba-optiscaler-test-{}-{}",
             std::process::id(),
             crate::home::now()
         ));

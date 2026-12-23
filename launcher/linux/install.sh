@@ -25,18 +25,18 @@ fi
 [[ ${HOME:-} == /* ]] || { echo 'HOME must be an absolute path.' >&2; exit 1; }
 data=${XDG_DATA_HOME:-$HOME/.local/share}
 [[ $data == /* ]] || { echo 'XDG_DATA_HOME must be an absolute path.' >&2; exit 1; }
-name=victory-suspect-launcher
+name=scuba-engine-launcher
 program=$HOME/.local/bin/$name
 hicolor=$data/icons/hicolor
 icon=$hicolor/256x256/apps/$name.png
 entry=$data/applications/$name.desktop
-# Hidden: gives the game's window (Wine's class victory-suspect.exe) a name and an icon in docks and taskbars.
-window_entry=$data/applications/victory-suspect.desktop
+# Hidden: gives the game's window (Wine's class scuba-engine.exe) a name and an icon in docks and taskbars.
+window_entry=$data/applications/scuba-engine.desktop
 
 if [[ $remove ]]; then
     rm -f -- "$program" "$icon" "$entry" "$window_entry"
-    rm -rf -- "$data/com.suspect.victory.launcher"
-    kept=${VICTORY_SUSPECT_HOME:-$data/VIctorySuspect}
+    rm -rf -- "$data/com.scuba.private2.launcher"
+    kept=${SCUBA_ENGINE_HOME:-$data/ScubaPrivate2}
     echo "Removed the launcher. Engine versions, saved games and caches in $kept are kept."
     exit 0
 fi
@@ -90,4 +90,4 @@ case :$PATH: in
     *":$HOME/.local/bin:"* | *":$HOME/.local/bin/:"*) ;;
     *) echo "Note: $HOME/.local/bin is not in PATH. The menu entry works anyway." >&2 ;;
 esac
-echo "Installed $program. Start \"VIctory Suspect Launcher\" from the applications menu."
+echo "Installed $program. Start \"Scuba Private Launcher\" from the applications menu."

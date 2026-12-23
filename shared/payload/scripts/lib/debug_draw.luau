@@ -10,7 +10,7 @@
 --   vise.on_tick(function()
 --       Debug.sphere(target, 2.0)                       -- one frame, call it every tick
 --       Debug.line(from, to, { color = "red", seconds = 5 })  -- stays 5 seconds
---       Debug.text(ped, "suspect")                      -- a handle follows the entity
+--       Debug.text(ped, "scuba")                      -- a handle follows the entity
 --       Debug.watch("speed", speed)                     -- a row in the values panel
 --   end)
 --

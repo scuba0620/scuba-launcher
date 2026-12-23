@@ -49,7 +49,7 @@ pub fn checks(f: &Facts) -> Vec<Check> {
     let mut say = |code, level, value: String| out.push(Check { code, level, value });
     let none = String::new;
     match f.running {
-        "suspect" => say("running", "block", none()),
+        "scuba" => say("running", "block", none()),
         "other" => say("other_running", "warn", none()),
         _ => {}
     }
@@ -125,7 +125,7 @@ mod tests {
         let base = Facts { pc: &good, running: "", game_dir: "", engine: Some(&engine), prepared: Some(false), free_disk_gb: Some(3), nvidia_missing: 10, driver_profile: None, menu: true };
         assert_eq!((level(&base, "folder"), level(&base, "gpu"), level(&base, "disk")), (Some("block"), Some("ok"), Some("warn")));
         assert_eq!((level(&base, "will_prepare"), level(&base, "nvidia_files"), level(&base, "menu")), (Some("info"), Some("info"), Some("info")));
-        assert_eq!(level(&Facts { running: "suspect", ..base }, "running"), Some("block"));
+        assert_eq!(level(&Facts { running: "scuba", ..base }, "running"), Some("block"));
         let base = Facts { pc: &none, running: "other", game_dir: "", engine: None, prepared: Some(false), free_disk_gb: None, nvidia_missing: 0, driver_profile: None, menu: false };
         assert_eq!((level(&base, "no_nvidia"), level(&base, "no_engine"), level(&base, "other_running")), (Some("block"), Some("block"), Some("warn")));
     }

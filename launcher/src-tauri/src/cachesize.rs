@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Where the engine's cache is: `suspect-cache` in our own folder, or inside a folder the player
+//! Where the engine's cache is: `scuba-cache` in our own folder, or inside a folder the player
 //! chose (a drive with more room). Never another edition's cache.
 
 use crate::home::{CACHE_FOLDER, TOML_CACHE_FOLDER};
@@ -16,7 +16,7 @@ pub fn toml_cache_in(root: &Path) -> PathBuf {
     engine_cache_in(root).with_file_name(TOML_CACHE_FOLDER)
 }
 
-/// The `suspect-cache` folder inside the one chosen; `None` when not chosen, or its drive is gone.
+/// The `scuba-cache` folder inside the one chosen; `None` when not chosen, or its drive is gone.
 pub fn custom_cache(root: &Path) -> Option<PathBuf> {
     let path = PathBuf::from(std::fs::read_to_string(root.join(CACHE_CHOICE)).ok()?.trim());
     (path.is_absolute() && path.file_name().is_some_and(|n| n == CACHE_FOLDER) && path.parent().is_some_and(Path::is_dir)).then_some(path)

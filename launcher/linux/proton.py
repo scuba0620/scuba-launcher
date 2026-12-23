@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SUSPECT 2.0.1 experimental per-process NVIDIA profile. Python 3.9+."""
+"""SCUBA 2.0.1 experimental per-process NVIDIA profile. Python 3.9+."""
 import argparse
 import hashlib
 import os
@@ -43,15 +43,15 @@ def profile(previous, compiler=False, wayland=False, legacy_hdr=False, trees=Fal
     if legacy_hdr:
         env.update(PROTON_ENABLE_HDR="1", DXVK_HDR="1")
     if trees:
-        env["SUSPECT_ALLOW_TREE_TESSELLATION"] = "1"
+        env["SCUBA_ALLOW_TREE_TESSELLATION"] = "1"
     return env
 
 
 def install_sdk(archive, engine):
     """Check all pins and destinations before creating any files. Never overwrite."""
     root = engine.resolve(strict=True)
-    if not (root / "victory-suspect.exe").is_file():
-        raise ValueError("Select the extracted engine folder containing victory-suspect.exe")
+    if not (root / "scuba-engine.exe").is_file():
+        raise ValueError("Select the extracted engine folder containing scuba-engine.exe")
     pending = []
     with zipfile.ZipFile(archive) as sdk:
         for entry, name, size, digest in FILES:

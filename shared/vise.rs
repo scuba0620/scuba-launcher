@@ -20,8 +20,8 @@ const PROXY: &str = "xinput1_4.dll";
 const PARK: &str = "community/vise.disabled";
 const MANIFEST: &str = ".vise-install-manifest.json";
 const CORE: &str = "vise_core.dll";
-/// The files of VISE 0.9.5 that are not as its author publishes them (vise/suspect.patch: the menu with VIctory
-/// Suspect's name and colours, and the keyboard and mouse plugin with a shorter list of the programs it waits in),
+/// The files of VISE 0.9.5 that are not as its author publishes them (vise/scuba.patch: the menu with VIctory
+/// Scuba's name and colours, and the keyboard and mouse plugin with a shorter list of the programs it waits in),
 /// each with the SHA-256 of the author's, which earlier launchers brought. Whoever has those is taken to ours.
 const AS_PUBLISHED: &[(&str, &str)] = &[
     ("plugins/locales/tr.json", "f26c5aa76f4f836be8aaac5981c09c09e890d9f94932d85b3afe2e7ff8ab7d0e"),
@@ -91,12 +91,12 @@ fn as_published(name: &str, data: &[u8]) -> bool {
 pub fn lock(root: &Path) -> io::Result<fs::File> {
     if !root.is_absolute()
         || fs::symlink_metadata(root)?.file_attributes() & 0x400 != 0
-        || !fs::symlink_metadata(root.join("victory-suspect.exe"))
+        || !fs::symlink_metadata(root.join("scuba-engine.exe"))
             .is_ok_and(|m| m.is_file() && m.file_attributes() & 0x400 == 0)
     {
         return Err(invalid("engine"));
     }
-    let path = root.join(".suspect-vise.lock");
+    let path = root.join(".scuba-vise.lock");
     if let Ok(m) = fs::symlink_metadata(&path) {
         if !m.is_file() || m.file_attributes() & 0x400 != 0 {
             return Err(invalid("lock"));
@@ -255,7 +255,7 @@ mod tests {
                 .as_nanos()
         ));
         fs::create_dir(&p).unwrap();
-        fs::write(p.join("victory-suspect.exe"), "test").unwrap();
+        fs::write(p.join("scuba-engine.exe"), "test").unwrap();
         p
     }
     #[test]

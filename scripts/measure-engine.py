@@ -115,8 +115,8 @@ def prepare(args):
     switches = {}
     if args.plan in ("mixed", "night"):
         switches = {s["name"]: str(s["value"]) for s in compare.read_json(args.switches)["switches"]}
-        if not 1 <= len(switches) <= 11 or not all(re.fullmatch(r"SUSPECT_[A-Z0-9_]+", s) for s in switches):
-            fail("la lista de interruptores lleva de 1 a 11 nombres SUSPECT_...")
+        if not 1 <= len(switches) <= 11 or not all(re.fullmatch(r"SCUBA_[A-Z0-9_]+", s) for s in switches):
+            fail("la lista de interruptores lleva de 1 a 11 nombres SCUBA_...")
     home = Path(args.player_home)
     game = Path(args.game) if args.game else Path(compare.read_json(home / "launcher" / "config.json")["game_dir"]) / "game_scarlett_master.exe"
     if not game.is_file():
@@ -124,8 +124,8 @@ def prepare(args):
     data = home / "data"
     if not data.is_dir():
         fail(f"no hay partidas en {data}: la ruta necesita una partida empezada en la ciudad")
-    if args.picture == "player" and not (data / "suspect.toml").is_file():
-        print("Aviso: aún no hay suspect.toml en tus datos: --picture player medirá con los ajustes de fábrica del motor.")
+    if args.picture == "player" and not (data / "scuba.toml").is_file():
+        print("Aviso: aún no hay scuba.toml en tus datos: --picture player medirá con los ajustes de fábrica del motor.")
     if args.cache_from and not (Path(args.cache_from) / "pipelines").is_dir():
         fail(f"{args.cache_from} no es una carpeta de cachés del motor (no tiene pipelines)")
 
@@ -199,19 +199,19 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--plan", choices=["check", "same", "variants", "mixed", "night"])
     p.add_argument("--name", help="the session's folder in build\\measure")
-    p.add_argument("--program", action="append", metavar="NAME=FOLDER", help="a folder with victory-suspect.exe; the first is the base")
+    p.add_argument("--program", action="append", metavar="NAME=FOLDER", help="a folder with scuba-engine.exe; the first is the base")
     p.add_argument("--runtime", help="an installed version of the engine: its DLL folders go with every program")
     p.add_argument("--cache-from", help="caches to start from (copied), such as those of the training")
     p.add_argument("--switches", default=SWITCHES, help="the switches of the mixed plan")
     p.add_argument("--mixed-with", metavar="NAME", help="the program of the mixed plan (the first)")
-    p.add_argument("--picture", choices=list(PICTURES), default="light", help="light: small, so that the processor sets the pace; player: as in suspect.toml")
+    p.add_argument("--picture", choices=list(PICTURES), default="light", help="light: small, so that the processor sets the pace; player: as in scuba.toml")
     p.add_argument("--console", choices=["series-x", "series-s"], default="series-x")
     p.add_argument("--repeats", type=int, choices=range(2, 13), default=4, help="runs of each program in variants")
     p.add_argument("--passes", type=int, choices=range(1, 5), default=2, help="flights over the route in a run; the last is measured")
     p.add_argument("--route", action="append", help="route files instead of scripts\\medir\\routes")
     p.add_argument("--menu-script", help="an input script of the engine that gets from the menu to the city")
     p.add_argument("--seed", type=int, default=20)
-    p.add_argument("--player-home", default=Path(os.environ.get("LOCALAPPDATA", ".")) / "VIctorySuspect", help="only read, to copy saves and settings")
+    p.add_argument("--player-home", default=Path(os.environ.get("LOCALAPPDATA", ".")) / "ScubaPrivate2", help="only read, to copy saves and settings")
     p.add_argument("--game", help="game_scarlett_master.exe, if not where the launcher has it")
     p.add_argument("--resume", metavar="NAME")
     p.add_argument("--retry-failed", action="store_true", help="with --resume: the failed runs too")

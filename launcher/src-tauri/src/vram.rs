@@ -7,7 +7,7 @@
 use crate::gpu::Pc;
 use crate::home::VramChoice;
 use serde::Serialize;
-use suspect_settings_core::adaptive::{self, Machine, Preference, Tier};
+use scuba_settings_core::adaptive::{self, Machine, Preference, Tier};
 
 /// The class of a card of `vram_mb` in GB (`adaptive.rs`: 4 to 32, a driver's slightly smaller
 /// number allowed for).
@@ -41,7 +41,7 @@ fn within(value: u32, range: (u32, u32)) -> Option<u32> {
 /// The start's memory settings. "auto": the VRAM guard where the card needs it, which past 90% of
 /// the budget drops caches (textures kept in case they are needed again) and gives empty memory
 /// back until 85%; nothing the player sees is lowered. The engine decides it by the card's first
-/// budget (`SUSPECT_NV_VRAM_GUARD=auto`: on under 10 GiB), so a card of 12 GB or more keeps its
+/// budget (`SCUBA_NV_VRAM_GUARD=auto`: on under 10 GiB), so a card of 12 GB or more keeps its
 /// caches. "engine": nothing is sent. "custom": the player's values.
 pub fn plan(choice: &VramChoice) -> Plan {
     let mut p = Plan::default();
@@ -49,15 +49,15 @@ pub fn plan(choice: &VramChoice) -> Plan {
     match choice.profile.as_str() {
         "engine" => {}
         "custom" => {
-            set("SUSPECT_NV_VRAM_GUARD", if choice.guard { "1" } else { "0" }.into());
+            set("SCUBA_NV_VRAM_GUARD", if choice.guard { "1" } else { "0" }.into());
             if let Some(v) = within(choice.target_pct, TARGET_PCT) {
-                set("SUSPECT_VRAM_TARGET_PCT", v.to_string());
+                set("SCUBA_VRAM_TARGET_PCT", v.to_string());
             }
             if let Some(v) = within(choice.kept_mips_mb, KEPT_MIPS) {
-                set("SUSPECT_KEPT_MIPS_MB", v.to_string());
+                set("SCUBA_KEPT_MIPS_MB", v.to_string());
             }
             if let Some(v) = within(choice.inflate_cache_mb, INFLATE_CACHE) {
-                set("SUSPECT_INFLATE_CACHE_MB", v.to_string());
+                set("SCUBA_INFLATE_CACHE_MB", v.to_string());
             }
             for (flag, value, range) in [("--stream-budget", choice.stream_budget_mb, STREAM_BUDGET), ("--card-budget", choice.card_budget_mb, CARD_BUDGET)] {
                 if let Some(v) = within(value, range) {
@@ -65,7 +65,7 @@ pub fn plan(choice: &VramChoice) -> Plan {
                 }
             }
         }
-        _ => set("SUSPECT_NV_VRAM_GUARD", "auto".into()),
+        _ => set("SCUBA_NV_VRAM_GUARD", "auto".into()),
     }
     p
 }
@@ -77,7 +77,7 @@ pub struct Suggestion {
     pub tier: u32,
     pub picture: &'static str,
     pub options: Vec<(&'static str, &'static str)>,
-    /// The same for an engine with `suspect.toml`: options by id with their words (`settings.rs`), the console among
+    /// The same for an engine with `scuba.toml`: options by id with their words (`settings.rs`), the console among
     /// them.
     pub settings: Vec<(String, &'static str)>,
 }
@@ -193,15 +193,15 @@ mod tests {
     fn should_send_only_protections_in_auto_and_nothing_in_engine() {
         let mut c = VramChoice::default();
         // The engine's own rule decides the guard by the budget: on under 10 GiB, so not on a 24 GB card.
-        assert_eq!(plan(&c).env, [("SUSPECT_NV_VRAM_GUARD".to_string(), "auto".to_string())]);
+        assert_eq!(plan(&c).env, [("SCUBA_NV_VRAM_GUARD".to_string(), "auto".to_string())]);
         assert!(plan(&c).args.is_empty());
         c.profile = "engine".into();
         assert_eq!(plan(&c), Plan::default());
         c = VramChoice { profile: "custom".into(), guard: false, target_pct: 99, kept_mips_mb: 1, stream_budget_mb: 2500, card_budget_mb: 0, inflate_cache_mb: 512 };
         let p = plan(&c);
         assert_eq!(p.args, ["--stream-budget", "2500"]);
-        assert!(p.env.contains(&("SUSPECT_VRAM_TARGET_PCT".into(), "95".into())) && p.env.contains(&("SUSPECT_KEPT_MIPS_MB".into(), "128".into())));
-        assert!(p.env.contains(&("SUSPECT_NV_VRAM_GUARD".into(), "0".into())));
+        assert!(p.env.contains(&("SCUBA_VRAM_TARGET_PCT".into(), "95".into())) && p.env.contains(&("SCUBA_KEPT_MIPS_MB".into(), "128".into())));
+        assert!(p.env.contains(&("SCUBA_NV_VRAM_GUARD".into(), "0".into())));
     }
 
     fn pc(name: &str, vram_mb: u64, arch: Arch) -> Pc {
@@ -227,7 +227,7 @@ mod tests {
         assert_eq!(of(&mine, "reflex"), Some("on"));
     }
 
-    /// The same advice in the words of `suspect.toml`: every option and value is one it has.
+    /// The same advice in the words of `scuba.toml`: every option and value is one it has.
     #[test]
     fn should_suggest_only_what_the_settings_file_takes() {
         for (name, mb, arch) in [("GTX 1650", 3962, Arch::TuringGtx), ("RTX 3070", 8018, Arch::Ampere), ("RTX 5070 Ti", 16_048, Arch::Blackwell)] {
@@ -236,7 +236,7 @@ mod tests {
                 let def = crate::settings::find(id).unwrap_or_else(|| panic!("{id}"));
                 assert_eq!(def.value(value).and_then(|v| def.word(&v)).as_deref(), Some(*value), "{id}");
             }
-            assert_eq!(s.settings.iter().any(|(id, _)| id == "suspect.ray_tracing"), arch.rtx(), "{name}");
+            assert_eq!(s.settings.iter().any(|(id, _)| id == "scuba.ray_tracing"), arch.rtx(), "{name}");
             assert!(s.settings.len() >= s.options.len());
         }
     }

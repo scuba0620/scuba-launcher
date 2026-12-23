@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Once, when the first engine after 2.0.0-beta is played or its settings are opened: what the player chose for
-//! the earlier engines goes into `suspect.toml`. The choices are those a start of an earlier engine would use: the
+//! the earlier engines goes into `scuba.toml`. The choices are those a start of an earlier engine would use: the
 //! game's `settings.ini`, the console profile, and over them the options of this window (`config.json`).
 //!
 //! Both files stay as they are, because the earlier engines go on using them, and a copy of each is kept beside
@@ -11,9 +11,9 @@ use crate::settings::{self, Def};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use suspect_settings_core::own;
-use suspect_settings_core::presets;
-use suspect_settings_core::toml::{UnifiedDoc, UnifiedValue};
+use scuba_settings_core::own;
+use scuba_settings_core::presets;
+use scuba_settings_core::toml::{UnifiedDoc, UnifiedValue};
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 #[serde(default)]
@@ -75,12 +75,12 @@ fn to(key: &str, value: &str) -> To {
         ("display_mode", "fullscreen") => To::Nothing,
         ("display_mode", _) => is("display.window_mode", value),
         // Only with Windows' own HDR on.
-        ("hdr", "auto") => is("suspect.hdr_with_windows", "on"),
+        ("hdr", "auto") => is("scuba.hdr_with_windows", "on"),
         ("hdr", _) => To::Is(vec![("display.hdr", if on { "on" } else { "off" }.into()), ("display.hdr_auto", if value == "off" { "off" } else { "on" }.into())]),
         // The title's own sliders; the engine's HDR options go by other units.
-        ("hdr_peak_brightness", _) => is("suspect.game_hdr_peak", value),
-        ("hdr_brightness", _) => is("suspect.game_hdr_brightness", value),
-        ("hdr_black_level", _) => is("suspect.game_hdr_black_level", value),
+        ("hdr_peak_brightness", _) => is("scuba.game_hdr_peak", value),
+        ("hdr_brightness", _) => is("scuba.game_hdr_brightness", value),
+        ("hdr_black_level", _) => is("scuba.game_hdr_black_level", value),
         ("frame_rate", _) => is("display.frame_rate", if value == "unlimited" { "0" } else { value }),
         ("texture_bias", "off") => is("graphics.texture_bias", "0"),
         ("heat_haze", _) => is("graphics.heatwave", value),
@@ -98,21 +98,21 @@ fn to(key: &str, value: &str) -> To {
         ("frame_generation", _) => is("graphics.fg_multiplier", value),
         ("skip_intro", _) => is("graphics.movies", if value == "off" { "all" } else { "intro" }),
         // On while a DualSense is there.
-        ("ds_triggers" | "ds_haptics", "auto") => is("suspect.ds_effects", "auto"),
+        ("ds_triggers" | "ds_haptics", "auto") => is("scuba.ds_effects", "auto"),
         ("ds_triggers" | "ds_haptics", _) => is(if key == "ds_triggers" { "controls.ds_triggers" } else { "controls.ds_haptics" }, if value == "off" { "off" } else { "on" }),
-        ("ds_lightbar", _) => is("suspect.ds_lightbar_color", value),
-        ("panel_scale", _) => is("suspect.monitor_scale", value),
-        ("monitor_corner", _) => is("suspect.monitor_corner", value.replace("centre", "center").replace(' ', "-")),
+        ("ds_lightbar", _) => is("scuba.ds_lightbar_color", value),
+        ("panel_scale", _) => is("scuba.monitor_scale", value),
+        ("monitor_corner", _) => is("scuba.monitor_corner", value.replace("centre", "center").replace(' ', "-")),
         // The launcher's own choices shown there, and notes of the file.
         ("vram_target" | "kept_mips" | "inflate_cache" | "launcher_passed" | "resolution_picked" | "picture_mode", _) => To::Nothing,
         _ => same_name(key, value),
     }
 }
 
-/// Every other option kept its name: VIctory Suspect's own, the engine's and the title's fields.
+/// Every other option kept its name: Scuba Private's own, the engine's and the title's fields.
 fn same_name(key: &str, value: &str) -> To {
     let named = settings::all().filter(|d| d.key() == key);
-    // F9's `monitor` is VIctory Suspect's own; the engine's `display.monitor` is the screen.
+    // F9's `monitor` is Scuba Private's own; the engine's `display.monitor` is the screen.
     let Some(def) = named.max_by_key(|d| matches!(d, Def::Own(_))) else { return To::Left("none") };
     match def.value(value) {
         Some(_) => To::Is(vec![(ids().iter().find(|i| **i == def.id()).map(String::as_str).unwrap_or_default(), value.into())]),
@@ -227,7 +227,7 @@ fn bring_into(doc: &mut UnifiedDoc, cfg: &Config, ini: &str) -> Report {
         // The caps here go by five.
         let share = (v.target_pct > 0).then(|| (v.target_pct / 5 * 5).clamp(50, 95).to_string());
         for (old, word, id) in [("target_pct", share, "graphics.vram_limit"), ("stream_budget_mb", mb(v.stream_budget_mb), "graphics.stream_budget"), ("card_budget_mb", mb(v.card_budget_mb), "graphics.card_budget"),
-            ("kept_mips_mb", listed("suspect.kept_textures_mb", v.kept_mips_mb), "suspect.kept_textures_mb"), ("inflate_cache_mb", listed("suspect.inflate_cache_mb", v.inflate_cache_mb), "suspect.inflate_cache_mb")] {
+            ("kept_mips_mb", listed("scuba.kept_textures_mb", v.kept_mips_mb), "scuba.kept_textures_mb"), ("inflate_cache_mb", listed("scuba.inflate_cache_mb", v.inflate_cache_mb), "scuba.inflate_cache_mb")] {
             if let Some(word) = word {
                 put(doc, &mut r, old, &word, id, &word);
             }
@@ -235,11 +235,11 @@ fn bring_into(doc: &mut UnifiedDoc, cfg: &Config, ini: &str) -> Report {
     }
     // Without an option here, or with a size between those of the option, but read by these engines as they were:
     // exceptions, not settings.
-    let tuned = [("SUSPECT_KEPT_MIPS_MB", "kept_textures_mb", cfg.vram.kept_mips_mb), ("SUSPECT_INFLATE_CACHE_MB", "inflate_cache_mb", cfg.vram.inflate_cache_mb)];
+    let tuned = [("SCUBA_KEPT_MIPS_MB", "kept_textures_mb", cfg.vram.kept_mips_mb), ("SCUBA_INFLATE_CACHE_MB", "inflate_cache_mb", cfg.vram.inflate_cache_mb)];
     let between = |key: &str, mb: u32| own::find(key).is_some_and(|d| d.word(&mb.to_string()).is_none());
     let tuned = tuned.into_iter().filter(|(_, key, mb)| cfg.vram.profile == "custom" && *mb > 0 && between(key, *mb)).map(|(k, _, mb)| (k.to_string(), mb.to_string()));
     for (name, value) in tuned.chain(cfg.experiments.clone()) {
-        if !matches!(name.as_str(), "SUSPECT_KEPT_MIPS_MB" | "SUSPECT_INFLATE_CACHE_MB" | "SUSPECT_DSTORAGE_WORKERS") {
+        if !matches!(name.as_str(), "SCUBA_KEPT_MIPS_MB" | "SCUBA_INFLATE_CACHE_MB" | "SCUBA_DSTORAGE_WORKERS") {
             r.left.push(Left { old: name, value, why: "none".into() });
         } else if settings::override_of(&there, &name).is_none() {
             doc.set(settings::OVERRIDES, &name, value.as_str());
@@ -309,9 +309,9 @@ pub fn settle(home: &Home, cfg: &Config) -> Result<(), String> {
     Ok(())
 }
 
-/// Copies of the files the choices are read from (and of a `suspect.toml` that was there), in a folder of their own.
+/// Copies of the files the choices are read from (and of a `scuba.toml` that was there), in a folder of their own.
 fn copies(home: &Home) -> Result<String, String> {
-    let dir = home.launcher().join("before-suspect-toml");
+    let dir = home.launcher().join("before-scuba-toml");
     let mut any = false;
     for from in [home.config_file(), crate::engine::ini_path(home), home.data().join("bindings.ini"), settings::path(home)] {
         let (true, Some(name)) = (from.is_file(), from.file_name()) else { continue };
@@ -349,7 +349,7 @@ mod tests {
         cfg.picture = "series-s".into();
         cfg.skip_intro = false;
         cfg.vram = crate::home::VramChoice { profile: "custom".into(), target_pct: 83, stream_budget_mb: 2500, kept_mips_mb: 512, inflate_cache_mb: 300, ..Default::default() };
-        cfg.experiments = [("SUSPECT_DSTORAGE_WORKERS", "4"), ("SUSPECT_NV_FEED_QUEUES", "1")].map(|(k, v)| (k.to_string(), v.to_string())).into();
+        cfg.experiments = [("SCUBA_DSTORAGE_WORKERS", "4"), ("SCUBA_NV_FEED_QUEUES", "1")].map(|(k, v)| (k.to_string(), v.to_string())).into();
         let ini = format!("{INI}picture_mode = series-s\n");
         let (doc, report) = brought_from(&cfg, &ini);
         for (id, want) in [
@@ -369,18 +369,18 @@ mod tests {
             ("meta.console", "series-s"),
             ("raw_block.tree_quality", "ultra"),
             ("raw_block.rt_local_shadows", "high"),
-            ("suspect.ray_tracing", "lite"),
-            ("suspect.fps_mode", "on"),
-            ("suspect.monitor", "advanced"),
-            ("suspect.monitor_corner", "top-center"),
-            ("suspect.monitor_scale", "125%"),
-            ("suspect.crowd_density", "50%"),
-            ("suspect.pad_a", "B"),
-            ("suspect.ds_strength_left", "weak"),
-            ("suspect.ds_lightbar_color", "red"),
-            ("suspect.ultrawide", "on"),
-            ("suspect.anisotropy", "16x"),
-            ("suspect.kept_textures_mb", "512"),
+            ("scuba.ray_tracing", "lite"),
+            ("scuba.fps_mode", "on"),
+            ("scuba.monitor", "advanced"),
+            ("scuba.monitor_corner", "top-center"),
+            ("scuba.monitor_scale", "125%"),
+            ("scuba.crowd_density", "50%"),
+            ("scuba.pad_a", "B"),
+            ("scuba.ds_strength_left", "weak"),
+            ("scuba.ds_lightbar_color", "red"),
+            ("scuba.ultrawide", "on"),
+            ("scuba.anisotropy", "16x"),
+            ("scuba.kept_textures_mb", "512"),
             ("display.exposure", "+0.5"),
             ("ui.language", "es"),
         ] {
@@ -388,16 +388,16 @@ mod tests {
         }
         let text = |section: &str, key: &str| doc.get(section, key).and_then(UnifiedValue::scalar_text);
         assert!(doc.section(settings::TITLE).next().is_none());
-        assert_eq!(text(settings::OVERRIDES, "SUSPECT_DSTORAGE_WORKERS").as_deref(), Some("4"));
-        assert_eq!(text(settings::OVERRIDES, "SUSPECT_KEPT_MIPS_MB"), None);
-        assert_eq!(text(settings::OVERRIDES, "SUSPECT_INFLATE_CACHE_MB").as_deref(), Some("300"), "a size between those of the option");
+        assert_eq!(text(settings::OVERRIDES, "SCUBA_DSTORAGE_WORKERS").as_deref(), Some("4"));
+        assert_eq!(text(settings::OVERRIDES, "SCUBA_KEPT_MIPS_MB"), None);
+        assert_eq!(text(settings::OVERRIDES, "SCUBA_INFLATE_CACHE_MB").as_deref(), Some("300"), "a size between those of the option");
         // What the engine does anyway is not written.
         for key in ["frame_rate", "resolution", "window_mode"] {
             assert_eq!(text("display", key), None, "{key}");
         }
         assert_eq!(text("graphics", "aniso_16"), None);
         let left: Vec<(&str, &str)> = report.left.iter().map(|l| (l.old.as_str(), l.why.as_str())).collect();
-        assert_eq!(left, [("SUSPECT_NV_FEED_QUEUES", "none")]);
+        assert_eq!(left, [("SCUBA_NV_FEED_QUEUES", "none")]);
         assert!(report.brought.iter().any(|b| (b.old.as_str(), b.value.as_str(), b.id.as_str(), b.word.as_str()) == ("reflex", "boost", "graphics.latency_mode", "reflex_boost")));
     }
 
@@ -419,7 +419,7 @@ mod tests {
     fn a_picture_profile_comes_along_whole() {
         let of = |cfg: &Config, ini: &str| {
             let doc = brought_from(cfg, ini).0;
-            ["suspect.picture_mode", "graphics.scaling_mode", "display.resolution", "meta.console"].map(|id| word(&doc, id))
+            ["scuba.picture_mode", "graphics.scaling_mode", "display.resolution", "meta.console"].map(|id| word(&doc, id))
         };
         let picks = |picture: &str| Config { picture: picture.into(), ..Config::default() };
         assert_eq!(of(&picks("1080p-to-1440p"), ""), ["1080p-to-1440p", "3/4", "2560x1440", "series-x"]);
@@ -432,9 +432,9 @@ mod tests {
     #[test]
     fn hdr_and_the_dualsense_come_along_as_they_worked() {
         let of = |ini: &str, id: &str| word(&brought_from(&Config::default(), ini).0, id);
-        assert_eq!((of("hdr = auto\n", "suspect.hdr_with_windows"), of("hdr = auto\n", "display.hdr")), ("on".into(), "off".into()));
-        assert_eq!((of("hdr = on\n", "display.hdr"), of("hdr_peak_brightness = 1200\n", "suspect.game_hdr_peak")), ("on".into(), "1200".into()));
-        assert_eq!((of("ds_triggers = auto\n", "suspect.ds_effects"), of("ds_triggers = off\n", "controls.ds_triggers")), ("auto".into(), "off".into()));
+        assert_eq!((of("hdr = auto\n", "scuba.hdr_with_windows"), of("hdr = auto\n", "display.hdr")), ("on".into(), "off".into()));
+        assert_eq!((of("hdr = on\n", "display.hdr"), of("hdr_peak_brightness = 1200\n", "scuba.game_hdr_peak")), ("on".into(), "1200".into()));
+        assert_eq!((of("ds_triggers = auto\n", "scuba.ds_effects"), of("ds_triggers = off\n", "controls.ds_triggers")), ("auto".into(), "off".into()));
         assert_eq!((of("texture_bias = crisp\n", "graphics.texture_bias"), of("upscaler_mode = 70%\n", "graphics.upscaler_mode")), ("crisp".into(), "70%".into()));
     }
 
@@ -458,13 +458,13 @@ mod tests {
             assert!(Path::new(&r.copies).join(name).is_file(), "{name}");
         }
         assert_eq!(std::fs::read_to_string(&ini).unwrap(), INI);
-        assert_eq!(word(&settings::load(&settings::path(home)).unwrap(), "suspect.monitor"), "advanced");
+        assert_eq!(word(&settings::load(&settings::path(home)).unwrap(), "scuba.monitor"), "advanced");
         // Later choices for an earlier engine stay with it, and an option put back here stays back.
-        settings::reset(home, &["suspect.monitor".to_string()], false).unwrap();
+        settings::reset(home, &["scuba.monitor".to_string()], false).unwrap();
         cfg.options.insert("vignette".into(), "on".into());
         settle(home, &cfg).unwrap();
         let doc = settings::load(&settings::path(home)).unwrap();
-        assert_eq!((word(&doc, "suspect.monitor"), word(&doc, "graphics.vignette")), ("off".into(), "off".into()));
+        assert_eq!((word(&doc, "scuba.monitor"), word(&doc, "graphics.vignette")), ("off".into(), "off".into()));
     }
 
     #[test]
@@ -477,7 +477,7 @@ mod tests {
         let doc = settings::load(&path).unwrap();
         assert_eq!((word(&doc, "graphics.upscaler"), word(&doc, "graphics.vignette")), ("off".into(), "off".into()));
         assert_eq!(doc.get("later", "kept"), Some(&UnifiedValue::Int(7)));
-        assert!(Path::new(&report(&s.0).unwrap().copies).join("suspect.toml").is_file());
+        assert!(Path::new(&report(&s.0).unwrap().copies).join("scuba.toml").is_file());
     }
 
     /// The engine fills in its defaults only from a file that is there.

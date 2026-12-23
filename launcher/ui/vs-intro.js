@@ -17,5 +17,5 @@ fillLogo().catch(() => {
   mark.className = 'mark complete';
 }).finally(() => {
   // The native window has no title bar and grants no commands to this page.
-  document.title = 'SUSPECT-ready';
+  document.title = 'SCUBA-ready';
 });

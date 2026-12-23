@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Scuba Private, a launcher after VIctory Suspect's (NVIDIA Edition): the window's commands. Each is a thin layer over
+//! Scuba Private, a launcher after Scuba Private's (NVIDIA Edition): the window's commands. Each is a thin layer over
 //! the modules; the same start is used by the window, by `--play` and by the benchmarks.
 
 mod addons;
@@ -133,7 +133,7 @@ struct Boot {
     /// The engine this launcher can download, while it is not installed.
     engine_online: Option<update::Release>,
     chosen: String,
-    /// The settings file of the engine chosen: "suspect.toml" (the settings pages are `settings_view`), or
+    /// The settings file of the engine chosen: "scuba.toml" (the settings pages are `settings_view`), or
     /// "settings.ini" (`options`, `experiments`, `vram` and the rest of here), or "" without an engine.
     settings_file: &'static str,
     prepared: bool,
@@ -346,7 +346,7 @@ async fn get_checks() -> Answer<Vec<checks::Check>> {
 /// Puts a start together with NVIDIA's files and the menu in the game in their place first: a version that
 /// has none of the files yet gets those another one has, whatever way it was installed. The menu is inside
 /// this launcher, and what could not be done about it stops no start (`mods.rs`). An engine with
-/// `suspect.toml` finds that file there, with the earlier choices the first time (`carry.rs`).
+/// `scuba.toml` finds that file there, with the earlier choices the first time (`carry.rs`).
 pub(crate) fn planned(home: &Home, cfg: &Config, pc: &gpu::Pc, extra: &Extra) -> Answer<engine::Start> {
     if let Some(version) = engine::chosen(home, cfg) {
         let root = home.versions().join(&version.tag);
@@ -359,7 +359,7 @@ pub(crate) fn planned(home: &Home, cfg: &Config, pc: &gpu::Pc, extra: &Extra) ->
     }
     // Our running game holds the menu's files, and no start goes on beside it; the radio's setup needs the menu
     // where it is. One at a time with the buttons of the Mods page.
-    if !extra.safe && !extra.clean && engine::running_game() != "suspect" && !engine::radio_helpers_busy() {
+    if !extra.safe && !extra.clean && engine::running_game() != "scuba" && !engine::radio_helpers_busy() {
         if let Ok(_busy) = engine::Busy::take() {
             mods::settle(home, cfg);
             // A color fix that cannot be put in is no reason not to play.
@@ -535,9 +535,9 @@ fn cancel_prepare() {
     engine::cancel();
 }
 
-// ---- the settings of an engine with `suspect.toml` ----
+// ---- the settings of an engine with `scuba.toml` ----
 
-/// The home and the player's own settings, when the engine chosen has its settings in `suspect.toml`: with
+/// The home and the player's own settings, when the engine chosen has its settings in `scuba.toml`: with
 /// another one the file is not made yet, and what is chosen for that engine meanwhile still comes along.
 fn toml_home() -> Answer<(Home, Config, PathBuf)> {
     let home = Home::find()?;
@@ -776,7 +776,7 @@ pub(crate) fn make_report(home: &Home, dump: bool) -> Answer<(PathBuf, report::D
         pc: serde_json::to_string_pretty(&pc).map_err(|e| e.to_string())?,
         config: serde_json::to_string_pretty(&shown).map_err(|e| e.to_string())?,
         logs_dir: home.logs(),
-        files: [("suspect.toml", settings::path(home)), ("settings-brought.json", home.launcher().join("settings-brought.json")), ("engine/first-build.json", home.logs().join("first-build.json")), ("engine/stalls.log", home.data().join("stalls.log")), ("settings.ini", title.join("settings.ini")), ("settings.stable.ini", title.join("settings.stable.ini")), ("engine/crashes.log", title.join("crashes.log")), ("mods/ViceHook.log", home.mods().join("ViceHook.log")), ("sessions.json", home.launcher().join("sessions.json"))]
+        files: [("scuba.toml", settings::path(home)), ("settings-brought.json", home.launcher().join("settings-brought.json")), ("engine/first-build.json", home.logs().join("first-build.json")), ("engine/stalls.log", home.data().join("stalls.log")), ("settings.ini", title.join("settings.ini")), ("settings.stable.ini", title.join("settings.stable.ini")), ("engine/crashes.log", title.join("crashes.log")), ("mods/ViceHook.log", home.mods().join("ViceHook.log")), ("sessions.json", home.launcher().join("sessions.json"))]
             .map(|(name, path)| (name.to_string(), path))
             .into_iter()
             .chain(agree::benchmarks(home, 4))
@@ -838,7 +838,7 @@ async fn update_check() -> Answer<UpdateView> {
     let home = Home::find()?;
     let cfg = Config::load(&home);
     let manifest = update::fetch(&home, &cfg.channel).await?;
-    // The channel's launcher is VIctory Suspect's: it would take the place of this one.
+    // The channel's launcher is Scuba Private's: it would take the place of this one.
     let launcher_newer = false;
     let chosen = engine::chosen(&home, &cfg);
     let engine_tag = update::offered(&manifest, chosen.as_ref(), update::own_engine().as_ref()).map(|r| r.tag.clone());
@@ -894,7 +894,7 @@ async fn engine_update(app: AppHandle, tag: String) -> Answer<()> {
 #[tauri::command]
 async fn engine_download(app: AppHandle) -> Answer<engine::Installed> {
     let tag = update::own_engine().map(|r| r.tag).unwrap_or_default();
-    get_own_engine(&Home::find()?, &teller(app, format!("VIctory Suspect {tag}"))).await
+    get_own_engine(&Home::find()?, &teller(app, format!("Scuba Private {tag}"))).await
 }
 
 async fn get_own_engine(home: &Home, say: &(dyn Fn(u64, u64) + Sync)) -> Answer<engine::Installed> {
@@ -1050,7 +1050,7 @@ async fn scuba_bring(app: AppHandle, shaders: bool) -> Answer<()> {
         if !engine::running_game().is_empty() {
             return Err("busy".into());
         }
-        let say = teller(app, "VIctory Suspect".into());
+        let say = teller(app, "Scuba Private".into());
         scuba::bring(&Home::find()?, shaders, &say)
     }).await
 }
@@ -1118,7 +1118,7 @@ fn elevated(exe: &Path, args: &str) -> Answer<()> {
 // ---- saved games ----
 
 fn closed() -> Answer<saves::Places> {
-    if engine::busy() || engine::running_game() == "suspect" {
+    if engine::busy() || engine::running_game() == "scuba" {
         return Err("running".into());
     }
     Ok(saves::places(&Home::find()?.root))
@@ -1206,7 +1206,7 @@ fn music_remove() -> Answer<()> {
 /// Whether the game runs, whoever started it: a shortcut's start is another program's, and says nothing to this window.
 #[tauri::command]
 async fn game_on() -> Answer<bool> {
-    off(|| Ok(engine::running_game() == "suspect")).await
+    off(|| Ok(engine::running_game() == "scuba")).await
 }
 
 // ---- outside ----
@@ -1229,7 +1229,7 @@ fn link(which: &str) -> Option<String> {
 }
 
 #[test]
-fn suspect_official_social_links() {
+fn scuba_official_social_links() {
     assert_eq!(link("x").as_deref(), Some("https://x.com/DKSuspect"));
     assert_eq!(link("tiktok").as_deref(), Some("https://www.tiktok.com/@dksuspect"));
     assert_eq!(link("patreon").as_deref(), Some("https://www.patreon.com/suspectproject"));

@@ -163,7 +163,7 @@ fn every_command_is_asked_for_and_answered() {
 #[test]
 fn every_option_is_on_a_page_of_the_window() {
     let pc = crate::gpu::Pc::default();
-    let doc = suspect_settings_core::toml::UnifiedDoc::new();
+    let doc = scuba_settings_core::toml::UnifiedDoc::new();
     let rows = crate::settings::rows(&doc, &pc);
     let dir = crate::home::scratch::Scratch::new("ui-options");
     let file = dir.0.root.join("options.json");
@@ -186,7 +186,7 @@ fn every_option_is_on_a_page_of_the_window() {
 #[test]
 #[ignore]
 fn the_options_for_the_preview() {
-    let rows = crate::settings::rows(&suspect_settings_core::toml::UnifiedDoc::new(), &crate::gpu::Pc::default());
+    let rows = crate::settings::rows(&scuba_settings_core::toml::UnifiedDoc::new(), &crate::gpu::Pc::default());
     let to = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../ui-preview/options.json");
     std::fs::write(to, serde_json::to_vec(&rows).unwrap()).unwrap();
 }

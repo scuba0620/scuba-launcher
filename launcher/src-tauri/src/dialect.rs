@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! How each installed engine is started. Versions stay side by side, and three ways of starting have
-//! been shipped: the switches under their former names (before 1.1), the same switches as `SUSPECT_*`
+//! been shipped: the switches under their former names (before 1.1), the same switches as `SCUBA_*`
 //! with `settings.ini` (1.1 to 2.0.0-beta), and one settings file handed over with `--config`
-//! (`suspect.toml`, every engine after 2.0.0-beta).
+//! (`scuba.toml`, every engine after 2.0.0-beta).
 
-use crate::engine::{names_switches_suspect, version_key, Installed};
+use crate::engine::{names_switches_scuba, version_key, Installed};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 /// The settings file of each kind, as an install is noted with it ([`Installed::settings`]).
-pub const TOML: &str = "suspect.toml";
+pub const TOML: &str = "scuba.toml";
 pub const INI: &str = "settings.ini";
 /// The last engine started with variables and `settings.ini`.
 const LAST_INI: &str = "2.0.0-beta";
@@ -21,7 +21,7 @@ pub enum Dialect {
     Former,
     #[default]
     Switches,
-    /// The settings travel in `suspect.toml`; a variable is an exception, not a setting.
+    /// The settings travel in `scuba.toml`; a variable is an exception, not a setting.
     Toml,
 }
 
@@ -39,13 +39,13 @@ pub fn of(i: &Installed) -> Dialect {
     }
 }
 
-/// Whether a release of `version` is of the engines with `suspect.toml`.
+/// Whether a release of `version` is of the engines with `scuba.toml`.
 pub fn later(version: &str) -> bool {
     by_version(version) == Dialect::Toml
 }
 
 fn with_switches(version: &str) -> Dialect {
-    if names_switches_suspect(version) { Dialect::Switches } else { Dialect::Former }
+    if names_switches_scuba(version) { Dialect::Switches } else { Dialect::Former }
 }
 
 /// For a version an earlier launcher installed, which noted nothing of its settings file.
@@ -151,7 +151,7 @@ mod tests {
             std::fs::write(&exe, &bytes).unwrap();
             assert_eq!(read_from(&exe), TOML, "at {at}");
         }
-        std::fs::write(&exe, "suspect.ini settings.ini").unwrap();
+        std::fs::write(&exe, "scuba.ini settings.ini").unwrap();
         assert_eq!(read_from(&exe), INI);
         assert_eq!(read_from(&s.0.root.join("missing.exe")), INI);
     }
@@ -159,7 +159,7 @@ mod tests {
     /// As the names stand in a program: some alone, some after another, and a few of other things that end the same.
     #[test]
     fn the_word_of_the_former_switches_is_read_from_the_program() {
-        let text = "x\0OLDER_CACHE_DIRtrueOLDER_DATA_DIROLDER_GAME_DIR\0VICTORY_GAME_DIR no OLDER_NO_MODSOLDER_DLSS_PATHOLDER_STREAMLINE_DIR";
+        let text = "x\0OLDER_CACHE_DIRtrueOLDER_DATA_DIROLDER_GAME_DIR\0SCUBA_GAME_DIR no OLDER_NO_MODSOLDER_DLSS_PATHOLDER_STREAMLINE_DIR";
         assert_eq!(word_in(text.as_bytes()), "OLDER");
         for none in ["", "x", "_GAME_DIR", "OLDER_GAME_DIR OLDER_DATA_DIR", "older_game_dir older_data_dir older_cache_dir", "AB_GAME_DIR AB_DATA_DIR AB_CACHE_DIR"] {
             assert_eq!(word_in(none.as_bytes()), "", "{none}");
@@ -174,11 +174,11 @@ mod tests {
         assert_eq!(former_word(&exe), "OLDER", "read once");
     }
 
-    /// Reads a real engine from before 1.1 (VICTORY_SUSPECT_TEST_FORMER) and says its word (run with --ignored).
+    /// Reads a real engine from before 1.1 (SCUBA_ENGINE_TEST_FORMER) and says its word (run with --ignored).
     #[test]
     #[ignore]
     fn reads_the_word_of_a_real_engine() {
-        let word = former_word(Path::new(&std::env::var("VICTORY_SUSPECT_TEST_FORMER").unwrap()));
+        let word = former_word(Path::new(&std::env::var("SCUBA_ENGINE_TEST_FORMER").unwrap()));
         println!("{word:?}");
         assert!(word.len() >= 3);
     }

@@ -75,67 +75,67 @@ function Read-TestOptions([string]$ini) {
 }
 
 $script:passed = 0
-$runtimeOn = @('SUSPECT_RT_OWN_COMPACTION', 'SUSPECT_TABLE_MEMO', 'SUSPECT_BUDGET_ZERO_AT_CLOSE',
-    'SUSPECT_PLANE_MAIN_HEAP', 'SUSPECT_W4_GUEST_READ_FAST', 'SUSPECT_W4_STAGE_ELIDE', 'SUSPECT_W4_PLACED_SRV_CACHE',
-    'SUSPECT_KEEP_DRAWN_PIPELINES', 'SUSPECT_KEEP_LASTING_PIPELINES', 'SUSPECT_SHADER_DENSE_USER_DATA', 'SUSPECT_JOIN_WAKE',
-    'SUSPECT_S3_FAST_CLEAR', 'SUSPECT_V2_DESC_FAST', 'SUSPECT_V2_BIND_DEDUP', 'SUSPECT_V2_NARROW_RT_BARRIERS',
-    'SUSPECT_V2_ALLOC_RECYCLE', 'SUSPECT_JOINWAKE_5DF640', 'SUSPECT_MAIN_PRIO', 'SUSPECT_SUBRENDER_UNLOCK_WAKE',
-    'SUSPECT_BOOST_CAP', 'SUSPECT_PHASE_AWARE_SPIN', 'SUSPECT_SYSDEP_EXACT_WAKE', 'SUSPECT_SYSDEP_LINKED_RECHECK',
-    'SUSPECT_BUFFER_SEQ_ISOLATE',
-    'SUSPECT_TEXEVENTS_OURS_ASYNC', 'SUSPECT_MIPS_FAST_EMPTY_DRAIN',
-    'SUSPECT_DSTORAGE_FAST_EMPTY_PROBE', 'SUSPECT_DSTORAGE_SKIP_EMPTY_WAKE',
-    'SUSPECT_DRAW_BORROW_FED',
-    'SUSPECT_DSTORAGE_LOW_IO_PRIO', 'SUSPECT_PSO_IDLE_HYDRATE',
-    'SUSPECT_HOST_BOUNDED_REAP', 'SUSPECT_REGIONS_SEQLOCK', 'SUSPECT_WCDEMAND_FAST',
-    'SUSPECT_PACKFILE_CACHE', 'SUSPECT_DEFERRED_DRAIN', 'SUSPECT_XMEM_LAZY_COMMIT')
-$runtimeOff = @('SUSPECT_DEEP_BARRIERS', 'SUSPECT_CARD_CLOCK', 'SUSPECT_COPY_MEMO', 'SUSPECT_SENDPREP',
-    'SUSPECT_FIX_BOUND_SPLIT_RENDER_RES', 'SUSPECT_READONLY_EXTENT_CACHE', 'SUSPECT_GPU_UNTILE_SW4KB',
-    'SUSPECT_NATIVE_FENCE_WAIT', 'SUSPECT_FILL_AT_CLOSE',
-    'SUSPECT_HOST_OFFLOCK_PREP', 'SUSPECT_SUBMIT_PHASE_CLOCKS', 'SUSPECT_RECOMP_TUPDATE_OPT', 'SUSPECT_TUPDATE_JOB_TRACE')
+$runtimeOn = @('SCUBA_RT_OWN_COMPACTION', 'SCUBA_TABLE_MEMO', 'SCUBA_BUDGET_ZERO_AT_CLOSE',
+    'SCUBA_PLANE_MAIN_HEAP', 'SCUBA_W4_GUEST_READ_FAST', 'SCUBA_W4_STAGE_ELIDE', 'SCUBA_W4_PLACED_SRV_CACHE',
+    'SCUBA_KEEP_DRAWN_PIPELINES', 'SCUBA_KEEP_LASTING_PIPELINES', 'SCUBA_SHADER_DENSE_USER_DATA', 'SCUBA_JOIN_WAKE',
+    'SCUBA_S3_FAST_CLEAR', 'SCUBA_V2_DESC_FAST', 'SCUBA_V2_BIND_DEDUP', 'SCUBA_V2_NARROW_RT_BARRIERS',
+    'SCUBA_V2_ALLOC_RECYCLE', 'SCUBA_JOINWAKE_5DF640', 'SCUBA_MAIN_PRIO', 'SCUBA_SUBRENDER_UNLOCK_WAKE',
+    'SCUBA_BOOST_CAP', 'SCUBA_PHASE_AWARE_SPIN', 'SCUBA_SYSDEP_EXACT_WAKE', 'SCUBA_SYSDEP_LINKED_RECHECK',
+    'SCUBA_BUFFER_SEQ_ISOLATE',
+    'SCUBA_TEXEVENTS_OURS_ASYNC', 'SCUBA_MIPS_FAST_EMPTY_DRAIN',
+    'SCUBA_DSTORAGE_FAST_EMPTY_PROBE', 'SCUBA_DSTORAGE_SKIP_EMPTY_WAKE',
+    'SCUBA_DRAW_BORROW_FED',
+    'SCUBA_DSTORAGE_LOW_IO_PRIO', 'SCUBA_PSO_IDLE_HYDRATE',
+    'SCUBA_HOST_BOUNDED_REAP', 'SCUBA_REGIONS_SEQLOCK', 'SCUBA_WCDEMAND_FAST',
+    'SCUBA_PACKFILE_CACHE', 'SCUBA_DEFERRED_DRAIN', 'SCUBA_XMEM_LAZY_COMMIT')
+$runtimeOff = @('SCUBA_DEEP_BARRIERS', 'SCUBA_CARD_CLOCK', 'SCUBA_COPY_MEMO', 'SCUBA_SENDPREP',
+    'SCUBA_FIX_BOUND_SPLIT_RENDER_RES', 'SCUBA_READONLY_EXTENT_CACHE', 'SCUBA_GPU_UNTILE_SW4KB',
+    'SCUBA_NATIVE_FENCE_WAIT', 'SCUBA_FILL_AT_CLOSE',
+    'SCUBA_HOST_OFFLOCK_PREP', 'SCUBA_SUBMIT_PHASE_CLOCKS', 'SCUBA_RECOMP_TUPDATE_OPT', 'SCUBA_TUPDATE_JOB_TRACE')
 $runtimeNull = [ordered]@{
-    SUSPECT_DESC_WAIT_ON_ADDR = '0'
-    SUSPECT_SLOW_SUBMIT_MS = '25'
-    SUSPECT_CS_SPIN_FLOOR = '400'
-    SUSPECT_SUBRENDER_WORKERS = '5'
-    SUSPECT_RECORDER_WORKERS = '6'
-    SUSPECT_SUBRENDER_CAP = '4'
-    SUSPECT_LIGHTING_SPLIT_4WAY = '1'
+    SCUBA_DESC_WAIT_ON_ADDR = '0'
+    SCUBA_SLOW_SUBMIT_MS = '25'
+    SCUBA_CS_SPIN_FLOOR = '400'
+    SCUBA_SUBRENDER_WORKERS = '5'
+    SCUBA_RECORDER_WORKERS = '6'
+    SCUBA_SUBRENDER_CAP = '4'
+    SCUBA_LIGHTING_SPLIT_4WAY = '1'
 }
-$runtimeKeys = $runtimeOn + $runtimeOff + @($runtimeNull.Keys) + @('SUSPECT_DISCARD_ZERO', 'SUSPECT_PREWARM_TIER', 'SUSPECT_SHADER_TUNE_JSON', 'SUSPECT_SMT_POLICY',
-    'SUSPECT_GUEST_LARGE_PAGES', 'SUSPECT_INFLATE_CACHE_MB', 'SUSPECT_ASYNC_RESIDENT', 'SUSPECT_RAM_TRIM', 'SUSPECT_STACKS_AT_KILL', 'SUSPECT_TITLE_WATCHDOG',
-    'SUSPECT_FIXUP_MISS_REPORT', 'SUSPECT_SHED_DXIL', 'SUSPECT_TEX_UPLOAD_BOUND_MB', 'SUSPECT_COPY_SLABS_MB', 'SUSPECT_WC_KEEP')
-$memoryModeKeys = @('SUSPECT_PREWARM_TIER', 'SUSPECT_KEEP_DRAWN_PIPELINES', 'SUSPECT_KEEP_LASTING_PIPELINES', 'SUSPECT_SHED_DXIL',
-    'SUSPECT_INFLATE_CACHE_MB', 'SUSPECT_TEX_UPLOAD_BOUND_MB', 'SUSPECT_COPY_SLABS_MB', 'SUSPECT_WC_KEEP', 'MIMALLOC_PURGE_DELAY')
-$audioInputKeys = @('SUSPECT_AUDIO_LOGICAL_CAP', 'SUSPECT_AUDIO_MIXER_DEMOTE', 'SUSPECT_AUDIO_PACER_HIRES',
-    'SUSPECT_AUDIO_PRIO', 'SUSPECT_AUDIO_SPATIAL_PCM', 'SUSPECT_AUDIO_TIMING', 'SUSPECT_AUDIO_TELEMETRY', 'SUSPECT_PAD_PARTIAL_TRIGGER')
+$runtimeKeys = $runtimeOn + $runtimeOff + @($runtimeNull.Keys) + @('SCUBA_DISCARD_ZERO', 'SCUBA_PREWARM_TIER', 'SCUBA_SHADER_TUNE_JSON', 'SCUBA_SMT_POLICY',
+    'SCUBA_GUEST_LARGE_PAGES', 'SCUBA_INFLATE_CACHE_MB', 'SCUBA_ASYNC_RESIDENT', 'SCUBA_RAM_TRIM', 'SCUBA_STACKS_AT_KILL', 'SCUBA_TITLE_WATCHDOG',
+    'SCUBA_FIXUP_MISS_REPORT', 'SCUBA_SHED_DXIL', 'SCUBA_TEX_UPLOAD_BOUND_MB', 'SCUBA_COPY_SLABS_MB', 'SCUBA_WC_KEEP')
+$memoryModeKeys = @('SCUBA_PREWARM_TIER', 'SCUBA_KEEP_DRAWN_PIPELINES', 'SCUBA_KEEP_LASTING_PIPELINES', 'SCUBA_SHED_DXIL',
+    'SCUBA_INFLATE_CACHE_MB', 'SCUBA_TEX_UPLOAD_BOUND_MB', 'SCUBA_COPY_SLABS_MB', 'SCUBA_WC_KEEP', 'MIMALLOC_PURGE_DELAY')
+$audioInputKeys = @('SCUBA_AUDIO_LOGICAL_CAP', 'SCUBA_AUDIO_MIXER_DEMOTE', 'SCUBA_AUDIO_PACER_HIRES',
+    'SCUBA_AUDIO_PRIO', 'SCUBA_AUDIO_SPATIAL_PCM', 'SCUBA_AUDIO_TIMING', 'SCUBA_AUDIO_TELEMETRY', 'SCUBA_PAD_PARTIAL_TRIGGER')
 $envNames = @(
-    'SUSPECT_W6_INPUT', 'SUSPECT_W6_lower', 'SUSPECT_W6_REMOVE', 'SUSPECT_HAPTICS_GAIN_DB',
-    'SUSPECT_DS_TRIGGER_STRENGTH', 'SUSPECT_DS_TRIGGERS', 'SUSPECT_DS_HAPTICS',
-    'SUSPECT_DS_TRIGGER_RUMBLE', 'SUSPECT_DS_LIGHTBAR', 'SUSPECT_MFG_UNLOCKER',
-    'SUSPECT_DS_SPEAKER', 'SUSPECT_DS_SPEAKER_GAIN_DB', 'SUSPECT_DS_POLICE_RADIO',
-    'SUSPECT_FLM3', 'SUSPECT_SL_BUFFERS', 'SUSPECT_FG_BACKEND', 'SUSPECT_FG_CAMERA', 'SUSPECT_FRAME_WARP', 'SUSPECT_FRAME_WARP_BACKEND',
-    'SUSPECT_DISPLAY_MODE', 'SUSPECT_RESOLUTION',
-    'SUSPECT_RR_RT_BLEND', 'SUSPECT_RR_HIT_DISTANCE', 'SUSPECT_UPSCALER', 'SUSPECT_DLSS_RR_SCALE', 'SUSPECT_AUDIO_DEVICE_MS',
-    'SUSPECT_AUDIO_PRIORITY', 'SUSPECT_SKIP_PIPELINES',
-    'SUSPECT_VIGNETTE', 'SUSPECT_HDR_VIGNETTE', 'SUSPECT_AIM_VIGNETTE',
-    'SUSPECT_CONTROLS', 'SUSPECT_VSYNC', 'SUSPECT_NO_TEARING', 'SUSPECT_UNFOCUSED_FPS', 'SUSPECT_OWNED',
-    'SUSPECT_FRAME_PACING', 'SUSPECT_FRAME_PACING_FPS', 'SUSPECT_FRAME_CAP', 'SUSPECT_CORES', 'SUSPECT_MIXED_INPUT', 'SUSPECT_DOF',
-    'SUSPECT_RECOMP', 'SUSPECT_TTAS_SPINFIX', 'SUSPECT_TTAS_SPIN_CAP', 'SUSPECT_TEXTURE_BIAS', 'SUSPECT_HDR_SHOTS', 'SUSPECT_FRAME_GENERATOR', 'SUSPECT_XESS_FG', 'SUSPECT_MFG_UNLOCKER_DLL',
-    'SUSPECT_HDR', 'SUSPECT_HDR_AUTO', 'SUSPECT_HDR_PAPER_WHITE', 'SUSPECT_HDR_MAX_NITS', 'SUSPECT_HDR_TONEMAP',
-    'SUSPECT_STREAMLINE_DIR', 'SUSPECT_DLSS_PATH',
-    'SUSPECT_RR_DENOISER', 'SUSPECT_DLSS_JITTER_32', 'SUSPECT_SECONDARY_MIP_BIAS', 'SUSPECT_ALLOW_TREE_TESSELLATION',
-    'SUSPECT_BIND_PLAN', 'SUSPECT_FRAME_RING_PAGES', 'SUSPECT_FRAME_RING_PAGE_KB', 'SUSPECT_DSP_SILENCE_SKIP',
-    'SUSPECT_DSP_FAST', 'SUSPECT_SAFECOPY_VEX128',
-    'SUSPECT_DESC_BATCH_32', 'SUSPECT_CONST_RAW_SRV_CACHE', 'SUSPECT_PLACED_WORDS_FAST', 'SUSPECT_DSTORAGE_ZLIB_PERSIST',
-    'SUSPECT_ASYNC_PRELUDE_SPLIT', 'SUSPECT_DSTORAGE_ZLIB_CAP_MB', 'SUSPECT_KEEP_MIN_FREE_MB', 'SUSPECT_DESC_WAIT_ON_ADDR',
-    'SUSPECT_RT_NVAPI_NATIVE', 'SUSPECT_RT_NVAPI_ELIDE_COPIES',
-    'SUSPECT_DXCACHE_PROBE', 'SUSPECT_OWNED_SLAB', 'SUSPECT_BATCH_REMAKE', 'SUSPECT_PLACED_BUFFER_FAST',
-    'SUSPECT_STORE_PROVENANCE', 'SUSPECT_TUPDATE_HLE', 'SUSPECT_SYSDEP_WAIT_MODE', 'SUSPECT_SYSDEP_SPIN_ITERS', 'SUSPECT_ACHIEVEMENTS', 'SUSPECT_OPT_FENCE_WAIT',
-    'SUSPECT_DSTORAGE_STAGING_MB', 'SUSPECT_TABLE_REUSE_V3', 'SUSPECT_ASYNC_GAMESAVE',
-    'SUSPECT_CARD_SUBHEAPS', 'SUSPECT_OWNED_SLAB_BUDGET', 'SUSPECT_TEXEVENT_THREADS', 'SUSPECT_REBAR_UPLOADED',
-    'SUSPECT_BIND_SPARE_TRIM',
-    'SUSPECT_RR_HIT_FILTER', 'SUSPECT_RR_HIT_SOURCE', 'SUSPECT_DLSS_RR_MASK', 'SUSPECT_RR_SANITIZE_COLOR',
-    'SUSPECT_RR_PRESET', 'SUSPECT_DLSS_RR_PRESET', 'SUSPECT_RR_CAMERA_RH', 'SUSPECT_PIPELINE_CACHE_DIR', 'SUSPECT_SHADER_CERT'
+    'SCUBA_W6_INPUT', 'SCUBA_W6_lower', 'SCUBA_W6_REMOVE', 'SCUBA_HAPTICS_GAIN_DB',
+    'SCUBA_DS_TRIGGER_STRENGTH', 'SCUBA_DS_TRIGGERS', 'SCUBA_DS_HAPTICS',
+    'SCUBA_DS_TRIGGER_RUMBLE', 'SCUBA_DS_LIGHTBAR', 'SCUBA_MFG_UNLOCKER',
+    'SCUBA_DS_SPEAKER', 'SCUBA_DS_SPEAKER_GAIN_DB', 'SCUBA_DS_POLICE_RADIO',
+    'SCUBA_FLM3', 'SCUBA_SL_BUFFERS', 'SCUBA_FG_BACKEND', 'SCUBA_FG_CAMERA', 'SCUBA_FRAME_WARP', 'SCUBA_FRAME_WARP_BACKEND',
+    'SCUBA_DISPLAY_MODE', 'SCUBA_RESOLUTION',
+    'SCUBA_RR_RT_BLEND', 'SCUBA_RR_HIT_DISTANCE', 'SCUBA_UPSCALER', 'SCUBA_DLSS_RR_SCALE', 'SCUBA_AUDIO_DEVICE_MS',
+    'SCUBA_AUDIO_PRIORITY', 'SCUBA_SKIP_PIPELINES',
+    'SCUBA_VIGNETTE', 'SCUBA_HDR_VIGNETTE', 'SCUBA_AIM_VIGNETTE',
+    'SCUBA_CONTROLS', 'SCUBA_VSYNC', 'SCUBA_NO_TEARING', 'SCUBA_UNFOCUSED_FPS', 'SCUBA_OWNED',
+    'SCUBA_FRAME_PACING', 'SCUBA_FRAME_PACING_FPS', 'SCUBA_FRAME_CAP', 'SCUBA_CORES', 'SCUBA_MIXED_INPUT', 'SCUBA_DOF',
+    'SCUBA_RECOMP', 'SCUBA_TTAS_SPINFIX', 'SCUBA_TTAS_SPIN_CAP', 'SCUBA_TEXTURE_BIAS', 'SCUBA_HDR_SHOTS', 'SCUBA_FRAME_GENERATOR', 'SCUBA_XESS_FG', 'SCUBA_MFG_UNLOCKER_DLL',
+    'SCUBA_HDR', 'SCUBA_HDR_AUTO', 'SCUBA_HDR_PAPER_WHITE', 'SCUBA_HDR_MAX_NITS', 'SCUBA_HDR_TONEMAP',
+    'SCUBA_STREAMLINE_DIR', 'SCUBA_DLSS_PATH',
+    'SCUBA_RR_DENOISER', 'SCUBA_DLSS_JITTER_32', 'SCUBA_SECONDARY_MIP_BIAS', 'SCUBA_ALLOW_TREE_TESSELLATION',
+    'SCUBA_BIND_PLAN', 'SCUBA_FRAME_RING_PAGES', 'SCUBA_FRAME_RING_PAGE_KB', 'SCUBA_DSP_SILENCE_SKIP',
+    'SCUBA_DSP_FAST', 'SCUBA_SAFECOPY_VEX128',
+    'SCUBA_DESC_BATCH_32', 'SCUBA_CONST_RAW_SRV_CACHE', 'SCUBA_PLACED_WORDS_FAST', 'SCUBA_DSTORAGE_ZLIB_PERSIST',
+    'SCUBA_ASYNC_PRELUDE_SPLIT', 'SCUBA_DSTORAGE_ZLIB_CAP_MB', 'SCUBA_KEEP_MIN_FREE_MB', 'SCUBA_DESC_WAIT_ON_ADDR',
+    'SCUBA_RT_NVAPI_NATIVE', 'SCUBA_RT_NVAPI_ELIDE_COPIES',
+    'SCUBA_DXCACHE_PROBE', 'SCUBA_OWNED_SLAB', 'SCUBA_BATCH_REMAKE', 'SCUBA_PLACED_BUFFER_FAST',
+    'SCUBA_STORE_PROVENANCE', 'SCUBA_TUPDATE_HLE', 'SCUBA_SYSDEP_WAIT_MODE', 'SCUBA_SYSDEP_SPIN_ITERS', 'SCUBA_ACHIEVEMENTS', 'SCUBA_OPT_FENCE_WAIT',
+    'SCUBA_DSTORAGE_STAGING_MB', 'SCUBA_TABLE_REUSE_V3', 'SCUBA_ASYNC_GAMESAVE',
+    'SCUBA_CARD_SUBHEAPS', 'SCUBA_OWNED_SLAB_BUDGET', 'SCUBA_TEXEVENT_THREADS', 'SCUBA_REBAR_UPLOADED',
+    'SCUBA_BIND_SPARE_TRIM',
+    'SCUBA_RR_HIT_FILTER', 'SCUBA_RR_HIT_SOURCE', 'SCUBA_DLSS_RR_MASK', 'SCUBA_RR_SANITIZE_COLOR',
+    'SCUBA_RR_PRESET', 'SCUBA_DLSS_RR_PRESET', 'SCUBA_RR_CAMERA_RH', 'SCUBA_PIPELINE_CACHE_DIR', 'SCUBA_SHADER_CERT'
 ) + $runtimeKeys + $audioInputKeys
 function Read-TestRuntime(
     [int64]$RamMb,
@@ -156,18 +156,18 @@ function Read-TestRuntime(
     . (Get-TestFunction $launch 'Get-HostRamMb')
     . (Get-TestFunction $launch 'Apply-MemoryRuntimeDefaults')
     . (Get-TestFunction $launch 'Resolve-MimallocPurgeDelay')
-    $names = $runtimeKeys + @('SUSPECT_LIGHTING_SPLIT', 'SUSPECT_LIGHTING_SPLIT_3WAY', 'MIMALLOC_PURGE_DELAY')
+    $names = $runtimeKeys + @('SCUBA_LIGHTING_SPLIT', 'SCUBA_LIGHTING_SPLIT_3WAY', 'MIMALLOC_PURGE_DELAY')
     $previous = @{}
     foreach ($name in $names) {
         $previous[$name] = [Environment]::GetEnvironmentVariable($name)
         [Environment]::SetEnvironmentVariable($name, $Inherited[$name])
     }
-    function Get-ChildItem { $names -like 'SUSPECT_*' | ForEach-Object { Get-Item "env:$_" -ErrorAction SilentlyContinue } }
+    function Get-ChildItem { $names -like 'SCUBA_*' | ForEach-Object { Get-Item "env:$_" -ErrorAction SilentlyContinue } }
 
     try {
         foreach ($pattern in @(
             '^\$runtimeDefaults =', '^\$hostRamMb =', '^Apply-MemoryRuntimeDefaults ',
-            '^Get-ChildItem env:SUSPECT_\*', '^foreach \(\$key in \$runtimeDefaults\.Keys\)',
+            '^Get-ChildItem env:SCUBA_\*', '^foreach \(\$key in \$runtimeDefaults\.Keys\)',
             '^\$miPurge =', '^if \(\$miPurge\)',
             '^Set-EnvIni \(Join-Path \$here'
         )) {
@@ -182,7 +182,7 @@ function Read-TestRuntime(
 }
 
 $saved = @{}
-$temp = Join-Path ([IO.Path]::GetTempPath()) ('suspect-launch-' + [guid]::NewGuid())
+$temp = Join-Path ([IO.Path]::GetTempPath()) ('scuba-launch-' + [guid]::NewGuid())
 $null = New-Item -ItemType Directory -Path $temp
 try {
     foreach ($name in $envNames) {
@@ -200,20 +200,20 @@ try {
         try {
             $thread.CurrentCulture = [Globalization.CultureInfo]::GetCultureInfo('tr-TR')
             $thread.CurrentUICulture = $thread.CurrentCulture
-            $env:SUSPECT_W6_REMOVE = 'old'
-            $nonAscii = 'SUSPECT_W6_' + [char]0x0131
+            $env:SCUBA_W6_REMOVE = 'old'
+            $nonAscii = 'SCUBA_W6_' + [char]0x0131
             [IO.File]::WriteAllLines($envIni, @(
-                'SUSPECT_W6_INPUT = on # comment', 'SUSPECT_W6_lower = kept',
-                'SUSPECT_W6_REMOVE =', "$nonAscii = rejected"
+                'SCUBA_W6_INPUT = on # comment', 'SCUBA_W6_lower = kept',
+                'SCUBA_W6_REMOVE =', "$nonAscii = rejected"
             ))
             Set-EnvIni $envIni
-            Assert-Equal 'on' $env:SUSPECT_W6_INPUT
-            Assert-Equal 'kept' $env:SUSPECT_W6_lower
-            Assert-Equal $null $env:SUSPECT_W6_REMOVE
+            Assert-Equal 'on' $env:SCUBA_W6_INPUT
+            Assert-Equal 'kept' $env:SCUBA_W6_lower
+            Assert-Equal $null $env:SCUBA_W6_REMOVE
             Assert-Equal $null ([Environment]::GetEnvironmentVariable($nonAscii))
-            $envBox = @{ Text = 'SUSPECT_W6_INPUT = on # comment' }
+            $envBox = @{ Text = 'SCUBA_W6_INPUT = on # comment' }
             $preview = Get-EnvLines
-            Assert-Equal 'SUSPECT_W6_INPUT' $preview[0][0]
+            Assert-Equal 'SCUBA_W6_INPUT' $preview[0][0]
             Assert-Equal 'on' $preview[0][1]
         } finally {
             $thread.CurrentCulture = $culture
@@ -287,7 +287,7 @@ try {
         $logBlock = Get-TestStatement $launch '(?s)^if \(\$onLinux\).*?Receive-MemoryRead'
         $onLinux = $false
         $logs = $temp
-        $exe = Join-Path $temp 'victory-suspect.exe'
+        $exe = Join-Path $temp 'scuba-engine.exe'
         function Get-Gpus { [pscustomobject]@{ Name = 'NVIDIA GeForce'; DriverVersion = '31.0.15.5186' } }
         function Get-CimInstance($ClassName) {
             if ($ClassName -eq 'Win32_Processor') { return @{ Name = 'CPU' } }
@@ -344,12 +344,12 @@ try {
         foreach ($file in @($optsIni, $bundled)) {
             $options = Read-TestOptions $file
             Set-ControllerAndMfgEnvironment $options.Values
-            Assert-Equal '8' $env:SUSPECT_HAPTICS_GAIN_DB
+            Assert-Equal '8' $env:SCUBA_HAPTICS_GAIN_DB
         }
         [IO.File]::WriteAllText($optsIni, 'ds_haptics_gain = 20')
         $explicit20 = Read-TestOptions $optsIni
         Set-ControllerAndMfgEnvironment $explicit20.Values
-        Assert-Equal '20' $env:SUSPECT_HAPTICS_GAIN_DB
+        Assert-Equal '20' $env:SCUBA_HAPTICS_GAIN_DB
         Assert-Equal $true ($launcher.Extent.Text.Contains("+8 dB (default)"))
     }
 
@@ -360,30 +360,30 @@ try {
         ))
         $options = Read-TestOptions $optsIni
         Set-ControllerAndMfgEnvironment $options.Values
-        Assert-Equal '8' $env:SUSPECT_HAPTICS_GAIN_DB
-        Assert-Equal 'weak' $env:SUSPECT_DS_TRIGGER_STRENGTH
-        Assert-Equal '0' $env:SUSPECT_DS_TRIGGERS
-        Assert-Equal '0' $env:SUSPECT_DS_HAPTICS
-        Assert-Equal 'red' $env:SUSPECT_DS_LIGHTBAR
-        Assert-Equal 'wall' $env:SUSPECT_DS_TRIGGER_RUMBLE
+        Assert-Equal '8' $env:SCUBA_HAPTICS_GAIN_DB
+        Assert-Equal 'weak' $env:SCUBA_DS_TRIGGER_STRENGTH
+        Assert-Equal '0' $env:SCUBA_DS_TRIGGERS
+        Assert-Equal '0' $env:SCUBA_DS_HAPTICS
+        Assert-Equal 'red' $env:SCUBA_DS_LIGHTBAR
+        Assert-Equal 'wall' $env:SCUBA_DS_TRIGGER_RUMBLE
     }
 
     Test-Case 'DualSense speaker, speaker gain and police radio options reach the engine' {
         $options = Read-TestOptions $bundled
         Set-ControllerAndMfgEnvironment $options.Values
-        Assert-Equal $null $env:SUSPECT_DS_SPEAKER
-        Assert-Equal $null $env:SUSPECT_DS_SPEAKER_GAIN_DB
-        Assert-Equal $null $env:SUSPECT_DS_POLICE_RADIO
+        Assert-Equal $null $env:SCUBA_DS_SPEAKER
+        Assert-Equal $null $env:SCUBA_DS_SPEAKER_GAIN_DB
+        Assert-Equal $null $env:SCUBA_DS_POLICE_RADIO
         [IO.File]::WriteAllLines($optsIni, @('ds_speaker = off', 'ds_speaker_gain = -6', 'ds_police_radio = off'))
         $options = Read-TestOptions $optsIni
         Set-ControllerAndMfgEnvironment $options.Values
-        Assert-Equal '0' $env:SUSPECT_DS_SPEAKER
-        Assert-Equal '-6' $env:SUSPECT_DS_SPEAKER_GAIN_DB
-        Assert-Equal '0' $env:SUSPECT_DS_POLICE_RADIO
-        [IO.File]::WriteAllLines($envIni, @('SUSPECT_DS_SPEAKER = 1', 'SUSPECT_DS_SPEAKER_GAIN_DB = 3'))
+        Assert-Equal '0' $env:SCUBA_DS_SPEAKER
+        Assert-Equal '-6' $env:SCUBA_DS_SPEAKER_GAIN_DB
+        Assert-Equal '0' $env:SCUBA_DS_POLICE_RADIO
+        [IO.File]::WriteAllLines($envIni, @('SCUBA_DS_SPEAKER = 1', 'SCUBA_DS_SPEAKER_GAIN_DB = 3'))
         Set-EnvIni $envIni
-        Assert-Equal '1' $env:SUSPECT_DS_SPEAKER
-        Assert-Equal '3' $env:SUSPECT_DS_SPEAKER_GAIN_DB
+        Assert-Equal '1' $env:SCUBA_DS_SPEAKER
+        Assert-Equal '3' $env:SCUBA_DS_SPEAKER_GAIN_DB
     }
 
     Test-Case 'MFG on and explicit off set the child environment' {
@@ -391,12 +391,12 @@ try {
             [IO.File]::WriteAllText($optsIni, ('mfg_unlocker = ' + $setting[0]))
             $options = Read-TestOptions $optsIni
             Set-ControllerAndMfgEnvironment $options.Values
-            Assert-Equal $setting[1] $env:SUSPECT_MFG_UNLOCKER
+            Assert-Equal $setting[1] $env:SCUBA_MFG_UNLOCKER
         }
-        $env:SUSPECT_MFG_UNLOCKER = '1'
+        $env:SCUBA_MFG_UNLOCKER = '1'
         $options = Read-TestOptions $bundled
         Set-ControllerAndMfgEnvironment $options.Values
-        Assert-Equal '1' $env:SUSPECT_MFG_UNLOCKER
+        Assert-Equal '1' $env:SCUBA_MFG_UNLOCKER
     }
 
     Test-Case 'RTX 40 auto requests MFG at 3x to 6x, RTX 50 auto skips a drop-in, and on, off, env.ini and RTX 30 keep their rules' {
@@ -406,7 +406,7 @@ try {
         $options = (Read-TestOptions $bundled).Values
         Assert-Equal 'auto' $options['mfg_unlocker']
         $emptyOverrides = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
-        $clear = { Remove-Item Env:SUSPECT_MFG_UNLOCKER, Env:SUSPECT_MFG_UNLOCKER_DLL, Env:SUSPECT_FRAME_GENERATOR, Env:SUSPECT_FRAME_GENERATION, Env:SUSPECT_FG_BACKEND, Env:SUSPECT_FRAME_WARP, Env:SUSPECT_STREAMLINE_DIR, Env:SUSPECT_DLSS_PATH -ErrorAction SilentlyContinue }
+        $clear = { Remove-Item Env:SCUBA_MFG_UNLOCKER, Env:SCUBA_MFG_UNLOCKER_DLL, Env:SCUBA_FRAME_GENERATOR, Env:SCUBA_FRAME_GENERATION, Env:SCUBA_FG_BACKEND, Env:SCUBA_FRAME_WARP, Env:SCUBA_STREAMLINE_DIR, Env:SCUBA_DLSS_PATH -ErrorAction SilentlyContinue }
         $launchWith = {
             param($setting, $multiplier, $generator, $gpuName, $overrides)
             & $clear
@@ -421,43 +421,43 @@ try {
                 foreach ($multiplier in 'off', '2x', '3x', '4x', '5x', '6x') {
                     $multi = $multiplier -in '3x', '4x', '5x', '6x'
                     & $launchWith 'auto' $multiplier 'default' $gpuName $emptyOverrides
-                    Assert-Equal $(if ($multi) { '1' } else { $null }) $env:SUSPECT_MFG_UNLOCKER
-                    Assert-Equal $null $env:SUSPECT_FRAME_GENERATOR
+                    Assert-Equal $(if ($multi) { '1' } else { $null }) $env:SCUBA_MFG_UNLOCKER
+                    Assert-Equal $null $env:SCUBA_FRAME_GENERATOR
                     & $launchWith 'on' $multiplier 'default' $gpuName $emptyOverrides
-                    Assert-Equal '1' $env:SUSPECT_MFG_UNLOCKER
+                    Assert-Equal '1' $env:SCUBA_MFG_UNLOCKER
                     & $launchWith 'off' $multiplier 'default' $gpuName $emptyOverrides
-                    Assert-Equal '0' $env:SUSPECT_MFG_UNLOCKER
-                    Assert-Equal $null $env:SUSPECT_FRAME_GENERATOR
+                    Assert-Equal '0' $env:SCUBA_MFG_UNLOCKER
+                    Assert-Equal $null $env:SCUBA_FRAME_GENERATOR
                 }
                 & $clear
-                $env:SUSPECT_FRAME_GENERATION = '4X'
+                $env:SCUBA_FRAME_GENERATION = '4X'
                 $options['mfg_unlocker'] = 'auto'
                 [IO.File]::WriteAllLines($fgIni, @('frame_generation = 2x', 'frame_generator = default'))
                 Set-FrameGenerationEnvironment $options $fgIni $binDir $gpuName $false $emptyOverrides
-                Assert-Equal '1' $env:SUSPECT_MFG_UNLOCKER
+                Assert-Equal '1' $env:SCUBA_MFG_UNLOCKER
                 Assert-Equal $true (Test-MfgUnlockerAvailable $gpuName $binDir)
             }
 
             & $clear
-            $env:SUSPECT_MFG_UNLOCKER = '0'
+            $env:SCUBA_MFG_UNLOCKER = '0'
             $options['mfg_unlocker'] = 'auto'
             [IO.File]::WriteAllLines($fgIni, @('frame_generation = 4x', 'frame_generator = default'))
             Set-ControllerAndMfgEnvironment $options
             Set-FrameGenerationEnvironment $options $fgIni $binDir 'NVIDIA GeForce RTX 4090' $false $emptyOverrides
-            Assert-Equal '0' $env:SUSPECT_MFG_UNLOCKER
+            Assert-Equal '0' $env:SCUBA_MFG_UNLOCKER
 
             $envIniOverrides = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
-            [void]$envIniOverrides.Add('SUSPECT_MFG_UNLOCKER')
+            [void]$envIniOverrides.Add('SCUBA_MFG_UNLOCKER')
             & $launchWith 'auto' '4x' 'default' 'NVIDIA GeForce RTX 4090' $envIniOverrides
-            Assert-Equal $null $env:SUSPECT_MFG_UNLOCKER
+            Assert-Equal $null $env:SCUBA_MFG_UNLOCKER
 
             foreach ($multiplier in '3x', '4x') {
                 & $launchWith 'auto' $multiplier 'default' 'NVIDIA GeForce RTX 3080' $emptyOverrides
-                Assert-Equal $null $env:SUSPECT_MFG_UNLOCKER
-                Assert-Equal 'mvfg' $env:SUSPECT_FRAME_GENERATOR
+                Assert-Equal $null $env:SCUBA_MFG_UNLOCKER
+                Assert-Equal 'mvfg' $env:SCUBA_FRAME_GENERATOR
                 & $launchWith 'auto' $multiplier 'default' 'NVIDIA GeForce RTX 5090' $emptyOverrides
-                Assert-Equal $null $env:SUSPECT_MFG_UNLOCKER
-                Assert-Equal $null $env:SUSPECT_FRAME_GENERATOR
+                Assert-Equal $null $env:SCUBA_MFG_UNLOCKER
+                Assert-Equal $null $env:SCUBA_FRAME_GENERATOR
             }
             Assert-Equal $false (Test-MfgUnlockerAvailable 'NVIDIA GeForce RTX 3080' $binDir)
 
@@ -467,14 +467,14 @@ try {
                 [IO.File]::WriteAllText((Join-Path $streamlineDir $file), '')
             }
             & $launchWith 'auto' '3x' 'skodar' 'NVIDIA GeForce RTX 4070' $emptyOverrides
-            Assert-Equal $null $env:SUSPECT_MFG_UNLOCKER
-            Assert-Equal $null $env:SUSPECT_FG_BACKEND
+            Assert-Equal $null $env:SCUBA_MFG_UNLOCKER
+            Assert-Equal $null $env:SCUBA_FG_BACKEND
             & $launchWith 'on' '3x' 'skodar' 'NVIDIA GeForce RTX 4070' $emptyOverrides
-            Assert-Equal '1' $env:SUSPECT_MFG_UNLOCKER
-            Assert-Equal 'native' $env:SUSPECT_FG_BACKEND
+            Assert-Equal '1' $env:SCUBA_MFG_UNLOCKER
+            Assert-Equal 'native' $env:SCUBA_FG_BACKEND
             & $launchWith 'auto' '2x' 'skodar' 'NVIDIA GeForce RTX 4070' $emptyOverrides
-            Assert-Equal $null $env:SUSPECT_MFG_UNLOCKER
-            Assert-Equal $null $env:SUSPECT_FG_BACKEND
+            Assert-Equal $null $env:SCUBA_MFG_UNLOCKER
+            Assert-Equal $null $env:SCUBA_FG_BACKEND
             Remove-Item -LiteralPath $streamlineDir -Recurse -Force
 
             $menuStyle = Join-Path (Split-Path -Parent $fgIni) 'menu_style.ini'
@@ -482,26 +482,26 @@ try {
                 [IO.File]::WriteAllText($menuStyle, $menu[0])
                 Assert-Equal $menu[1] (Get-MenuMfgUnlocker $fgIni)
                 & $launchWith 'auto' '4x' 'default' 'NVIDIA GeForce RTX 4090' $emptyOverrides
-                Assert-Equal $(if ($menu[1]) { $null } else { '1' }) $env:SUSPECT_MFG_UNLOCKER
+                Assert-Equal $(if ($menu[1]) { $null } else { '1' }) $env:SCUBA_MFG_UNLOCKER
             }
             [IO.File]::WriteAllText($menuStyle, 'MFG_UNLOCKER = 0')
             Assert-Equal '' (Get-MenuMfgUnlocker $fgIni)
             [IO.File]::WriteAllText($menuStyle, 'mfg_unlocker = 1')
             & $launchWith 'auto' '3x' 'default' 'NVIDIA GeForce RTX 3080' $emptyOverrides
-            Assert-Equal $null $env:SUSPECT_MFG_UNLOCKER
-            Assert-Equal 'mvfg' $env:SUSPECT_FRAME_GENERATOR
+            Assert-Equal $null $env:SCUBA_MFG_UNLOCKER
+            Assert-Equal 'mvfg' $env:SCUBA_FRAME_GENERATOR
             Remove-Item -LiteralPath $menuStyle -Force
             Assert-Equal '' (Get-MenuMfgUnlocker $fgIni)
 
             [IO.File]::WriteAllText((Join-Path $binDir 'winmm.dll'), '')
             Assert-Equal $true (Test-MfgUnlockerDll $binDir)
             & $launchWith 'auto' '4x' 'default' 'NVIDIA GeForce RTX 5090' $emptyOverrides
-            Assert-Equal $null $env:SUSPECT_MFG_UNLOCKER
+            Assert-Equal $null $env:SCUBA_MFG_UNLOCKER
             & $launchWith 'on' '4x' 'default' 'NVIDIA GeForce RTX 5090' $emptyOverrides
-            Assert-Equal '1' $env:SUSPECT_MFG_UNLOCKER
+            Assert-Equal '1' $env:SCUBA_MFG_UNLOCKER
             foreach ($gpuName in 'NVIDIA GeForce RTX 3080', 'NVIDIA GeForce RTX 4070') {
                 & $launchWith 'auto' '2x' 'default' $gpuName $emptyOverrides
-                Assert-Equal $null $env:SUSPECT_MFG_UNLOCKER   # No Streamline runtime.
+                Assert-Equal $null $env:SCUBA_MFG_UNLOCKER   # No Streamline runtime.
             }
 
             $null = New-Item -ItemType Directory -Force -Path $streamlineDir
@@ -511,11 +511,11 @@ try {
             foreach ($menu in @(@('1', $null, 'native'), @('0', 'mvfg', $null))) {
                 [IO.File]::WriteAllText($menuStyle, "mfg_unlocker = $($menu[0])")
                 & $launchWith 'auto' '3x' 'default' 'NVIDIA GeForce RTX 3080' $emptyOverrides
-                Assert-Equal $null $env:SUSPECT_MFG_UNLOCKER
-                Assert-Equal $menu[1] $env:SUSPECT_FRAME_GENERATOR
+                Assert-Equal $null $env:SCUBA_MFG_UNLOCKER
+                Assert-Equal $menu[1] $env:SCUBA_FRAME_GENERATOR
                 & $launchWith 'auto' '2x' 'skodar' 'NVIDIA GeForce RTX 4070' $emptyOverrides
-                Assert-Equal $null $env:SUSPECT_MFG_UNLOCKER
-                Assert-Equal $menu[2] $env:SUSPECT_FG_BACKEND
+                Assert-Equal $null $env:SCUBA_MFG_UNLOCKER
+                Assert-Equal $menu[2] $env:SCUBA_FG_BACKEND
             }
         } finally {
             & $clear
@@ -536,8 +536,8 @@ try {
         $settings = Join-Path $temp 'mfg-streamline-gate.ini'
         $options = (Read-TestOptions $bundled).Values
         $overrides = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
-        $names = 'SUSPECT_FRAME_GENERATION', 'SUSPECT_FRAME_GENERATOR', 'SUSPECT_FG_BACKEND', 'SUSPECT_MFG_UNLOCKER',
-            'SUSPECT_MFG_UNLOCKER_DLL', 'SUSPECT_STREAMLINE_DIR', 'SUSPECT_DLSS_PATH', 'SUSPECT_FRAME_WARP', 'SUSPECT_XESS_FG'
+        $names = 'SCUBA_FRAME_GENERATION', 'SCUBA_FRAME_GENERATOR', 'SCUBA_FG_BACKEND', 'SCUBA_MFG_UNLOCKER',
+            'SCUBA_MFG_UNLOCKER_DLL', 'SCUBA_STREAMLINE_DIR', 'SCUBA_DLSS_PATH', 'SCUBA_FRAME_WARP', 'SCUBA_XESS_FG'
         $before = @{}
         try {
             foreach ($name in $names) {
@@ -554,18 +554,18 @@ try {
                 @('2x', 'dlss', 'streamline', '1'),
                 @('4x', 'default', '', '1')
             )) {
-                $env:SUSPECT_MFG_UNLOCKER = $null
-                $env:SUSPECT_FRAME_GENERATOR = $null
-                $env:SUSPECT_FG_BACKEND = $case[2]
+                $env:SCUBA_MFG_UNLOCKER = $null
+                $env:SCUBA_FRAME_GENERATOR = $null
+                $env:SCUBA_FG_BACKEND = $case[2]
                 [IO.File]::WriteAllLines($settings, @("frame_generation = $($case[0])", "frame_generator = $($case[1])"))
                 Set-FrameGenerationEnvironment $options $settings $binDir 'NVIDIA GeForce RTX 3080' $false $overrides
-                Assert-Equal $case[3] $env:SUSPECT_MFG_UNLOCKER
-                Assert-Equal $null $env:SUSPECT_FRAME_GENERATOR
+                Assert-Equal $case[3] $env:SCUBA_MFG_UNLOCKER
+                Assert-Equal $null $env:SCUBA_FRAME_GENERATOR
             }
-            $env:SUSPECT_MFG_UNLOCKER = $null
-            $env:SUSPECT_FRAME_GENERATION = 'off'
+            $env:SCUBA_MFG_UNLOCKER = $null
+            $env:SCUBA_FRAME_GENERATION = 'off'
             Set-FrameGenerationEnvironment $options $settings $binDir 'NVIDIA GeForce RTX 3080' $false $overrides
-            Assert-Equal $null $env:SUSPECT_MFG_UNLOCKER
+            Assert-Equal $null $env:SCUBA_MFG_UNLOCKER
         } finally {
             foreach ($name in $names) { [Environment]::SetEnvironmentVariable($name, $before[$name]) }
         }
@@ -577,7 +577,7 @@ try {
         $null = New-Item -ItemType Directory -Force -Path $binDir
         [IO.File]::WriteAllText((Join-Path $binDir 'winmm.dll'), '')
         $options = (Read-TestOptions $bundled).Values
-        $clear = { Remove-Item Env:SUSPECT_MFG_UNLOCKER, Env:SUSPECT_MFG_UNLOCKER_DLL, Env:SUSPECT_FRAME_GENERATOR, Env:SUSPECT_FRAME_GENERATION, Env:SUSPECT_FG_BACKEND, Env:SUSPECT_FRAME_WARP -ErrorAction SilentlyContinue }
+        $clear = { Remove-Item Env:SCUBA_MFG_UNLOCKER, Env:SCUBA_MFG_UNLOCKER_DLL, Env:SCUBA_FRAME_GENERATOR, Env:SCUBA_FRAME_GENERATION, Env:SCUBA_FG_BACKEND, Env:SCUBA_FRAME_WARP -ErrorAction SilentlyContinue }
         $emptyOverrides = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
         $launchWith = {
             param($setting, $multiplier, $generator, $gpuName)
@@ -592,22 +592,22 @@ try {
             foreach ($gpuName in 'NVIDIA GeForce RTX 2080', 'NVIDIA GeForce RTX 3080', 'NVIDIA GeForce RTX 4070', 'NVIDIA GeForce RTX 4090') {
                 foreach ($multiplier in '2x', '3x', '4x') {
                     & $launchWith 'auto' $multiplier 'Skodar ; user choice' $gpuName
-                    Assert-Equal $null $env:SUSPECT_MFG_UNLOCKER
-                    Assert-Equal $null $env:SUSPECT_FG_BACKEND
+                    Assert-Equal $null $env:SCUBA_MFG_UNLOCKER
+                    Assert-Equal $null $env:SCUBA_FG_BACKEND
                     & $launchWith 'on' $multiplier 'skodar' $gpuName
-                    Assert-Equal '1' $env:SUSPECT_MFG_UNLOCKER
+                    Assert-Equal '1' $env:SCUBA_MFG_UNLOCKER
                     & $launchWith 'off' $multiplier 'skodar' $gpuName
-                    Assert-Equal '0' $env:SUSPECT_MFG_UNLOCKER
+                    Assert-Equal '0' $env:SCUBA_MFG_UNLOCKER
                 }
             }
             & $clear
-            $env:SUSPECT_FRAME_GENERATOR = 'skodar'
+            $env:SCUBA_FRAME_GENERATOR = 'skodar'
             $options['mfg_unlocker'] = 'auto'
             [IO.File]::WriteAllLines($fgIni, @('frame_generation = 4x', 'frame_generator = default'))
             Assert-Equal 'skodar' (Get-ChosenFrameGenerator $fgIni)
             Set-ControllerAndMfgEnvironment $options
             Set-FrameGenerationEnvironment $options $fgIni $binDir 'NVIDIA GeForce RTX 4070' $false $emptyOverrides
-            Assert-Equal $null $env:SUSPECT_MFG_UNLOCKER
+            Assert-Equal $null $env:SCUBA_MFG_UNLOCKER
             & $clear
             Assert-Equal 'default' (Get-ChosenFrameGenerator $fgIni)
         } finally {
@@ -617,50 +617,50 @@ try {
     }
 
     Test-Case 'env.ini has final precedence over launcher choices' {
-        [IO.File]::WriteAllLines($envIni, @('SUSPECT_HAPTICS_GAIN_DB = 12', 'SUSPECT_DS_TRIGGER_STRENGTH =', 'SUSPECT_MFG_UNLOCKER = 0'))
+        [IO.File]::WriteAllLines($envIni, @('SCUBA_HAPTICS_GAIN_DB = 12', 'SCUBA_DS_TRIGGER_STRENGTH =', 'SCUBA_MFG_UNLOCKER = 0'))
         Set-EnvIni $envIni
-        Assert-Equal '12' $env:SUSPECT_HAPTICS_GAIN_DB
-        Assert-Equal $null $env:SUSPECT_DS_TRIGGER_STRENGTH
-        Assert-Equal '0' $env:SUSPECT_MFG_UNLOCKER
+        Assert-Equal '12' $env:SCUBA_HAPTICS_GAIN_DB
+        Assert-Equal $null $env:SCUBA_DS_TRIGGER_STRENGTH
+        Assert-Equal '0' $env:SCUBA_MFG_UNLOCKER
     }
 
-    Test-Case 'depth of field defaults to on and off sets SUSPECT_DOF=0 without clobbering SUSPECT_SKIP_PIPELINES (#108)' {
+    Test-Case 'depth of field defaults to on and off sets SCUBA_DOF=0 without clobbering SCUBA_SKIP_PIPELINES (#108)' {
         $applyDof = Get-TestStatement $launch '^if \(\$opt\[''depth_of_field''\]'
-        $env:SUSPECT_SKIP_PIPELINES = 'deadbeef00000001'
+        $env:SCUBA_SKIP_PIPELINES = 'deadbeef00000001'
         try {
             foreach ($line in @('', 'depth_of_field = on', 'depth_of_field = off')) {
-                [Environment]::SetEnvironmentVariable('SUSPECT_DOF', $null)
+                [Environment]::SetEnvironmentVariable('SCUBA_DOF', $null)
                 [IO.File]::WriteAllText($optsIni, $line)
                 $opt = (Read-TestOptions $optsIni).Values
                 . $applyDof
-                Assert-Equal 'deadbeef00000001' $env:SUSPECT_SKIP_PIPELINES
+                Assert-Equal 'deadbeef00000001' $env:SCUBA_SKIP_PIPELINES
                 if ($line -like '*off') {
-                    Assert-Equal '0' $env:SUSPECT_DOF
+                    Assert-Equal '0' $env:SCUBA_DOF
                 } else {
                     Assert-Equal 'on' $opt.depth_of_field
-                    Assert-Equal $null $env:SUSPECT_DOF
+                    Assert-Equal $null $env:SCUBA_DOF
                 }
             }
-            # Pre-set shell SUSPECT_DOF is respected; env.ini still has final precedence.
-            $env:SUSPECT_DOF = '1'
+            # Pre-set shell SCUBA_DOF is respected; env.ini still has final precedence.
+            $env:SCUBA_DOF = '1'
             [IO.File]::WriteAllText($optsIni, 'depth_of_field = off')
             $opt = (Read-TestOptions $optsIni).Values
             . $applyDof
-            Assert-Equal '1' $env:SUSPECT_DOF
+            Assert-Equal '1' $env:SCUBA_DOF
             Assert-Equal $true ($launch.Extent.Text.IndexOf($applyDof.ToString()) -lt $launch.Extent.Text.IndexOf('Set-EnvIni (Join-Path'))
-            [IO.File]::WriteAllText($envIni, 'SUSPECT_DOF = 0')
+            [IO.File]::WriteAllText($envIni, 'SCUBA_DOF = 0')
             Set-EnvIni $envIni
-            Assert-Equal '0' $env:SUSPECT_DOF
-            [IO.File]::WriteAllText($envIni, 'SUSPECT_DOF =')
+            Assert-Equal '0' $env:SCUBA_DOF
+            [IO.File]::WriteAllText($envIni, 'SCUBA_DOF =')
             Set-EnvIni $envIni
-            Assert-Equal $null $env:SUSPECT_DOF
+            Assert-Equal $null $env:SCUBA_DOF
         } finally {
-            [Environment]::SetEnvironmentVariable('SUSPECT_SKIP_PIPELINES', $null)
-            [Environment]::SetEnvironmentVariable('SUSPECT_DOF', $null)
+            [Environment]::SetEnvironmentVariable('SCUBA_SKIP_PIPELINES', $null)
+            [Environment]::SetEnvironmentVariable('SCUBA_DOF', $null)
         }
     }
 
-    Test-Case 'heat haze off adds its three shaders to SUSPECT_SKIP_PIPELINES after env.ini and keeps the hashes already there' {
+    Test-Case 'heat haze off adds its three shaders to SCUBA_SKIP_PIPELINES after env.ini and keeps the hashes already there' {
         $applyHeat = Get-TestStatement $launch '^if \(\$opt\[''launcher_heatwave''\]'
         $environmentOverrides = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
         . (Get-TestFunction $launch 'Add-SkipPipelines')
@@ -674,63 +674,63 @@ try {
                     @('launcher_heatwave = off', ' deadbeef00000001 , A9F81CB27F8ACF70,DEADBEEF00000001 ', 'deadbeef00000001,a9f81cb27f8acf70,0ae87df57872cddb,731a39171b568298'))) {
                 [IO.File]::WriteAllText($optsIni, $case[0])
                 $opt = (Read-TestOptions $optsIni).Values
-                [Environment]::SetEnvironmentVariable('SUSPECT_SKIP_PIPELINES', $case[1])
+                [Environment]::SetEnvironmentVariable('SCUBA_SKIP_PIPELINES', $case[1])
                 . $applyHeat
-                Assert-Equal $case[2] $env:SUSPECT_SKIP_PIPELINES
+                Assert-Equal $case[2] $env:SCUBA_SKIP_PIPELINES
             }
             Assert-Equal 'on' (Read-TestOptions $bundled).Values['launcher_heatwave']
             [IO.File]::WriteAllText($optsIni, 'launcher_heatwave = off')
             $opt = (Read-TestOptions $optsIni).Values
-            [IO.File]::WriteAllText($envIni, 'SUSPECT_SKIP_PIPELINES = deadbeef00000002')
+            [IO.File]::WriteAllText($envIni, 'SCUBA_SKIP_PIPELINES = deadbeef00000002')
             Set-EnvIni $envIni $environmentOverrides
             . $applyHeat
-            Assert-Equal "deadbeef00000002,$heat" $env:SUSPECT_SKIP_PIPELINES
+            Assert-Equal "deadbeef00000002,$heat" $env:SCUBA_SKIP_PIPELINES
             . $applyHeat
-            Assert-Equal "deadbeef00000002,$heat" $env:SUSPECT_SKIP_PIPELINES
-            [IO.File]::WriteAllText($envIni, 'SUSPECT_SKIP_PIPELINES =')
+            Assert-Equal "deadbeef00000002,$heat" $env:SCUBA_SKIP_PIPELINES
+            [IO.File]::WriteAllText($envIni, 'SCUBA_SKIP_PIPELINES =')
             Set-EnvIni $envIni $environmentOverrides
             . $applyHeat
-            Assert-Equal $null $env:SUSPECT_SKIP_PIPELINES
+            Assert-Equal $null $env:SCUBA_SKIP_PIPELINES
             $text = $launch.Extent.Text
             Assert-Equal $true ($text.IndexOf($applyHeat.ToString()) -gt $text.IndexOf('Set-EnvIni (Join-Path'))
             Assert-Equal $true ($launcher.Extent.Text.Contains("Add-Choice 'launcher_heatwave' 'Heat haze'"))
         } finally {
-            [Environment]::SetEnvironmentVariable('SUSPECT_SKIP_PIPELINES', $null)
+            [Environment]::SetEnvironmentVariable('SCUBA_SKIP_PIPELINES', $null)
         }
     }
 
-    Test-Case 'Ultra global illumination is off by default and on exports SUSPECT_RT_GI_ULTRA=1' {
+    Test-Case 'Ultra global illumination is off by default and on exports SCUBA_RT_GI_ULTRA=1' {
         $applyGi = Get-TestStatement $launch '^if \(\$opt\[''rt_gi_ultra''\]'
         try {
             foreach ($case in @(@('', $null), @('rt_gi_ultra = off', $null), @('rt_gi_ultra = on', '1'))) {
-                [Environment]::SetEnvironmentVariable('SUSPECT_RT_GI_ULTRA', $null)
+                [Environment]::SetEnvironmentVariable('SCUBA_RT_GI_ULTRA', $null)
                 [IO.File]::WriteAllText($optsIni, $case[0])
                 $opt = (Read-TestOptions $optsIni).Values
                 . $applyGi
-                Assert-Equal $case[1] $env:SUSPECT_RT_GI_ULTRA
+                Assert-Equal $case[1] $env:SCUBA_RT_GI_ULTRA
             }
             Assert-Equal 'off' (Read-TestOptions $bundled).Values['rt_gi_ultra']
             Assert-Equal $true ($launcher.Extent.Text.Contains("Add-Choice 'rt_gi_ultra'"))
         } finally {
-            [Environment]::SetEnvironmentVariable('SUSPECT_RT_GI_ULTRA', $null)
+            [Environment]::SetEnvironmentVariable('SCUBA_RT_GI_ULTRA', $null)
         }
     }
 
-    Test-Case 'RT tuning off leaves SUSPECT_RT_ULTRA unset so the stock denoiser and the saved F10 choice stay in charge' {
+    Test-Case 'RT tuning off leaves SCUBA_RT_ULTRA unset so the stock denoiser and the saved F10 choice stay in charge' {
         $applyRt = Get-TestStatement $launch '^if \(\$opt\[''rt_ultra''\]'
         try {
             foreach ($case in @(
                 @('', $null, $null), @('rt_ultra = off', $null, $null), @('rt_ultra = crisp', $null, 'crisp'),
                 @('rt_ultra = off', 'raw', 'raw'), @('rt_ultra = crisp', 'max', 'max'))) {
-                [Environment]::SetEnvironmentVariable('SUSPECT_RT_ULTRA', $case[1])
+                [Environment]::SetEnvironmentVariable('SCUBA_RT_ULTRA', $case[1])
                 [IO.File]::WriteAllText($optsIni, $case[0])
                 $opt = (Read-TestOptions $optsIni).Values
                 . $applyRt
-                Assert-Equal $case[2] $env:SUSPECT_RT_ULTRA
+                Assert-Equal $case[2] $env:SCUBA_RT_ULTRA
             }
             Assert-Equal 'off' (Read-TestOptions $bundled).Values['rt_ultra']
         } finally {
-            [Environment]::SetEnvironmentVariable('SUSPECT_RT_ULTRA', $null)
+            [Environment]::SetEnvironmentVariable('SCUBA_RT_ULTRA', $null)
         }
     }
 
@@ -771,14 +771,14 @@ try {
                 $opt = (Read-TestOptions $optsIni).Values
                 . $apply
                 $expected = if ($line -eq 'vignette = off') { '0' } else { $null }
-                Assert-Equal $expected $env:SUSPECT_VIGNETTE
-                Assert-Equal $expected $env:SUSPECT_HDR_VIGNETTE
+                Assert-Equal $expected $env:SCUBA_VIGNETTE
+                Assert-Equal $expected $env:SCUBA_HDR_VIGNETTE
             }
-            $env:SUSPECT_HDR_VIGNETTE = '0.25'
+            $env:SCUBA_HDR_VIGNETTE = '0.25'
             . $apply
-            Assert-Equal '0.25' $env:SUSPECT_HDR_VIGNETTE
+            Assert-Equal '0.25' $env:SCUBA_HDR_VIGNETTE
         } finally {
-            Remove-Item Env:SUSPECT_VIGNETTE, Env:SUSPECT_HDR_VIGNETTE -ErrorAction SilentlyContinue
+            Remove-Item Env:SCUBA_VIGNETTE, Env:SCUBA_HDR_VIGNETTE -ErrorAction SilentlyContinue
         }
     }
 
@@ -877,7 +877,7 @@ try {
             Assert-Equal $true ($highEnd.Lines -ccontains $expected)
         }
         Assert-Equal $false ($highEnd.Lines -ccontains 'sync_interval = 2')
-        Assert-Equal $false ($launch.Extent.Text -cmatch "\$env:SUSPECT_DLSS_REACTIVE\s*=\s*'0'")
+        Assert-Equal $false ($launch.Extent.Text -cmatch "\$env:SCUBA_DLSS_REACTIVE\s*=\s*'0'")
         $ps5Pro = Read-PresetSnapshot (Join-Path $LauncherRoot 'bin/presets/launcher/PS5 Pro.ini')
         foreach ($expected in @(
             'launcher._console = x',
@@ -932,24 +932,24 @@ try {
 
     Test-Case 'An explicit DLSS preset reaches the engine and default leaves Auto selected' {
         $applyPreset = Get-TestStatement $launch '^if \(\$opt\[''dlss_preset''\]'
-        $previousPreset = $env:SUSPECT_DLSS_PRESET
+        $previousPreset = $env:SCUBA_DLSS_PRESET
         $presetIni = Join-Path $temp 'dlss-preset.ini'
         try {
             foreach ($preset in 'K', 'M', 'L', 'J', 'default', '') {
-                [Environment]::SetEnvironmentVariable('SUSPECT_DLSS_PRESET', $null)
+                [Environment]::SetEnvironmentVariable('SCUBA_DLSS_PRESET', $null)
                 [IO.File]::WriteAllText($presetIni, "dlss_preset = $preset")
                 $opt = (Read-TestOptions $presetIni).Values
                 . $applyPreset
                 $expected = if ($preset -and $preset -ne 'default') { $preset.ToLowerInvariant() }
-                Assert-Equal $expected $env:SUSPECT_DLSS_PRESET
+                Assert-Equal $expected $env:SCUBA_DLSS_PRESET
             }
 
-            $env:SUSPECT_DLSS_PRESET = 'm'
+            $env:SCUBA_DLSS_PRESET = 'm'
             $opt['dlss_preset'] = 'k'
             . $applyPreset
-            Assert-Equal 'm' $env:SUSPECT_DLSS_PRESET
+            Assert-Equal 'm' $env:SCUBA_DLSS_PRESET
         } finally {
-            [Environment]::SetEnvironmentVariable('SUSPECT_DLSS_PRESET', $previousPreset)
+            [Environment]::SetEnvironmentVariable('SCUBA_DLSS_PRESET', $previousPreset)
         }
     }
 
@@ -972,27 +972,27 @@ try {
 
     Test-Case 'launcher leaves CPU compatibility to the executable and handles 0x4E4F4350 and Zen 5 SIGILL backstop' {
         Assert-Equal $false ($launch.Extent.Text.Contains('Test-Znver5BuildCompatibility'))
-        Assert-Equal $false ($launch.Extent.Text.Contains('SUSPECT_SKIP_CPU_CHECK'))
+        Assert-Equal $false ($launch.Extent.Text.Contains('SCUBA_SKIP_CPU_CHECK'))
         $cpuExit = Get-TestStatement $launch 'if \(\$p\.ExitCode -eq 0x4E4F4350'
-        $exe = 'C:\suspect\bin\victory-suspect-znver5.exe'
+        $exe = 'C:\scuba\bin\scuba-engine-znver5.exe'
         $p = @{ ExitCode = 0 }
         Assert-Equal 0 (@(& $cpuExit 6>&1).Count)
         $p.ExitCode = 0x4E4F4350
         $message = (& $cpuExit 6>&1 | Out-String -Width 4096)
-        Assert-Equal $true ($message.Contains('x86-64-v3') -and $message.Contains('bin\victory-suspect.exe'))
+        Assert-Equal $true ($message.Contains('x86-64-v3') -and $message.Contains('bin\scuba-engine.exe'))
         $p.ExitCode = -1073741795
         $sigillMsg = (& $cpuExit 6>&1 | Out-String -Width 4096)
-        Assert-Equal $true ($sigillMsg.Contains('victory-suspect-znver5.exe') -and $sigillMsg.Contains('SUSPECT_CPU_VARIANT') -and $sigillMsg.Contains('bin\victory-suspect.exe') -and $sigillMsg.Contains('If this happened after launch') -and $sigillMsg.Contains('crashes.log'))
-        $exe = 'C:\suspect\bin\victory-suspect.exe'
+        Assert-Equal $true ($sigillMsg.Contains('scuba-engine-znver5.exe') -and $sigillMsg.Contains('SCUBA_CPU_VARIANT') -and $sigillMsg.Contains('bin\scuba-engine.exe') -and $sigillMsg.Contains('If this happened after launch') -and $sigillMsg.Contains('crashes.log'))
+        $exe = 'C:\scuba\bin\scuba-engine.exe'
         $p.ExitCode = 0x4E4F4350
         $v3Msg = (& $cpuExit 6>&1 | Out-String -Width 4096)
-        Assert-Equal $true ($v3Msg.Contains('AVX2') -and -not $v3Msg.Contains('bin\victory-suspect.exe'))
+        Assert-Equal $true ($v3Msg.Contains('AVX2') -and -not $v3Msg.Contains('bin\scuba-engine.exe'))
         $p.ExitCode = -1073741795
         $v3SigillMsg = (& $cpuExit 6>&1 | Out-String -Width 4096)
-        Assert-Equal $true ($v3SigillMsg.Contains('0xC000001D') -and $v3SigillMsg.Contains('in victory-suspect.exe:') -and $v3SigillMsg.Contains('AVX2') -and $v3SigillMsg.Contains('illegal-instruction trap') -and $v3SigillMsg.Contains('logs\play.log') -and $v3SigillMsg.Contains('crashes.log'))
-        $exe = 'C:\suspect\bin\victory-suspect-diag.exe'
+        Assert-Equal $true ($v3SigillMsg.Contains('0xC000001D') -and $v3SigillMsg.Contains('in scuba-engine.exe:') -and $v3SigillMsg.Contains('AVX2') -and $v3SigillMsg.Contains('illegal-instruction trap') -and $v3SigillMsg.Contains('logs\play.log') -and $v3SigillMsg.Contains('crashes.log'))
+        $exe = 'C:\scuba\bin\scuba-engine-diag.exe'
         $diagSigillMsg = (& $cpuExit 6>&1 | Out-String -Width 4096)
-        Assert-Equal $true ($diagSigillMsg.Contains('in victory-suspect-diag.exe:'))
+        Assert-Equal $true ($diagSigillMsg.Contains('in scuba-engine-diag.exe:'))
         $exit = Get-TestStatement $launch '^exit \$p\.ExitCode$'
         Assert-Equal 'exit $p.ExitCode' $exit.ToString()
     }
@@ -1155,62 +1155,62 @@ try {
         }
         $SetupBin = Join-Path $temp 'heap-bin'
         New-Item -ItemType Directory -Force $SetupBin | Out-Null
-        New-Item -ItemType File (Join-Path $SetupBin 'victory-suspect-znver5.exe') | Out-Null
-        [void](Set-ShaderHeap -Yes -ExePath (Join-Path $SetupBin 'victory-suspect.exe'))
+        New-Item -ItemType File (Join-Path $SetupBin 'scuba-engine-znver5.exe') | Out-Null
+        [void](Set-ShaderHeap -Yes -ExePath (Join-Path $SetupBin 'scuba-engine.exe'))
         Assert-Equal 'nv-profile --mb 2048' $script:shaderHeapArgs
-        [void](Set-ShaderHeap -Yes -ExePath (Join-Path $SetupBin 'victory-suspect-znver5.exe'))
-        Assert-Equal 'nv-profile --mb 2048 --exe victory-suspect-znver5.exe' $script:shaderHeapArgs
+        [void](Set-ShaderHeap -Yes -ExePath (Join-Path $SetupBin 'scuba-engine-znver5.exe'))
+        Assert-Equal 'nv-profile --mb 2048 --exe scuba-engine-znver5.exe' $script:shaderHeapArgs
     }
 
-    Test-Case 'shader heap query keeps string[] for victory-suspect.exe and variants, and UI passes active ExePath (#42)' {
+    Test-Case 'shader heap query keeps string[] for scuba-engine.exe and variants, and UI passes active ExePath (#42)' {
         . (Get-TestFunction $setup 'Get-ShaderHeapQueryArgs')
         . (Get-TestFunction $setup 'Parse-ShaderHeapMb')
-        . (Get-TestFunction $setup 'Get-ActiveSuspectExe')
+        . (Get-TestFunction $setup 'Get-ActiveScubaExe')
 
-        # Single-element victory-suspect.exe query MUST remain [string[]] (never unwrapped to scalar [string] on PS 5.1).
+        # Single-element scuba-engine.exe query MUST remain [string[]] (never unwrapped to scalar [string] on PS 5.1).
         $argsDefault = Get-ShaderHeapQueryArgs ''
         Assert-Equal $true ($argsDefault -is [string[]])
         Assert-Equal 1 $argsDefault.Count
         Assert-Equal 'nv-profile' $argsDefault[0]
 
-        $argsV3 = Get-ShaderHeapQueryArgs 'C:\suspect\bin\victory-suspect.exe'
+        $argsV3 = Get-ShaderHeapQueryArgs 'C:\scuba\bin\scuba-engine.exe'
         Assert-Equal $true ($argsV3 -is [string[]])
         Assert-Equal 1 $argsV3.Count
         Assert-Equal 'nv-profile' $argsV3[0]
 
-        $argsZ5 = Get-ShaderHeapQueryArgs 'C:\suspect\bin\victory-suspect-znver5.exe'
+        $argsZ5 = Get-ShaderHeapQueryArgs 'C:\scuba\bin\scuba-engine-znver5.exe'
         Assert-Equal $true ($argsZ5 -is [string[]])
         Assert-Equal 3 $argsZ5.Count
-        Assert-Equal 'nv-profile --exe victory-suspect-znver5.exe' ($argsZ5 -join ' ')
+        Assert-Equal 'nv-profile --exe scuba-engine-znver5.exe' ($argsZ5 -join ' ')
 
-        $argsAdl = Get-ShaderHeapQueryArgs 'C:\suspect\bin\victory-suspect-alderlake.exe'
+        $argsAdl = Get-ShaderHeapQueryArgs 'C:\scuba\bin\scuba-engine-alderlake.exe'
         Assert-Equal $true ($argsAdl -is [string[]])
         Assert-Equal 3 $argsAdl.Count
-        Assert-Equal 'nv-profile --exe victory-suspect-alderlake.exe' ($argsAdl -join ' ')
+        Assert-Equal 'nv-profile --exe scuba-engine-alderlake.exe' ($argsAdl -join ' ')
 
-        # Verify Get-ShaderHeapMb explicitly types [string[]]$nvArgs and matches both victory-suspect.exe and victory-suspect-znver5.exe output.
+        # Verify Get-ShaderHeapMb explicitly types [string[]]$nvArgs and matches both scuba-engine.exe and scuba-engine-znver5.exe output.
         Assert-Equal $true ($setup.Extent.Text.Contains('[string[]]$nvArgs = Get-ShaderHeapQueryArgs $ExePath'))
-        Assert-Equal 2048 (Parse-ShaderHeapMb 'victory-suspect.exe: profile "Suspect (shader heap)", shader heap 2048 MiB (0x80000000)' 'C:\suspect\bin\victory-suspect.exe')
-        Assert-Equal 2048 (Parse-ShaderHeapMb 'victory-suspect-znver5.exe: profile "Suspect (shader heap)", shader heap 2048 MiB (0x80000000)' 'C:\suspect\bin\victory-suspect-znver5.exe')
-        Assert-Equal 0 (Parse-ShaderHeapMb 'victory-suspect.exe: profile "Suspect (shader heap)", shader heap 2048 MiB (0x80000000)' 'C:\suspect\bin\victory-suspect-znver5.exe')
+        Assert-Equal 2048 (Parse-ShaderHeapMb 'scuba-engine.exe: profile "Scuba (shader heap)", shader heap 2048 MiB (0x80000000)' 'C:\scuba\bin\scuba-engine.exe')
+        Assert-Equal 2048 (Parse-ShaderHeapMb 'scuba-engine-znver5.exe: profile "Scuba (shader heap)", shader heap 2048 MiB (0x80000000)' 'C:\scuba\bin\scuba-engine-znver5.exe')
+        Assert-Equal 0 (Parse-ShaderHeapMb 'scuba-engine.exe: profile "Scuba (shader heap)", shader heap 2048 MiB (0x80000000)' 'C:\scuba\bin\scuba-engine-znver5.exe')
 
-        # Verify Get-ActiveSuspectExe matches CPU variant and env.ini overrides cleanly.
+        # Verify Get-ActiveScubaExe matches CPU variant and env.ini overrides cleanly.
         $activeRoot = Join-Path $temp 'active-exe-test'
         $activeBin = Join-Path $activeRoot 'bin'
         New-Item -ItemType Directory -Force $activeBin | Out-Null
-        New-Item -ItemType File (Join-Path $activeBin 'victory-suspect.exe') | Out-Null
-        New-Item -ItemType File (Join-Path $activeBin 'victory-suspect-znver5.exe') | Out-Null
-        New-Item -ItemType File (Join-Path $activeBin 'victory-suspect-alderlake.exe') | Out-Null
-        Assert-Equal (Join-Path $activeBin 'victory-suspect-znver5.exe') (Get-ActiveSuspectExe -BinDir $activeBin -RootDir $activeRoot -IsZen5Override $true -IsAlderLakeOverride $false)
-        Assert-Equal (Join-Path $activeBin 'victory-suspect-alderlake.exe') (Get-ActiveSuspectExe -BinDir $activeBin -RootDir $activeRoot -IsZen5Override $false -IsAlderLakeOverride $true)
-        Assert-Equal (Join-Path $activeBin 'victory-suspect.exe') (Get-ActiveSuspectExe -BinDir $activeBin -RootDir $activeRoot -IsZen5Override $false -IsAlderLakeOverride $false)
+        New-Item -ItemType File (Join-Path $activeBin 'scuba-engine.exe') | Out-Null
+        New-Item -ItemType File (Join-Path $activeBin 'scuba-engine-znver5.exe') | Out-Null
+        New-Item -ItemType File (Join-Path $activeBin 'scuba-engine-alderlake.exe') | Out-Null
+        Assert-Equal (Join-Path $activeBin 'scuba-engine-znver5.exe') (Get-ActiveScubaExe -BinDir $activeBin -RootDir $activeRoot -IsZen5Override $true -IsAlderLakeOverride $false)
+        Assert-Equal (Join-Path $activeBin 'scuba-engine-alderlake.exe') (Get-ActiveScubaExe -BinDir $activeBin -RootDir $activeRoot -IsZen5Override $false -IsAlderLakeOverride $true)
+        Assert-Equal (Join-Path $activeBin 'scuba-engine.exe') (Get-ActiveScubaExe -BinDir $activeBin -RootDir $activeRoot -IsZen5Override $false -IsAlderLakeOverride $false)
         . (Get-TestFunction $setup 'Parse-CpuVariantOutput')
-        Assert-Equal (Join-Path $activeBin 'victory-suspect-znver5.exe') (Get-ActiveSuspectExe -BinDir $activeBin -RootDir $activeRoot -DetectedVariantOverride 'znver5')
-        Assert-Equal (Join-Path $activeBin 'victory-suspect-alderlake.exe') (Get-ActiveSuspectExe -BinDir $activeBin -RootDir $activeRoot -DetectedVariantOverride 'alderlake')
-        Assert-Equal (Join-Path $activeBin 'victory-suspect.exe') (Get-ActiveSuspectExe -BinDir $activeBin -RootDir $activeRoot -DetectedVariantOverride 'x86-64-v3')
-        Assert-Equal (Join-Path $activeBin 'victory-suspect.exe') (Get-ActiveSuspectExe -BinDir $activeBin -RootDir $activeRoot -DetectedVariantOverride 'bogus')
-        [IO.File]::WriteAllText((Join-Path $activeRoot 'env.ini'), 'SUSPECT_CPU_VARIANT = x86-64-v3')
-        Assert-Equal (Join-Path $activeBin 'victory-suspect.exe') (Get-ActiveSuspectExe -BinDir $activeBin -RootDir $activeRoot -IsZen5Override $true -IsAlderLakeOverride $false)
+        Assert-Equal (Join-Path $activeBin 'scuba-engine-znver5.exe') (Get-ActiveScubaExe -BinDir $activeBin -RootDir $activeRoot -DetectedVariantOverride 'znver5')
+        Assert-Equal (Join-Path $activeBin 'scuba-engine-alderlake.exe') (Get-ActiveScubaExe -BinDir $activeBin -RootDir $activeRoot -DetectedVariantOverride 'alderlake')
+        Assert-Equal (Join-Path $activeBin 'scuba-engine.exe') (Get-ActiveScubaExe -BinDir $activeBin -RootDir $activeRoot -DetectedVariantOverride 'x86-64-v3')
+        Assert-Equal (Join-Path $activeBin 'scuba-engine.exe') (Get-ActiveScubaExe -BinDir $activeBin -RootDir $activeRoot -DetectedVariantOverride 'bogus')
+        [IO.File]::WriteAllText((Join-Path $activeRoot 'env.ini'), 'SCUBA_CPU_VARIANT = x86-64-v3')
+        Assert-Equal (Join-Path $activeBin 'scuba-engine.exe') (Get-ActiveScubaExe -BinDir $activeBin -RootDir $activeRoot -IsZen5Override $true -IsAlderLakeOverride $false)
 
         # Verify launcher.ps1 never queries or sets shader heap without passing -ExePath.
         Assert-Equal $false ([regex]::IsMatch($launcher.Extent.Text, 'Get-ShaderHeapMb(?!\s+-ExePath)'))
@@ -1224,45 +1224,45 @@ try {
         $resolveScreen = Get-TestStatement $launch '^if \(\$resolution -eq ''monitor'' -and \$onLinux\)'
         $listedSizes = Get-TestStatement $launch '^\$listed ='
         $applySize = Get-TestStatement $launch '^if \(\$resolution -in \$listed\)'
-        $exportSize = Get-TestStatement $launch '^if \(\$resolution -ne ''default'' -and -not \$env:SUSPECT_RESOLUTION\)'
-        $resetEnv = Get-TestStatement $launch '^Get-ChildItem env:SUSPECT_\*'
+        $exportSize = Get-TestStatement $launch '^if \(\$resolution -ne ''default'' -and -not \$env:SCUBA_RESOLUTION\)'
+        $resetEnv = Get-TestStatement $launch '^Get-ChildItem env:SCUBA_\*'
         $envRead = Get-TestStatement $launch '^Set-EnvIni \(Join-Path \$here'
-        $previousScreen = $env:SUSPECT_LINUX_SCREEN
+        $previousScreen = $env:SCUBA_LINUX_SCREEN
         try {
             $onLinux = $true; $SeriesS = $false
             $opt = @{ resolution = 'monitor' }
             $resolution = $opt['resolution']
-            $env:SUSPECT_LINUX_SCREEN = '3840x2160'
+            $env:SCUBA_LINUX_SCREEN = '3840x2160'
             . $resolveScreen
             . $listedSizes
             . $applySize
             . $exportSize
             Assert-Equal '3840x2160' (Get-GameSettingValue (Read-GameSettingsFile $gameIniPath) 'resolution')
-            Assert-Equal $null $env:SUSPECT_RESOLUTION
+            Assert-Equal $null $env:SCUBA_RESOLUTION
 
             [IO.File]::WriteAllText($gameIniPath, 'resolution = 1920x1080 ; mine')
             $opt['resolution'] = 'monitor'
             $resolution = $opt['resolution']
-            $env:SUSPECT_RESOLUTION = '2560x1440'
+            $env:SCUBA_RESOLUTION = '2560x1440'
             $runtimeDefaults = @{}
-            function Get-ChildItem { Get-Item env:SUSPECT_RESOLUTION }
+            function Get-ChildItem { Get-Item env:SCUBA_RESOLUTION }
             . $resolveScreen
             . $applySize
             . $resetEnv
             . $exportSize
-            Assert-Equal '2560x1440' $env:SUSPECT_RESOLUTION
+            Assert-Equal '2560x1440' $env:SCUBA_RESOLUTION
             Assert-Equal 'resolution = 1920x1080 ; mine' ([IO.File]::ReadAllText($gameIniPath))
 
             $resolution = '5120x2160'
             . $applySize
             . $exportSize
-            Assert-Equal '2560x1440' $env:SUSPECT_RESOLUTION
-            [IO.File]::WriteAllText((Join-Path $here 'env.ini'), 'SUSPECT_RESOLUTION = 3440x1440')
+            Assert-Equal '2560x1440' $env:SCUBA_RESOLUTION
+            [IO.File]::WriteAllText((Join-Path $here 'env.ini'), 'SCUBA_RESOLUTION = 3440x1440')
             . $envRead
-            Assert-Equal '3440x1440' $env:SUSPECT_RESOLUTION
+            Assert-Equal '3440x1440' $env:SCUBA_RESOLUTION
         } finally {
-            [Environment]::SetEnvironmentVariable('SUSPECT_LINUX_SCREEN', $previousScreen)
-            [Environment]::SetEnvironmentVariable('SUSPECT_RESOLUTION', $null)
+            [Environment]::SetEnvironmentVariable('SCUBA_LINUX_SCREEN', $previousScreen)
+            [Environment]::SetEnvironmentVariable('SCUBA_RESOLUTION', $null)
         }
     }
 
@@ -1275,11 +1275,11 @@ try {
         $resolveScreen = Get-TestStatement $launch '^if \(\$resolution -eq ''monitor'' -and \$onLinux\)'
         $listedSizes = Get-TestStatement $launch '^\$listed ='
         $applySize = Get-TestStatement $launch '^if \(\$resolution -in \$listed\)'
-        $exportSize = Get-TestStatement $launch '^if \(\$resolution -ne ''default'' -and -not \$env:SUSPECT_RESOLUTION\)'
+        $exportSize = Get-TestStatement $launch '^if \(\$resolution -ne ''default'' -and -not \$env:SCUBA_RESOLUTION\)'
         $bin = $Bin; $here = $LauncherRoot; $tool = $false; $SeriesS = $false; $onLinux = $true
         $startupProfile = @{ Source = 'explicit'; PersistAuto = $false }
-        $previousScreen = $env:SUSPECT_LINUX_SCREEN
-        $previousResolution = $env:SUSPECT_RESOLUTION
+        $previousScreen = $env:SCUBA_LINUX_SCREEN
+        $previousResolution = $env:SCUBA_RESOLUTION
         try {
             . $listedSizes
             foreach ($Profile in 'Default', 'PS5 Pro') {
@@ -1288,8 +1288,8 @@ try {
                 Assert-Equal $true ($preset.Lines -ccontains 'resolution = default')
                 foreach ($size in '3840x2160', '2560x1440', '1920x1080', '5120x2160', '3440x1440') {
                     $gameIniPath = Join-Path $temp "resolution-$Profile-$size.ini"
-                    $env:SUSPECT_LINUX_SCREEN = $size
-                    [Environment]::SetEnvironmentVariable('SUSPECT_RESOLUTION', $null)
+                    $env:SCUBA_LINUX_SCREEN = $size
+                    [Environment]::SetEnvironmentVariable('SCUBA_RESOLUTION', $null)
                     $options = Read-TestOptions $bundled
                     $opt = $options.Values; $fromIni = $options.Explicit
                     . $profileBlock
@@ -1302,11 +1302,11 @@ try {
                     $savedSize = Get-GameSettingValue (Read-GameSettingsFile $gameIniPath) 'resolution'
                     if ($size -in '5120x2160', '3440x1440') {
                         Assert-Equal 'default' $savedSize
-                        Assert-Equal $size $env:SUSPECT_RESOLUTION
+                        Assert-Equal $size $env:SCUBA_RESOLUTION
                     } else {
                         Assert-Equal 'default' $opt['resolution']
                         Assert-Equal $size $savedSize
-                        Assert-Equal $null $env:SUSPECT_RESOLUTION
+                        Assert-Equal $null $env:SCUBA_RESOLUTION
                     }
                 }
 
@@ -1332,8 +1332,8 @@ try {
                 Assert-Equal $true ($preset.Lines -ccontains "resolution = $($pair[1])")
             }
         } finally {
-            [Environment]::SetEnvironmentVariable('SUSPECT_LINUX_SCREEN', $previousScreen)
-            [Environment]::SetEnvironmentVariable('SUSPECT_RESOLUTION', $previousResolution)
+            [Environment]::SetEnvironmentVariable('SCUBA_LINUX_SCREEN', $previousScreen)
+            [Environment]::SetEnvironmentVariable('SCUBA_RESOLUTION', $previousResolution)
         }
     }
 
@@ -1356,22 +1356,22 @@ try {
         Assert-Equal 'off' $opt['rt_experimental']
         Assert-Equal 'off' $opt['rr_rt_blend']
         $setBeerRr = Get-TestStatement $launch '^if \(\$opt\[''rr_raw''\] -eq ''on''\)'
-        $priorRaw = $env:SUSPECT_RR_RAW
-        $priorTitle = $env:SUSPECT_RR_RAW_TITLE
+        $priorRaw = $env:SCUBA_RR_RAW
+        $priorTitle = $env:SCUBA_RR_RAW_TITLE
         try {
-            $env:SUSPECT_RR_RAW = $null
-            $env:SUSPECT_RR_RAW_TITLE = $null
+            $env:SCUBA_RR_RAW = $null
+            $env:SCUBA_RR_RAW_TITLE = $null
             $curUpscaler = Get-GameSettingValue $rows 'upscaler'
             Assert-Equal 'dlss-rr' $curUpscaler
             . $setBeerRr
-            Assert-Equal '1' $env:SUSPECT_RR_RAW
-            Assert-Equal 'beer' $env:SUSPECT_RR_RAW_TITLE
-            $env:SUSPECT_RR_RAW_TITLE = 'hooks'
+            Assert-Equal '1' $env:SCUBA_RR_RAW
+            Assert-Equal 'beer' $env:SCUBA_RR_RAW_TITLE
+            $env:SCUBA_RR_RAW_TITLE = 'hooks'
             . $setBeerRr
-            Assert-Equal 'hooks' $env:SUSPECT_RR_RAW_TITLE
+            Assert-Equal 'hooks' $env:SCUBA_RR_RAW_TITLE
         } finally {
-            [Environment]::SetEnvironmentVariable('SUSPECT_RR_RAW', $priorRaw)
-            [Environment]::SetEnvironmentVariable('SUSPECT_RR_RAW_TITLE', $priorTitle)
+            [Environment]::SetEnvironmentVariable('SCUBA_RR_RAW', $priorRaw)
+            [Environment]::SetEnvironmentVariable('SCUBA_RR_RAW_TITLE', $priorTitle)
         }
         Assert-Equal 'ultra' (Get-GameSettingValue $rows 'bvh_quality')
         Assert-Equal 'high' (Get-GameSettingValue $rows 'global_illumination_quality')
@@ -1464,7 +1464,7 @@ try {
         $opt = (Read-TestOptions $optsIni).Values
         . (Get-TestStatement $launch '^\$displayMode =')
         . (Get-TestStatement $launch '^if \(\$displayMode\)')
-        Assert-Equal 'borderless' $env:SUSPECT_DISPLAY_MODE
+        Assert-Equal 'borderless' $env:SCUBA_DISPLAY_MODE
         Assert-Equal $true (([IO.File]::ReadAllLines($gameIniPath)) -ccontains 'frame_rate = 120')
         Assert-Equal $true (([IO.File]::ReadAllLines($optsIni)) -ccontains 'borderless = menu # keep this note')
         Write-GameSettings $gameIniPath ([ordered]@{ borderless = 'off' })
@@ -1501,34 +1501,34 @@ try {
             @{ Streamline = 'on'; Multiplier = '2x'; Expected = 'streamline' },
             @{ Streamline = 'on'; Multiplier = '4x'; Expected = 'streamline' }
         )) {
-            Remove-Item Env:SUSPECT_FRAME_WARP, Env:SUSPECT_FRAME_WARP_BACKEND, Env:SUSPECT_FG_BACKEND -ErrorAction SilentlyContinue
+            Remove-Item Env:SCUBA_FRAME_WARP, Env:SCUBA_FRAME_WARP_BACKEND, Env:SCUBA_FG_BACKEND -ErrorAction SilentlyContinue
             [IO.File]::WriteAllText($optsIni, "streamline = $($case.Streamline)")
             $fgLines = @('frame_generator = dlss')
             if ($case.Multiplier) { $fgLines += "frame_generation = $($case.Multiplier)" }
             [IO.File]::WriteAllLines($fgIni, $fgLines)
             $opt = (Read-TestOptions $optsIni).Values
             Set-FrameGenerationEnvironment $opt $fgIni $binDir '' ([bool]$case.Xess) $emptyOverrides
-            Assert-Equal $case.Expected $env:SUSPECT_FG_BACKEND
+            Assert-Equal $case.Expected $env:SCUBA_FG_BACKEND
         }
         [IO.File]::WriteAllText($fgIni, 'frame_generator = dlss')
         foreach ($value in 'off', 'on') {
-            Remove-Item Env:SUSPECT_FRAME_WARP, Env:SUSPECT_FRAME_WARP_BACKEND, Env:SUSPECT_FG_BACKEND -ErrorAction SilentlyContinue
+            Remove-Item Env:SCUBA_FRAME_WARP, Env:SCUBA_FRAME_WARP_BACKEND, Env:SCUBA_FG_BACKEND -ErrorAction SilentlyContinue
             [IO.File]::WriteAllText($optsIni, "frame_warp = $value")
             $options = Read-TestOptions $optsIni
             $opt = $options.Values; $fromIni = $options.Explicit
             . $resolve; . $apply
             Set-FrameGenerationEnvironment $opt $fgIni $binDir '' $false $emptyOverrides
             if ($value -eq 'on') {
-                Assert-Equal 'on' $env:SUSPECT_FRAME_WARP
-                Assert-Equal 'native' $env:SUSPECT_FRAME_WARP_BACKEND
-                Assert-Equal 'native' $env:SUSPECT_FG_BACKEND
+                Assert-Equal 'on' $env:SCUBA_FRAME_WARP
+                Assert-Equal 'native' $env:SCUBA_FRAME_WARP_BACKEND
+                Assert-Equal 'native' $env:SCUBA_FG_BACKEND
             } else {
                 Assert-Equal 'auto' $opt['streamline']
-                Assert-Equal $null $env:SUSPECT_FRAME_WARP
-                Assert-Equal $null $env:SUSPECT_FG_BACKEND
+                Assert-Equal $null $env:SCUBA_FRAME_WARP
+                Assert-Equal $null $env:SCUBA_FG_BACKEND
             }
         }
-        Remove-Item Env:SUSPECT_FRAME_WARP, Env:SUSPECT_FRAME_WARP_BACKEND, Env:SUSPECT_FG_BACKEND
+        Remove-Item Env:SCUBA_FRAME_WARP, Env:SCUBA_FRAME_WARP_BACKEND, Env:SCUBA_FG_BACKEND
         Assert-Equal 'off' (Read-TestOptions $bundled).Values.frame_warp
         Assert-Equal $true ($launcher.Extent.Text.Contains("Add-Choice 'frame_warp' 'Reflex 2 Frame Warp'"))
     }
@@ -1536,21 +1536,21 @@ try {
     Test-Case 'runtime switches use the shipping defaults and allow shell and env.ini overrides' {
         . (Get-TestStatement $launch '^\$runtimeDefaults =')
         Assert-Equal $runtimeKeys.Count $runtimeDefaults.Count
-        Assert-Equal $false ($runtimeDefaults.Contains('SUSPECT_DESC_WAIT_ON_ADDR'))
-        $reset = Get-TestStatement $launch '^Get-ChildItem env:SUSPECT_\*'
+        Assert-Equal $false ($runtimeDefaults.Contains('SCUBA_DESC_WAIT_ON_ADDR'))
+        $reset = Get-TestStatement $launch '^Get-ChildItem env:SCUBA_\*'
         $apply = Get-TestStatement $launch '^foreach \(\$key in \$runtimeDefaults\.Keys\)'
         # Limit the reset to the variables saved by this test.
         function Get-ChildItem { $runtimeKeys | ForEach-Object { Get-Item "env:$_" -ErrorAction SilentlyContinue } }
         . $apply
-        Assert-Equal 'auto' $env:SUSPECT_DISCARD_ZERO
-        Assert-Equal 'auto' $env:SUSPECT_GUEST_LARGE_PAGES
-        Assert-Equal 'full' $env:SUSPECT_PREWARM_TIER
-        Assert-Equal 'prio' $env:SUSPECT_SMT_POLICY
-        Assert-Equal $null $env:SUSPECT_SHADER_TUNE_JSON
-        $env:SUSPECT_DISCARD_ZERO = 'off'
-        $env:SUSPECT_GUEST_LARGE_PAGES = '0'
-        $env:SUSPECT_PREWARM_TIER = 'essential'
-        $env:SUSPECT_SMT_POLICY = 'hybrid-auto'
+        Assert-Equal 'auto' $env:SCUBA_DISCARD_ZERO
+        Assert-Equal 'auto' $env:SCUBA_GUEST_LARGE_PAGES
+        Assert-Equal 'full' $env:SCUBA_PREWARM_TIER
+        Assert-Equal 'prio' $env:SCUBA_SMT_POLICY
+        Assert-Equal $null $env:SCUBA_SHADER_TUNE_JSON
+        $env:SCUBA_DISCARD_ZERO = 'off'
+        $env:SCUBA_GUEST_LARGE_PAGES = '0'
+        $env:SCUBA_PREWARM_TIER = 'essential'
+        $env:SCUBA_SMT_POLICY = 'hybrid-auto'
         foreach ($name in $runtimeOn) {
             Assert-Equal '1' ([Environment]::GetEnvironmentVariable($name))
             [Environment]::SetEnvironmentVariable($name, '0')
@@ -1565,57 +1565,57 @@ try {
             Assert-Equal $null ([Environment]::GetEnvironmentVariable($name))
             [Environment]::SetEnvironmentVariable($name, $runtimeNull[$name])
         }
-        $env:SUSPECT_JOIN_WAKE = 'report'
-        $env:SUSPECT_SHADER_TUNE_JSON = 'off'
+        $env:SCUBA_JOIN_WAKE = 'report'
+        $env:SCUBA_SHADER_TUNE_JSON = 'off'
         . $reset
         . $apply
-        Assert-Equal 'off' $env:SUSPECT_DISCARD_ZERO
-        Assert-Equal '0' $env:SUSPECT_GUEST_LARGE_PAGES
-        Assert-Equal 'essential' $env:SUSPECT_PREWARM_TIER
-        Assert-Equal 'hybrid-auto' $env:SUSPECT_SMT_POLICY
+        Assert-Equal 'off' $env:SCUBA_DISCARD_ZERO
+        Assert-Equal '0' $env:SCUBA_GUEST_LARGE_PAGES
+        Assert-Equal 'essential' $env:SCUBA_PREWARM_TIER
+        Assert-Equal 'hybrid-auto' $env:SCUBA_SMT_POLICY
         foreach ($name in $runtimeOn) {
-            Assert-Equal $(if ($name -eq 'SUSPECT_JOIN_WAKE') { 'report' } else { '0' }) ([Environment]::GetEnvironmentVariable($name))
+            Assert-Equal $(if ($name -eq 'SCUBA_JOIN_WAKE') { 'report' } else { '0' }) ([Environment]::GetEnvironmentVariable($name))
         }
         foreach ($name in $runtimeOff) { Assert-Equal '1' ([Environment]::GetEnvironmentVariable($name)) }
-        Assert-Equal 'off' $env:SUSPECT_SHADER_TUNE_JSON
+        Assert-Equal 'off' $env:SCUBA_SHADER_TUNE_JSON
         foreach ($name in $runtimeNull.Keys) {
             Assert-Equal $runtimeNull[$name] ([Environment]::GetEnvironmentVariable($name))
         }
-        $env:SUSPECT_GUEST_LARGE_PAGES = '1'
+        $env:SCUBA_GUEST_LARGE_PAGES = '1'
         . $reset
         . $apply
-        Assert-Equal '1' $env:SUSPECT_GUEST_LARGE_PAGES
-        $iniOverrides = @('SUSPECT_DISCARD_ZERO = pooled', 'SUSPECT_PREWARM_TIER = full', 'SUSPECT_SHADER_TUNE_JSON = named.json',
-            'SUSPECT_SMT_POLICY = 0', 'SUSPECT_GUEST_LARGE_PAGES = 0')
+        Assert-Equal '1' $env:SCUBA_GUEST_LARGE_PAGES
+        $iniOverrides = @('SCUBA_DISCARD_ZERO = pooled', 'SCUBA_PREWARM_TIER = full', 'SCUBA_SHADER_TUNE_JSON = named.json',
+            'SCUBA_SMT_POLICY = 0', 'SCUBA_GUEST_LARGE_PAGES = 0')
         $iniOverrides += $runtimeOn | ForEach-Object { "$_ = 1" }
         $iniOverrides += $runtimeOff | ForEach-Object { "$_ = 0" }
         $iniOverrides += $runtimeNull.Keys | ForEach-Object { "$_ = 1" }
         [IO.File]::WriteAllLines($envIni, [string[]]$iniOverrides)
         Set-EnvIni $envIni
-        Assert-Equal 'pooled' $env:SUSPECT_DISCARD_ZERO
-        Assert-Equal '0' $env:SUSPECT_GUEST_LARGE_PAGES
-        Assert-Equal 'full' $env:SUSPECT_PREWARM_TIER
-        Assert-Equal 'named.json' $env:SUSPECT_SHADER_TUNE_JSON
-        Assert-Equal '0' $env:SUSPECT_SMT_POLICY
+        Assert-Equal 'pooled' $env:SCUBA_DISCARD_ZERO
+        Assert-Equal '0' $env:SCUBA_GUEST_LARGE_PAGES
+        Assert-Equal 'full' $env:SCUBA_PREWARM_TIER
+        Assert-Equal 'named.json' $env:SCUBA_SHADER_TUNE_JSON
+        Assert-Equal '0' $env:SCUBA_SMT_POLICY
         foreach ($name in $runtimeOn) { Assert-Equal '1' ([Environment]::GetEnvironmentVariable($name)) }
         foreach ($name in $runtimeOff) { Assert-Equal '0' ([Environment]::GetEnvironmentVariable($name)) }
         foreach ($name in $runtimeNull.Keys) { Assert-Equal '1' ([Environment]::GetEnvironmentVariable($name)) }
 
-        [IO.File]::WriteAllText($envIni, 'SUSPECT_READONLY_EXTENT_CACHE = 1')
+        [IO.File]::WriteAllText($envIni, 'SCUBA_READONLY_EXTENT_CACHE = 1')
         Set-EnvIni $envIni
-        Assert-Equal '1' $env:SUSPECT_READONLY_EXTENT_CACHE
+        Assert-Equal '1' $env:SCUBA_READONLY_EXTENT_CACHE
     }
 
     Test-Case 'lighting split defers to the engine default-off and accepts inherited or env.ini opt-ins' {
         $defaults = Read-TestRuntime 65536
-        Assert-Equal $null $defaults.SUSPECT_LIGHTING_SPLIT_4WAY
-        Assert-Equal $null $defaults.SUSPECT_LIGHTING_SPLIT
-        Assert-Equal $null $defaults.SUSPECT_LIGHTING_SPLIT_3WAY
-        $shell = Read-TestRuntime 65536 -Inherited @{ SUSPECT_LIGHTING_SPLIT = '1'; SUSPECT_LIGHTING_SPLIT_4WAY = '1' }
-        Assert-Equal '1' $shell.SUSPECT_LIGHTING_SPLIT
-        Assert-Equal '1' $shell.SUSPECT_LIGHTING_SPLIT_4WAY
-        $ini = Read-TestRuntime 65536 -Inherited @{ SUSPECT_LIGHTING_SPLIT_4WAY = '1' } -EnvLines 'SUSPECT_LIGHTING_SPLIT_4WAY = 0'
-        Assert-Equal '0' $ini.SUSPECT_LIGHTING_SPLIT_4WAY
+        Assert-Equal $null $defaults.SCUBA_LIGHTING_SPLIT_4WAY
+        Assert-Equal $null $defaults.SCUBA_LIGHTING_SPLIT
+        Assert-Equal $null $defaults.SCUBA_LIGHTING_SPLIT_3WAY
+        $shell = Read-TestRuntime 65536 -Inherited @{ SCUBA_LIGHTING_SPLIT = '1'; SCUBA_LIGHTING_SPLIT_4WAY = '1' }
+        Assert-Equal '1' $shell.SCUBA_LIGHTING_SPLIT
+        Assert-Equal '1' $shell.SCUBA_LIGHTING_SPLIT_4WAY
+        $ini = Read-TestRuntime 65536 -Inherited @{ SCUBA_LIGHTING_SPLIT_4WAY = '1' } -EnvLines 'SCUBA_LIGHTING_SPLIT_4WAY = 0'
+        Assert-Equal '0' $ini.SCUBA_LIGHTING_SPLIT_4WAY
     }
 
     Test-Case 'RAM probe uses Windows visible memory in MiB and honors the launch override' {
@@ -1634,13 +1634,13 @@ try {
     Test-Case 'legacy memory saver is inert and pipeline hold all follows the RAM tier' {
         $options = @('memory_saver = on', 'pipeline_hold = all')
         $runtime = Read-TestRuntime 65536 -OptionLines $options
-        Assert-Equal 'full' $runtime.SUSPECT_PREWARM_TIER
-        Assert-Equal '1' $runtime.SUSPECT_KEEP_LASTING_PIPELINES
-        Assert-Equal $null $runtime.SUSPECT_INFLATE_CACHE_MB
+        Assert-Equal 'full' $runtime.SCUBA_PREWARM_TIER
+        Assert-Equal '1' $runtime.SCUBA_KEEP_LASTING_PIPELINES
+        Assert-Equal $null $runtime.SCUBA_INFLATE_CACHE_MB
         $runtime = Read-TestRuntime 32500 -OptionLines $options
-        Assert-Equal 'full' $runtime.SUSPECT_PREWARM_TIER
-        Assert-Equal '0' $runtime.SUSPECT_KEEP_LASTING_PIPELINES
-        Assert-Equal '192' $runtime.SUSPECT_INFLATE_CACHE_MB
+        Assert-Equal 'full' $runtime.SCUBA_PREWARM_TIER
+        Assert-Equal '0' $runtime.SCUBA_KEEP_LASTING_PIPELINES
+        Assert-Equal '192' $runtime.SCUBA_INFLATE_CACHE_MB
     }
 
     Test-Case 'RAM auto-tier reduces retention through 32 GiB and limits the cache only in its target range' {
@@ -1648,19 +1648,19 @@ try {
         $cacheByRamMb = [ordered]@{ '12288' = $null; '16000' = $null; '16384' = $null; '22527' = $null; '22528' = '192'; '32500' = '192'; '32768' = '192' }
         foreach ($ramMb in $cacheByRamMb.Keys) {
             $runtime = Read-TestRuntime ([int64]$ramMb)
-            Assert-Equal '0' $runtime.SUSPECT_KEEP_LASTING_PIPELINES
-            Assert-Equal '1' $runtime.SUSPECT_KEEP_DRAWN_PIPELINES
-            Assert-Equal $cacheByRamMb[$ramMb] $runtime.SUSPECT_INFLATE_CACHE_MB
-            Assert-Equal 'full' $runtime.SUSPECT_PREWARM_TIER
+            Assert-Equal '0' $runtime.SCUBA_KEEP_LASTING_PIPELINES
+            Assert-Equal '1' $runtime.SCUBA_KEEP_DRAWN_PIPELINES
+            Assert-Equal $cacheByRamMb[$ramMb] $runtime.SCUBA_INFLATE_CACHE_MB
+            Assert-Equal 'full' $runtime.SCUBA_PREWARM_TIER
         }
     }
 
     Test-Case 'RAM above 32 GiB uses full prewarm and retention and leaves the engine cache tier in effect' {
         foreach ($ramMb in 32769, 36864, 48128, 49152, 65536, 131072) {
             $runtime = Read-TestRuntime $ramMb
-            Assert-Equal '1' $runtime.SUSPECT_KEEP_LASTING_PIPELINES
-            Assert-Equal $null $runtime.SUSPECT_INFLATE_CACHE_MB
-            Assert-Equal 'full' $runtime.SUSPECT_PREWARM_TIER
+            Assert-Equal '1' $runtime.SCUBA_KEEP_LASTING_PIPELINES
+            Assert-Equal $null $runtime.SCUBA_INFLATE_CACHE_MB
+            Assert-Equal 'full' $runtime.SCUBA_PREWARM_TIER
         }
     }
 
@@ -1668,24 +1668,24 @@ try {
         function Get-CimInstance { $cimResult }
         foreach ($cimResult in @($null, @{ TotalVisibleMemorySize = $null }, @{ TotalVisibleMemorySize = 0 })) {
             $runtime = Read-TestRuntime -1
-            Assert-Equal '1' $runtime.SUSPECT_KEEP_LASTING_PIPELINES
-            Assert-Equal $null $runtime.SUSPECT_INFLATE_CACHE_MB
-            Assert-Equal 'full' $runtime.SUSPECT_PREWARM_TIER
+            Assert-Equal '1' $runtime.SCUBA_KEEP_LASTING_PIPELINES
+            Assert-Equal $null $runtime.SCUBA_INFLATE_CACHE_MB
+            Assert-Equal 'full' $runtime.SCUBA_PREWARM_TIER
         }
         $cimResult = @{ TotalVisibleMemorySize = 33280000 }
         $runtime = Read-TestRuntime -1 -OnLinux
-        Assert-Equal '1' $runtime.SUSPECT_KEEP_LASTING_PIPELINES
-        Assert-Equal $null $runtime.SUSPECT_INFLATE_CACHE_MB
-        Assert-Equal 'full' $runtime.SUSPECT_PREWARM_TIER
+        Assert-Equal '1' $runtime.SCUBA_KEEP_LASTING_PIPELINES
+        Assert-Equal $null $runtime.SCUBA_INFLATE_CACHE_MB
+        Assert-Equal 'full' $runtime.SCUBA_PREWARM_TIER
     }
 
     Test-Case 'Memory mode Auto keeps the zero-cost RAM tiers at every boundary and treats missing, blank and invalid values as Auto' {
         foreach ($ramMb in 0, 15359, 15360, 16384, 16385, 22527, 22528, 32768, 32769) {
             $expected = @{
-                SUSPECT_PREWARM_TIER = 'full'
-                SUSPECT_KEEP_DRAWN_PIPELINES = '1'
-                SUSPECT_KEEP_LASTING_PIPELINES = $(if ($ramMb -gt 0 -and $ramMb -le 32768) { '0' } else { '1' })
-                SUSPECT_INFLATE_CACHE_MB = $(if ($ramMb -ge 22528 -and $ramMb -le 32768) { '192' } else { $null })
+                SCUBA_PREWARM_TIER = 'full'
+                SCUBA_KEEP_DRAWN_PIPELINES = '1'
+                SCUBA_KEEP_LASTING_PIPELINES = $(if ($ramMb -gt 0 -and $ramMb -le 32768) { '0' } else { '1' })
+                SCUBA_INFLATE_CACHE_MB = $(if ($ramMb -ge 22528 -and $ramMb -le 32768) { '192' } else { $null })
                 MIMALLOC_PURGE_DELAY = $(if ($ramMb -gt 0 -and $ramMb -le 16384) { '10' } else { $null })
             }
             foreach ($lines in @(@(), @('low_memory = off'), @('low_memory = OFF'), @('low_memory ='), @('low_memory = maybe'))) {
@@ -1697,9 +1697,9 @@ try {
 
     Test-Case 'Memory mode Low RAM derives every trimmed cache at 16, 32 and 64 GiB and unknown RAM' {
         $lowRam = @{
-            SUSPECT_PREWARM_TIER = 'essential'; SUSPECT_KEEP_DRAWN_PIPELINES = '1'; SUSPECT_KEEP_LASTING_PIPELINES = '0'
-            SUSPECT_SHED_DXIL = '1'; SUSPECT_INFLATE_CACHE_MB = '0'; SUSPECT_TEX_UPLOAD_BOUND_MB = '64'
-            SUSPECT_COPY_SLABS_MB = '64'; SUSPECT_WC_KEEP = '16'; MIMALLOC_PURGE_DELAY = '10'
+            SCUBA_PREWARM_TIER = 'essential'; SCUBA_KEEP_DRAWN_PIPELINES = '1'; SCUBA_KEEP_LASTING_PIPELINES = '0'
+            SCUBA_SHED_DXIL = '1'; SCUBA_INFLATE_CACHE_MB = '0'; SCUBA_TEX_UPLOAD_BOUND_MB = '64'
+            SCUBA_COPY_SLABS_MB = '64'; SCUBA_WC_KEEP = '16'; MIMALLOC_PURGE_DELAY = '10'
         }
         foreach ($ramMb in 0, 15359, 16384, 32768, 65536) {
             foreach ($lines in @(@('low_memory = on'), @('low_memory = ON', 'pipeline_hold = all'), @('low_memory = on', 'pipeline_hold = drawn'))) {
@@ -1733,14 +1733,14 @@ try {
 
     Test-Case 'Memory mode yields to shell values, env.ini values and env.ini blanks for every memory variable' {
         $shell = @{
-            SUSPECT_PREWARM_TIER = 'full'; SUSPECT_KEEP_DRAWN_PIPELINES = '0'; SUSPECT_KEEP_LASTING_PIPELINES = '1'
-            SUSPECT_SHED_DXIL = '0'; SUSPECT_INFLATE_CACHE_MB = '256'; SUSPECT_TEX_UPLOAD_BOUND_MB = '512'
-            SUSPECT_COPY_SLABS_MB = '128'; SUSPECT_WC_KEEP = 'off'; MIMALLOC_PURGE_DELAY = '50'
+            SCUBA_PREWARM_TIER = 'full'; SCUBA_KEEP_DRAWN_PIPELINES = '0'; SCUBA_KEEP_LASTING_PIPELINES = '1'
+            SCUBA_SHED_DXIL = '0'; SCUBA_INFLATE_CACHE_MB = '256'; SCUBA_TEX_UPLOAD_BOUND_MB = '512'
+            SCUBA_COPY_SLABS_MB = '128'; SCUBA_WC_KEEP = 'off'; MIMALLOC_PURGE_DELAY = '50'
         }
         $ini = @{
-            SUSPECT_PREWARM_TIER = 'essential'; SUSPECT_KEEP_DRAWN_PIPELINES = '1'; SUSPECT_KEEP_LASTING_PIPELINES = '0'
-            SUSPECT_SHED_DXIL = 'on'; SUSPECT_INFLATE_CACHE_MB = '384'; SUSPECT_TEX_UPLOAD_BOUND_MB = '96'
-            SUSPECT_COPY_SLABS_MB = '32'; SUSPECT_WC_KEEP = '1'; MIMALLOC_PURGE_DELAY = '25'
+            SCUBA_PREWARM_TIER = 'essential'; SCUBA_KEEP_DRAWN_PIPELINES = '1'; SCUBA_KEEP_LASTING_PIPELINES = '0'
+            SCUBA_SHED_DXIL = 'on'; SCUBA_INFLATE_CACHE_MB = '384'; SCUBA_TEX_UPLOAD_BOUND_MB = '96'
+            SCUBA_COPY_SLABS_MB = '32'; SCUBA_WC_KEEP = '1'; MIMALLOC_PURGE_DELAY = '25'
         }
         $iniLines = @($memoryModeKeys | ForEach-Object { "$_ = $($ini[$_])" })
         $blankLines = @($memoryModeKeys | ForEach-Object { "$_ =" })
@@ -1770,14 +1770,14 @@ try {
         try {
             $low = Read-TestRuntime 32768 -OptionLines 'low_memory = on'
             foreach ($name in $memoryModeKeys) { [Environment]::SetEnvironmentVariable($name, $low[$name]) }
-            Assert-Equal ('memory mode: Low RAM (SUSPECT_PREWARM_TIER=essential, SUSPECT_KEEP_DRAWN_PIPELINES=1, ' +
-                'SUSPECT_KEEP_LASTING_PIPELINES=0, SUSPECT_SHED_DXIL=1, SUSPECT_INFLATE_CACHE_MB=0, SUSPECT_TEX_UPLOAD_BOUND_MB=64, ' +
-                'SUSPECT_COPY_SLABS_MB=64, SUSPECT_WC_KEEP=16, MIMALLOC_PURGE_DELAY=10)') (Get-MemoryModeSummary @{ low_memory = 'on' })
+            Assert-Equal ('memory mode: Low RAM (SCUBA_PREWARM_TIER=essential, SCUBA_KEEP_DRAWN_PIPELINES=1, ' +
+                'SCUBA_KEEP_LASTING_PIPELINES=0, SCUBA_SHED_DXIL=1, SCUBA_INFLATE_CACHE_MB=0, SCUBA_TEX_UPLOAD_BOUND_MB=64, ' +
+                'SCUBA_COPY_SLABS_MB=64, SCUBA_WC_KEEP=16, MIMALLOC_PURGE_DELAY=10)') (Get-MemoryModeSummary @{ low_memory = 'on' })
             $auto = Read-TestRuntime 65536
             foreach ($name in $memoryModeKeys) { [Environment]::SetEnvironmentVariable($name, $auto[$name]) }
-            Assert-Equal ('memory mode: Auto (SUSPECT_PREWARM_TIER=full, SUSPECT_KEEP_DRAWN_PIPELINES=1, ' +
-                'SUSPECT_KEEP_LASTING_PIPELINES=1, SUSPECT_SHED_DXIL=engine default, SUSPECT_INFLATE_CACHE_MB=engine default, ' +
-                'SUSPECT_TEX_UPLOAD_BOUND_MB=engine default, SUSPECT_COPY_SLABS_MB=engine default, SUSPECT_WC_KEEP=engine default, ' +
+            Assert-Equal ('memory mode: Auto (SCUBA_PREWARM_TIER=full, SCUBA_KEEP_DRAWN_PIPELINES=1, ' +
+                'SCUBA_KEEP_LASTING_PIPELINES=1, SCUBA_SHED_DXIL=engine default, SCUBA_INFLATE_CACHE_MB=engine default, ' +
+                'SCUBA_TEX_UPLOAD_BOUND_MB=engine default, SCUBA_COPY_SLABS_MB=engine default, SCUBA_WC_KEEP=engine default, ' +
                 'MIMALLOC_PURGE_DELAY=engine default)') (Get-MemoryModeSummary @{ low_memory = 'off' })
         } finally {
             foreach ($name in $memoryModeKeys) { [Environment]::SetEnvironmentVariable($name, $previous[$name]) }
@@ -1830,39 +1830,39 @@ try {
     Test-Case 'low memory opts into essential prewarm and lower RAM use with env overrides' {
         $options = @('low_memory = on', 'pipeline_hold = all')
         $runtime = Read-TestRuntime 65536 -OptionLines $options
-        Assert-Equal '0' $runtime.SUSPECT_KEEP_LASTING_PIPELINES
-        Assert-Equal 'essential' $runtime.SUSPECT_PREWARM_TIER
-        Assert-Equal '0' $runtime.SUSPECT_INFLATE_CACHE_MB
-        Assert-Equal '0' (Read-TestRuntime 15360 -OptionLines $options).SUSPECT_INFLATE_CACHE_MB
+        Assert-Equal '0' $runtime.SCUBA_KEEP_LASTING_PIPELINES
+        Assert-Equal 'essential' $runtime.SCUBA_PREWARM_TIER
+        Assert-Equal '0' $runtime.SCUBA_INFLATE_CACHE_MB
+        Assert-Equal '0' (Read-TestRuntime 15360 -OptionLines $options).SCUBA_INFLATE_CACHE_MB
         foreach ($ramMb in 0, 12288, 15359) {
             $runtime = Read-TestRuntime $ramMb -OptionLines $options
-            Assert-Equal '0' $runtime.SUSPECT_KEEP_LASTING_PIPELINES
-            Assert-Equal 'essential' $runtime.SUSPECT_PREWARM_TIER
-            Assert-Equal '0' $runtime.SUSPECT_INFLATE_CACHE_MB
+            Assert-Equal '0' $runtime.SCUBA_KEEP_LASTING_PIPELINES
+            Assert-Equal 'essential' $runtime.SCUBA_PREWARM_TIER
+            Assert-Equal '0' $runtime.SCUBA_INFLATE_CACHE_MB
         }
-        $inherited = @{ SUSPECT_KEEP_LASTING_PIPELINES = '1'; SUSPECT_PREWARM_TIER = 'full'; SUSPECT_INFLATE_CACHE_MB = '256' }
+        $inherited = @{ SCUBA_KEEP_LASTING_PIPELINES = '1'; SCUBA_PREWARM_TIER = 'full'; SCUBA_INFLATE_CACHE_MB = '256' }
         $runtime = Read-TestRuntime 65536 -OptionLines $options -Inherited $inherited
-        Assert-Equal '1' $runtime.SUSPECT_KEEP_LASTING_PIPELINES
-        Assert-Equal 'full' $runtime.SUSPECT_PREWARM_TIER
-        Assert-Equal '256' $runtime.SUSPECT_INFLATE_CACHE_MB
+        Assert-Equal '1' $runtime.SCUBA_KEEP_LASTING_PIPELINES
+        Assert-Equal 'full' $runtime.SCUBA_PREWARM_TIER
+        Assert-Equal '256' $runtime.SCUBA_INFLATE_CACHE_MB
         $runtime = Read-TestRuntime 65536 -OptionLines $options -Inherited $inherited -EnvLines @(
-            'SUSPECT_KEEP_LASTING_PIPELINES = 0', 'SUSPECT_PREWARM_TIER = essential', 'SUSPECT_INFLATE_CACHE_MB = 384'
+            'SCUBA_KEEP_LASTING_PIPELINES = 0', 'SCUBA_PREWARM_TIER = essential', 'SCUBA_INFLATE_CACHE_MB = 384'
         )
-        Assert-Equal '0' $runtime.SUSPECT_KEEP_LASTING_PIPELINES
-        Assert-Equal 'essential' $runtime.SUSPECT_PREWARM_TIER
-        Assert-Equal '384' $runtime.SUSPECT_INFLATE_CACHE_MB
+        Assert-Equal '0' $runtime.SCUBA_KEEP_LASTING_PIPELINES
+        Assert-Equal 'essential' $runtime.SCUBA_PREWARM_TIER
+        Assert-Equal '384' $runtime.SCUBA_INFLATE_CACHE_MB
     }
 
     Test-Case 'pipeline hold drawn skips retaining blocking pipelines and all follows the RAM tier' {
         $drawn = Read-TestRuntime 65536 -OptionLines 'pipeline_hold = drawn'
-        Assert-Equal '0' $drawn.SUSPECT_KEEP_LASTING_PIPELINES
-        Assert-Equal '1' $drawn.SUSPECT_KEEP_DRAWN_PIPELINES
-        Assert-Equal $null $drawn.SUSPECT_INFLATE_CACHE_MB
-        Assert-Equal 'full' $drawn.SUSPECT_PREWARM_TIER
+        Assert-Equal '0' $drawn.SCUBA_KEEP_LASTING_PIPELINES
+        Assert-Equal '1' $drawn.SCUBA_KEEP_DRAWN_PIPELINES
+        Assert-Equal $null $drawn.SCUBA_INFLATE_CACHE_MB
+        Assert-Equal 'full' $drawn.SCUBA_PREWARM_TIER
     }
 
     Test-Case 'async residency and diagnostics keep engine defaults and respect shell and env.ini values' {
-        $names = @('SUSPECT_ASYNC_RESIDENT', 'SUSPECT_RAM_TRIM', 'SUSPECT_STACKS_AT_KILL', 'SUSPECT_TITLE_WATCHDOG', 'SUSPECT_FIXUP_MISS_REPORT')
+        $names = @('SCUBA_ASYNC_RESIDENT', 'SCUBA_RAM_TRIM', 'SCUBA_STACKS_AT_KILL', 'SCUBA_TITLE_WATCHDOG', 'SCUBA_FIXUP_MISS_REPORT')
         $inherited = @{}
         foreach ($name in $names) { $inherited[$name] = '1' }
         $defaults = Read-TestRuntime 65536
@@ -1876,16 +1876,16 @@ try {
     }
 
     Test-Case 'card clock and lazy XMem commit preserve shell values and apply env.ini last' {
-        $inherited = @{ SUSPECT_CARD_CLOCK = '1'; SUSPECT_XMEM_LAZY_COMMIT = '0' }
+        $inherited = @{ SCUBA_CARD_CLOCK = '1'; SCUBA_XMEM_LAZY_COMMIT = '0' }
         $defaults = Read-TestRuntime 65536
         $shell = Read-TestRuntime 65536 -Inherited $inherited
-        $ini = Read-TestRuntime 65536 -Inherited $inherited -EnvLines @('SUSPECT_CARD_CLOCK = 0', 'SUSPECT_XMEM_LAZY_COMMIT = 1')
-        Assert-Equal '0' $defaults.SUSPECT_CARD_CLOCK
-        Assert-Equal '1' $defaults.SUSPECT_XMEM_LAZY_COMMIT
-        Assert-Equal '1' $shell.SUSPECT_CARD_CLOCK
-        Assert-Equal '0' $shell.SUSPECT_XMEM_LAZY_COMMIT
-        Assert-Equal '0' $ini.SUSPECT_CARD_CLOCK
-        Assert-Equal '1' $ini.SUSPECT_XMEM_LAZY_COMMIT
+        $ini = Read-TestRuntime 65536 -Inherited $inherited -EnvLines @('SCUBA_CARD_CLOCK = 0', 'SCUBA_XMEM_LAZY_COMMIT = 1')
+        Assert-Equal '0' $defaults.SCUBA_CARD_CLOCK
+        Assert-Equal '1' $defaults.SCUBA_XMEM_LAZY_COMMIT
+        Assert-Equal '1' $shell.SCUBA_CARD_CLOCK
+        Assert-Equal '0' $shell.SCUBA_XMEM_LAZY_COMMIT
+        Assert-Equal '0' $ini.SCUBA_CARD_CLOCK
+        Assert-Equal '1' $ini.SCUBA_XMEM_LAZY_COMMIT
     }
 
     Test-Case 'Half-resolution UI only exposes default and off' {
@@ -1898,12 +1898,12 @@ try {
                 [IO.File]::WriteAllText($optsIni, "ui_half = $choice")
                 $opt = (Read-TestOptions $optsIni).Values
                 Assert-Equal $(if ($choice -eq 'off') { 'off' } else { 'default' }) $opt['ui_half']
-                $env:SUSPECT_UI_HALF = $null
+                $env:SCUBA_UI_HALF = $null
                 . $export
-                Assert-Equal $(if ($choice -eq 'off') { '0' } else { $null }) $env:SUSPECT_UI_HALF
+                Assert-Equal $(if ($choice -eq 'off') { '0' } else { $null }) $env:SCUBA_UI_HALF
             }
         } finally {
-            $env:SUSPECT_UI_HALF = $null
+            $env:SCUBA_UI_HALF = $null
             [IO.File]::WriteAllText($optsIni, '')
         }
     }
@@ -1911,12 +1911,12 @@ try {
     Test-Case 'shipping runtime defaults keep the bench-proven GPU and CPU picks on and no bundled file overrides them' {
         . (Get-TestStatement $launch '^\$runtimeDefaults =')
         $expected = [ordered]@{
-            SUSPECT_S3_FAST_CLEAR = '1'; SUSPECT_DISCARD_ZERO = 'auto'; SUSPECT_PREWARM_TIER = 'full'
-            SUSPECT_V2_DESC_FAST = '1'; SUSPECT_V2_BIND_DEDUP = '1'; SUSPECT_V2_NARROW_RT_BARRIERS = '1'
-            SUSPECT_V2_ALLOC_RECYCLE = '1'; SUSPECT_JOINWAKE_5DF640 = '1'; SUSPECT_MAIN_PRIO = '1'
-            SUSPECT_SUBRENDER_UNLOCK_WAKE = '1'; SUSPECT_BOOST_CAP = '1'; SUSPECT_PHASE_AWARE_SPIN = '1'
-            SUSPECT_SYSDEP_EXACT_WAKE = '1'; SUSPECT_SYSDEP_LINKED_RECHECK = '1'; SUSPECT_FIX_BOUND_SPLIT_RENDER_RES = '0'
-            SUSPECT_READONLY_EXTENT_CACHE = '0'; SUSPECT_SMT_POLICY = 'prio'
+            SCUBA_S3_FAST_CLEAR = '1'; SCUBA_DISCARD_ZERO = 'auto'; SCUBA_PREWARM_TIER = 'full'
+            SCUBA_V2_DESC_FAST = '1'; SCUBA_V2_BIND_DEDUP = '1'; SCUBA_V2_NARROW_RT_BARRIERS = '1'
+            SCUBA_V2_ALLOC_RECYCLE = '1'; SCUBA_JOINWAKE_5DF640 = '1'; SCUBA_MAIN_PRIO = '1'
+            SCUBA_SUBRENDER_UNLOCK_WAKE = '1'; SCUBA_BOOST_CAP = '1'; SCUBA_PHASE_AWARE_SPIN = '1'
+            SCUBA_SYSDEP_EXACT_WAKE = '1'; SCUBA_SYSDEP_LINKED_RECHECK = '1'; SCUBA_FIX_BOUND_SPLIT_RENDER_RES = '0'
+            SCUBA_READONLY_EXTENT_CACHE = '0'; SCUBA_SMT_POLICY = 'prio'
         }
         foreach ($key in $expected.Keys) { Assert-Equal $expected[$key] $runtimeDefaults[$key] }
         $names = ($runtimeKeys | ForEach-Object { [regex]::Escape($_) }) -join '|'
@@ -1926,15 +1926,15 @@ try {
         Assert-Equal $true ($scanned.Count -gt 0)
         $overriding = $scanned | Where-Object { [IO.File]::ReadAllText($_.FullName) -match $pattern }
         Assert-Equal 0 @($overriding).Count
-        Assert-Equal $true ('set "SUSPECT_DISCARD_ZERO=pooled"' -match $pattern)
-        Assert-Equal $true ('@set "SUSPECT_DISCARD_ZERO=pooled"' -match $pattern)
+        Assert-Equal $true ('set "SCUBA_DISCARD_ZERO=pooled"' -match $pattern)
+        Assert-Equal $true ('@set "SCUBA_DISCARD_ZERO=pooled"' -match $pattern)
     }
 
-    Test-Case 'join wake report mode drops only the launcher-supplied SUSPECT_MAIN_PRIO' {
+    Test-Case 'join wake report mode drops only the launcher-supplied SCUBA_MAIN_PRIO' {
         . (Get-TestFunction $setup 'Get-EnvIniValue')
         . (Get-TestFunction $launch 'Clear-ReportMainPrio')
         $text = $launch.Extent.Text
-        $capture = $text.IndexOf('$mainPrioFromShell = [bool]$env:SUSPECT_MAIN_PRIO')
+        $capture = $text.IndexOf('$mainPrioFromShell = [bool]$env:SCUBA_MAIN_PRIO')
         $defaults = $text.IndexOf('foreach ($key in $runtimeDefaults.Keys)')
         $ini = $text.IndexOf("Set-EnvIni (Join-Path `$here 'env.ini')")
         $clear = $text.IndexOf("Clear-ReportMainPrio (Join-Path `$here 'env.ini') `$mainPrioFromShell `$environmentOverrides")
@@ -1942,43 +1942,43 @@ try {
         Assert-Equal $true ($capture -ge 0 -and $capture -lt $defaults)
         Assert-Equal $true ($ini -ge 0 -and $ini -lt $clear -and $clear -lt $fg)
         foreach ($case in @(
-                @{ Wake = 'report'; Shell = $false; Ini = @('SUSPECT_JOIN_WAKE = report'); Kept = $false },
-                @{ Wake = ' report '; Shell = $false; Ini = @('SUSPECT_JOIN_WAKE = report'); Kept = $false },
-                @{ Wake = 'report'; Shell = $true; Ini = @('SUSPECT_JOIN_WAKE = report'); Kept = $true },
-                @{ Wake = 'report'; Shell = $false; Ini = @('SUSPECT_JOIN_WAKE = report', 'SUSPECT_MAIN_PRIO = 1'); Kept = $true },
+                @{ Wake = 'report'; Shell = $false; Ini = @('SCUBA_JOIN_WAKE = report'); Kept = $false },
+                @{ Wake = ' report '; Shell = $false; Ini = @('SCUBA_JOIN_WAKE = report'); Kept = $false },
+                @{ Wake = 'report'; Shell = $true; Ini = @('SCUBA_JOIN_WAKE = report'); Kept = $true },
+                @{ Wake = 'report'; Shell = $false; Ini = @('SCUBA_JOIN_WAKE = report', 'SCUBA_MAIN_PRIO = 1'); Kept = $true },
                 @{ Wake = $null; Shell = $false; Ini = @(); Kept = $true },
-                @{ Wake = '1'; Shell = $false; Ini = @('SUSPECT_JOIN_WAKE = 1'); Kept = $true },
-                @{ Wake = 'Report'; Shell = $false; Ini = @('SUSPECT_JOIN_WAKE = Report'); Kept = $true })) {
+                @{ Wake = '1'; Shell = $false; Ini = @('SCUBA_JOIN_WAKE = 1'); Kept = $true },
+                @{ Wake = 'Report'; Shell = $false; Ini = @('SCUBA_JOIN_WAKE = Report'); Kept = $true })) {
             [IO.File]::WriteAllLines($envIni, [string[]]$case.Ini)
-            [Environment]::SetEnvironmentVariable('SUSPECT_JOIN_WAKE', $case.Wake)
-            $env:SUSPECT_MAIN_PRIO = '1'
+            [Environment]::SetEnvironmentVariable('SCUBA_JOIN_WAKE', $case.Wake)
+            $env:SCUBA_MAIN_PRIO = '1'
             Clear-ReportMainPrio $envIni $case.Shell
-            Assert-Equal $(if ($case.Kept) { '1' } else { $null }) $env:SUSPECT_MAIN_PRIO
+            Assert-Equal $(if ($case.Kept) { '1' } else { $null }) $env:SCUBA_MAIN_PRIO
         }
-        [Environment]::SetEnvironmentVariable('SUSPECT_JOIN_WAKE', $null)
+        [Environment]::SetEnvironmentVariable('SCUBA_JOIN_WAKE', $null)
     }
 
-    Test-Case 'join wake report mode keeps SUSPECT_MAIN_PRIO from -ToolEnv' {
+    Test-Case 'join wake report mode keeps SCUBA_MAIN_PRIO from -ToolEnv' {
         . (Get-TestFunction $setup 'Get-EnvIniValue')
         . (Get-TestFunction $launch 'Clear-ReportMainPrio')
         $here = Split-Path -Parent $envIni
         $mainPrioFromShell = $false
         $ToolEnv = Join-Path $here 'tool-env.ini'
-        [IO.File]::WriteAllLines($ToolEnv, [string[]]@('SUSPECT_JOIN_WAKE=report', 'SUSPECT_MAIN_PRIO=1'))
+        [IO.File]::WriteAllLines($ToolEnv, [string[]]@('SCUBA_JOIN_WAKE=report', 'SCUBA_MAIN_PRIO=1'))
         [IO.File]::WriteAllText($envIni, '')
-        $previousWake = [Environment]::GetEnvironmentVariable('SUSPECT_JOIN_WAKE')
-        $previousMainPrio = [Environment]::GetEnvironmentVariable('SUSPECT_MAIN_PRIO')
+        $previousWake = [Environment]::GetEnvironmentVariable('SCUBA_JOIN_WAKE')
+        $previousMainPrio = [Environment]::GetEnvironmentVariable('SCUBA_MAIN_PRIO')
         try {
-            $env:SUSPECT_MAIN_PRIO = '0'
+            $env:SCUBA_MAIN_PRIO = '0'
             . (Get-TestStatement $launch '^\$environmentOverrides =')
             . (Get-TestStatement $launch '^if \(\$ToolEnv\)')
             . (Get-TestStatement $launch '^Set-EnvIni \(Join-Path \$here')
             . (Get-TestStatement $launch '^Clear-ReportMainPrio \(Join-Path \$here')
-            Assert-Equal 'report' $env:SUSPECT_JOIN_WAKE
-            Assert-Equal '1' $env:SUSPECT_MAIN_PRIO
+            Assert-Equal 'report' $env:SCUBA_JOIN_WAKE
+            Assert-Equal '1' $env:SCUBA_MAIN_PRIO
         } finally {
-            [Environment]::SetEnvironmentVariable('SUSPECT_JOIN_WAKE', $previousWake)
-            [Environment]::SetEnvironmentVariable('SUSPECT_MAIN_PRIO', $previousMainPrio)
+            [Environment]::SetEnvironmentVariable('SCUBA_JOIN_WAKE', $previousWake)
+            [Environment]::SetEnvironmentVariable('SCUBA_MAIN_PRIO', $previousMainPrio)
         }
     }
 
@@ -1986,7 +1986,7 @@ try {
         . (Get-TestStatement $launch '^\$runtimeDefaults =')
         foreach ($name in $audioInputKeys) { [Environment]::SetEnvironmentVariable($name, '1') }
         function Get-ChildItem { $audioInputKeys | ForEach-Object { Get-Item "env:$_" } }
-        . (Get-TestStatement $launch '^Get-ChildItem env:SUSPECT_\*')
+        . (Get-TestStatement $launch '^Get-ChildItem env:SCUBA_\*')
         foreach ($name in $audioInputKeys) {
             Assert-Equal '1' ([Environment]::GetEnvironmentVariable($name))
         }
@@ -2002,15 +2002,15 @@ try {
         . (Get-TestStatement $launch '^\$spec = ')
         Assert-Equal 'auto' $spec['shader_replace'][0]
         foreach ($v in 'auto', 'on', 'off') { Assert-Equal $true ([regex]::IsMatch($v, $spec['shader_replace'][1])) }
-        $pick = Get-TestStatement $launch '^if \(-not \$env:SUSPECT_SHADER_REPLACE\)'
+        $pick = Get-TestStatement $launch '^if \(-not \$env:SCUBA_SHADER_REPLACE\)'
         $bin = Join-Path $temp 'shader-replace-case'
         $srBin = Join-Path $bin 'shader-replace'
         $run = {
             param([string]$mode)
             $opt = @{ shadow_forms = 'default'; shader_replace = $mode }
-            [Environment]::SetEnvironmentVariable('SUSPECT_SHADER_REPLACE', $null)
+            [Environment]::SetEnvironmentVariable('SCUBA_SHADER_REPLACE', $null)
             . $pick
-            $env:SUSPECT_SHADER_REPLACE
+            $env:SCUBA_SHADER_REPLACE
         }
         New-Item -ItemType Directory -Force $bin | Out-Null
         foreach ($mode in 'auto', 'on', 'off') { Assert-Equal 'off' (& $run $mode) }
@@ -2023,41 +2023,41 @@ try {
         Assert-Equal $srBin (& $run 'auto')
         Assert-Equal $srBin (& $run 'on')
         Assert-Equal 'off' (& $run 'off')
-        $env:SUSPECT_SHADER_REPLACE = 'custom'
+        $env:SCUBA_SHADER_REPLACE = 'custom'
         $opt = @{ shadow_forms = 'default'; shader_replace = 'off' }
         . $pick
-        Assert-Equal 'custom' $env:SUSPECT_SHADER_REPLACE
-        [Environment]::SetEnvironmentVariable('SUSPECT_SHADER_REPLACE', $null)
+        Assert-Equal 'custom' $env:SCUBA_SHADER_REPLACE
+        [Environment]::SetEnvironmentVariable('SCUBA_SHADER_REPLACE', $null)
         Remove-Item -LiteralPath $bin -Recurse -Force
     }
     Test-Case 'shader compile ship defaults: packfile cache and deferred drain on, full prewarm, env.ini 0 kept' {
         . (Get-TestStatement $launch '^\$runtimeDefaults =')
-        Assert-Equal '1' $runtimeDefaults['SUSPECT_PACKFILE_CACHE']
-        Assert-Equal '1' $runtimeDefaults['SUSPECT_DEFERRED_DRAIN']
-        Assert-Equal 'full' $runtimeDefaults['SUSPECT_PREWARM_TIER']
-        $reset = Get-TestStatement $launch '^Get-ChildItem env:SUSPECT_\*'
+        Assert-Equal '1' $runtimeDefaults['SCUBA_PACKFILE_CACHE']
+        Assert-Equal '1' $runtimeDefaults['SCUBA_DEFERRED_DRAIN']
+        Assert-Equal 'full' $runtimeDefaults['SCUBA_PREWARM_TIER']
+        $reset = Get-TestStatement $launch '^Get-ChildItem env:SCUBA_\*'
         $apply = Get-TestStatement $launch '^foreach \(\$key in \$runtimeDefaults\.Keys\)'
-        $shipped = @('SUSPECT_PACKFILE_CACHE', 'SUSPECT_DEFERRED_DRAIN', 'SUSPECT_PREWARM_TIER')
+        $shipped = @('SCUBA_PACKFILE_CACHE', 'SCUBA_DEFERRED_DRAIN', 'SCUBA_PREWARM_TIER')
         function Get-ChildItem { $shipped | ForEach-Object { Get-Item "env:$_" -ErrorAction SilentlyContinue } }
         foreach ($name in $shipped) { [Environment]::SetEnvironmentVariable($name, $null) }
         . $reset
         . $apply
-        Assert-Equal '1' $env:SUSPECT_PACKFILE_CACHE
-        Assert-Equal '1' $env:SUSPECT_DEFERRED_DRAIN
-        Assert-Equal 'full' $env:SUSPECT_PREWARM_TIER
-        $env:SUSPECT_PACKFILE_CACHE = '0'
-        $env:SUSPECT_DEFERRED_DRAIN = '0'
+        Assert-Equal '1' $env:SCUBA_PACKFILE_CACHE
+        Assert-Equal '1' $env:SCUBA_DEFERRED_DRAIN
+        Assert-Equal 'full' $env:SCUBA_PREWARM_TIER
+        $env:SCUBA_PACKFILE_CACHE = '0'
+        $env:SCUBA_DEFERRED_DRAIN = '0'
         . $reset
         . $apply
-        Assert-Equal '0' $env:SUSPECT_PACKFILE_CACHE
-        Assert-Equal '0' $env:SUSPECT_DEFERRED_DRAIN
+        Assert-Equal '0' $env:SCUBA_PACKFILE_CACHE
+        Assert-Equal '0' $env:SCUBA_DEFERRED_DRAIN
         foreach ($name in $shipped) { [Environment]::SetEnvironmentVariable($name, $null) }
         . $apply
-        [IO.File]::WriteAllLines($envIni, @('SUSPECT_PACKFILE_CACHE = 0', 'SUSPECT_DEFERRED_DRAIN = 0', 'SUSPECT_PREWARM_TIER = essential'))
+        [IO.File]::WriteAllLines($envIni, @('SCUBA_PACKFILE_CACHE = 0', 'SCUBA_DEFERRED_DRAIN = 0', 'SCUBA_PREWARM_TIER = essential'))
         Set-EnvIni $envIni
-        Assert-Equal '0' $env:SUSPECT_PACKFILE_CACHE
-        Assert-Equal '0' $env:SUSPECT_DEFERRED_DRAIN
-        Assert-Equal 'essential' $env:SUSPECT_PREWARM_TIER
+        Assert-Equal '0' $env:SCUBA_PACKFILE_CACHE
+        Assert-Equal '0' $env:SCUBA_DEFERRED_DRAIN
+        Assert-Equal 'essential' $env:SCUBA_PREWARM_TIER
         Assert-Equal $true ($launch.Extent.Text.IndexOf('foreach ($key in $runtimeDefaults.Keys)') -lt $launch.Extent.Text.IndexOf('Set-EnvIni (Join-Path'))
         foreach ($name in $shipped) { [Environment]::SetEnvironmentVariable($name, $null) }
     }
@@ -2081,20 +2081,20 @@ try {
             @{ Name = ''; DeviceId = ''; Expected = $null }
         )) {
             . (Get-TestStatement $launch '^\$runtimeDefaults =')
-            [Environment]::SetEnvironmentVariable('SUSPECT_RT_OWN_COMPACTION', $null)
+            [Environment]::SetEnvironmentVariable('SCUBA_RT_OWN_COMPACTION', $null)
             Apply-AdapterRuntimeDefaults $runtimeDefaults ([pscustomobject]@{ Name = $case.Name; DeviceId = $case.DeviceId })
             . $apply
-            Assert-Equal $case.Expected $env:SUSPECT_RT_OWN_COMPACTION
+            Assert-Equal $case.Expected $env:SCUBA_RT_OWN_COMPACTION
         }
         # Explicit env.ini override wins over the AMD default.
-        [Environment]::SetEnvironmentVariable('SUSPECT_RT_OWN_COMPACTION', $null)
+        [Environment]::SetEnvironmentVariable('SCUBA_RT_OWN_COMPACTION', $null)
         . (Get-TestStatement $launch '^\$runtimeDefaults =')
         Apply-AdapterRuntimeDefaults $runtimeDefaults ([pscustomobject]@{ Name = 'AMD Radeon RX 9070 XT'; DeviceId = 'PCI\VEN_1002&DEV_7550' })
         . $apply
-        Assert-Equal '0' $env:SUSPECT_RT_OWN_COMPACTION
-        [IO.File]::WriteAllText($envIni, 'SUSPECT_RT_OWN_COMPACTION = 1')
+        Assert-Equal '0' $env:SCUBA_RT_OWN_COMPACTION
+        [IO.File]::WriteAllText($envIni, 'SCUBA_RT_OWN_COMPACTION = 1')
         Set-EnvIni $envIni
-        Assert-Equal '1' $env:SUSPECT_RT_OWN_COMPACTION
+        Assert-Equal '1' $env:SCUBA_RT_OWN_COMPACTION
         Assert-Equal $true ($launch.Extent.Text.IndexOf('Apply-AdapterRuntimeDefaults $runtimeDefaults $primaryAdapter') -lt $launch.Extent.Text.IndexOf('Set-EnvIni (Join-Path'))
 
         # M1 multi-adapter check: Ryzen iGPU (512 MiB VEN_1002) + RTX 5090 (32 GiB VEN_10DE) picks RTX 5090 -> compaction stays 1.
@@ -2114,11 +2114,11 @@ try {
         Assert-Equal 'NVIDIA GeForce RTX 5090' $multiAdapterResult.Name
         Assert-Equal 'pci\ven_10de&dev_2b85' $multiAdapterResult.DeviceId
         Assert-Equal 32768 $multiAdapterResult.VramMb
-        [Environment]::SetEnvironmentVariable('SUSPECT_RT_OWN_COMPACTION', $null)
+        [Environment]::SetEnvironmentVariable('SCUBA_RT_OWN_COMPACTION', $null)
         . (Get-TestStatement $launch '^\$runtimeDefaults =')
         Apply-AdapterRuntimeDefaults $runtimeDefaults $multiAdapterResult
         . $apply
-        Assert-Equal '1' $env:SUSPECT_RT_OWN_COMPACTION
+        Assert-Equal '1' $env:SCUBA_RT_OWN_COMPACTION
     }
 
     Test-Case 'updater and both save imports recognize Zen 5 and standard builds' {
@@ -2127,10 +2127,10 @@ try {
         function Get-CimInstance($ClassName, $Filter) {
             if ($ClassName -eq 'Win32_Process' -and $Filter.Contains("Name='$($process.Name)'")) { $process }
         }
-        foreach ($exe in 'victory-suspect.exe', 'victory-suspect-znver5.exe', 'victory-suspect-alderlake.exe', 'victory-suspect-diag.exe', 'suspect-bench.exe') {
+        foreach ($exe in 'scuba-engine.exe', 'scuba-engine-znver5.exe', 'scuba-engine-alderlake.exe', 'scuba-engine-diag.exe', 'scuba-bench.exe') {
             $process = [pscustomobject]@{ Name = $exe; CommandLine = "$exe run" }
             Assert-Equal $exe (Get-GameProcesses).Name
-            foreach ($import in 'Import-SuspectSaves', 'Import-SuspectSaveSlots') {
+            foreach ($import in 'Import-ScubaSaves', 'Import-ScubaSaveSlots') {
                 # Evaluate just the running-game check, before any save I/O.
                 $fn = $saves.Find({ param($n) $n -is [FunctionDefinitionAst] -and $n.Name -eq $import }, $false)
                 $guard = [scriptblock]::Create($fn.Body.EndBlock.Statements[0].Extent.Text)
@@ -2160,15 +2160,15 @@ try {
     Test-Case 'launch exports the recorder count and honors the final env.ini override' {
         . (Get-TestFunction $launch 'Resolve-SubrenderWorkers')
         $selectCpuCount = Get-TestStatement $launch '^\$logicalCpus ='
-        $exportWorkers = Get-TestStatement $launch '^if \(-not \$env:SUSPECT_SUBRENDER_WORKERS -and'
+        $exportWorkers = Get-TestStatement $launch '^if \(-not \$env:SCUBA_SUBRENDER_WORKERS -and'
         $applyEnvIni = Get-TestStatement $launch '^Set-EnvIni \(Join-Path \$here ''env.ini''\)'
         $here = Join-Path $temp 'subrender-launch'
         $null = New-Item -Path $here -ItemType Directory
         $optionsPath = Join-Path $here 'options.ini'
-        $savedWorkers = [Environment]::GetEnvironmentVariable('SUSPECT_SUBRENDER_WORKERS')
-        $savedAlias = [Environment]::GetEnvironmentVariable('SUSPECT_RECORDER_WORKERS')
+        $savedWorkers = [Environment]::GetEnvironmentVariable('SCUBA_SUBRENDER_WORKERS')
+        $savedAlias = [Environment]::GetEnvironmentVariable('SCUBA_RECORDER_WORKERS')
         try {
-            [Environment]::SetEnvironmentVariable('SUSPECT_RECORDER_WORKERS', $null)
+            [Environment]::SetEnvironmentVariable('SCUBA_RECORDER_WORKERS', $null)
             $environmentOverrides = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
             foreach ($case in @(
                 @{ ThreadsAuto = 'on'; Logical = 12; Workers = '5' },
@@ -2179,54 +2179,54 @@ try {
                 [IO.File]::WriteAllText($optionsPath, "threads_auto = $($case.ThreadsAuto)")
                 $opt = (Read-TestOptions $optionsPath).Values
                 $OverrideLogicalProcessors = $case.Logical
-                [Environment]::SetEnvironmentVariable('SUSPECT_SUBRENDER_WORKERS', $null)
+                [Environment]::SetEnvironmentVariable('SCUBA_SUBRENDER_WORKERS', $null)
                 . $selectCpuCount
                 . $exportWorkers
-                Assert-Equal $case.Workers $env:SUSPECT_SUBRENDER_WORKERS
+                Assert-Equal $case.Workers $env:SCUBA_SUBRENDER_WORKERS
             }
-            [Environment]::SetEnvironmentVariable('SUSPECT_SUBRENDER_WORKERS', $null)
-            $env:SUSPECT_RECORDER_WORKERS = '4'
+            [Environment]::SetEnvironmentVariable('SCUBA_SUBRENDER_WORKERS', $null)
+            $env:SCUBA_RECORDER_WORKERS = '4'
             . $exportWorkers
-            Assert-Equal $null $env:SUSPECT_SUBRENDER_WORKERS
-            $env:SUSPECT_SUBRENDER_WORKERS = '5'
+            Assert-Equal $null $env:SCUBA_SUBRENDER_WORKERS
+            $env:SCUBA_SUBRENDER_WORKERS = '5'
             . $exportWorkers
-            Assert-Equal '5' $env:SUSPECT_SUBRENDER_WORKERS
-            Assert-Equal '4' $env:SUSPECT_RECORDER_WORKERS
+            Assert-Equal '5' $env:SCUBA_SUBRENDER_WORKERS
+            Assert-Equal '4' $env:SCUBA_RECORDER_WORKERS
 
-            [Environment]::SetEnvironmentVariable('SUSPECT_SUBRENDER_WORKERS', $null)
-            [Environment]::SetEnvironmentVariable('SUSPECT_RECORDER_WORKERS', $null)
-            [IO.File]::WriteAllText((Join-Path $here 'env.ini'), 'SUSPECT_RECORDER_WORKERS = 6')
+            [Environment]::SetEnvironmentVariable('SCUBA_SUBRENDER_WORKERS', $null)
+            [Environment]::SetEnvironmentVariable('SCUBA_RECORDER_WORKERS', $null)
+            [IO.File]::WriteAllText((Join-Path $here 'env.ini'), 'SCUBA_RECORDER_WORKERS = 6')
             . $applyEnvIni
             . $exportWorkers
-            Assert-Equal '6' $env:SUSPECT_RECORDER_WORKERS
-            Assert-Equal $null $env:SUSPECT_SUBRENDER_WORKERS
+            Assert-Equal '6' $env:SCUBA_RECORDER_WORKERS
+            Assert-Equal $null $env:SCUBA_SUBRENDER_WORKERS
 
-            [IO.File]::WriteAllText((Join-Path $here 'env.ini'), 'SUSPECT_SUBRENDER_WORKERS = 7')
+            [IO.File]::WriteAllText((Join-Path $here 'env.ini'), 'SCUBA_SUBRENDER_WORKERS = 7')
             . $applyEnvIni
             . $exportWorkers
-            Assert-Equal '7' $env:SUSPECT_SUBRENDER_WORKERS
-            Assert-Equal $true ($environmentOverrides.Contains('SUSPECT_SUBRENDER_WORKERS'))
+            Assert-Equal '7' $env:SCUBA_SUBRENDER_WORKERS
+            Assert-Equal $true ($environmentOverrides.Contains('SCUBA_SUBRENDER_WORKERS'))
 
-            [Environment]::SetEnvironmentVariable('SUSPECT_RECORDER_WORKERS', $null)
-            [IO.File]::WriteAllText((Join-Path $here 'env.ini'), 'SUSPECT_SUBRENDER_WORKERS =')
+            [Environment]::SetEnvironmentVariable('SCUBA_RECORDER_WORKERS', $null)
+            [IO.File]::WriteAllText((Join-Path $here 'env.ini'), 'SCUBA_SUBRENDER_WORKERS =')
             . $applyEnvIni
             . $exportWorkers
-            Assert-Equal $null $env:SUSPECT_SUBRENDER_WORKERS
+            Assert-Equal $null $env:SCUBA_SUBRENDER_WORKERS
         } finally {
-            [Environment]::SetEnvironmentVariable('SUSPECT_SUBRENDER_WORKERS', $savedWorkers)
-            [Environment]::SetEnvironmentVariable('SUSPECT_RECORDER_WORKERS', $savedAlias)
+            [Environment]::SetEnvironmentVariable('SCUBA_SUBRENDER_WORKERS', $savedWorkers)
+            [Environment]::SetEnvironmentVariable('SCUBA_RECORDER_WORKERS', $savedAlias)
         }
     }
 
-    Test-Case 'default cpu_cores leaves SUSPECT_CORES unset for Rust hybrid defaults while honoring no-lpe and overrides' {
-        function Get-ChildItem { Get-Item Env:SUSPECT_CORES -ErrorAction SilentlyContinue }
+    Test-Case 'default cpu_cores leaves SCUBA_CORES unset for Rust hybrid defaults while honoring no-lpe and overrides' {
+        function Get-ChildItem { Get-Item Env:SCUBA_CORES -ErrorAction SilentlyContinue }
 
         $here = Split-Path -Parent $envIni
         $ToolEnv = Join-Path $here 'tool-env.ini'
         $runtimeDefaults = @{}
-        $previousCores = $env:SUSPECT_CORES
+        $previousCores = $env:SCUBA_CORES
         $statements = @(
-            '^\$coresFromShell =', '^Get-ChildItem env:SUSPECT_\*', '^if \(\$opt\[''cpu_cores''\] -ne ''fast''\)',
+            '^\$coresFromShell =', '^Get-ChildItem env:SCUBA_\*', '^if \(\$opt\[''cpu_cores''\] -ne ''fast''\)',
             '^\$environmentOverrides =', '^if \(\$ToolEnv\)', '^Set-EnvIni \(Join-Path \$here'
         ) | ForEach-Object { Get-TestStatement $launch $_ }
         try {
@@ -2240,26 +2240,26 @@ try {
                 @{ Option = 'cpu_cores = title'; Shell = 'free'; Expected = 'title' },
                 @{ Shell = 'title'; Expected = 'title' },
                 @{ Shell = 'no-lpe'; Expected = 'no-lpe' },
-                @{ Shell = 'title'; Tool = 'SUSPECT_CORES=fast'; Expected = 'fast' },
-                @{ Shell = 'title'; Tool = 'SUSPECT_CORES=' },
-                @{ Tool = 'SUSPECT_CORES=fast'; Ini = $(if ([IO.Path]::DirectorySeparatorChar -eq '\') { 'suspect_cores = title' } else { 'SUSPECT_CORES = title' }); Expected = 'title' },
-                @{ Ini = 'suspect_cores = title'; Expected = $(if ([IO.Path]::DirectorySeparatorChar -eq '\') { 'title' } else { $null }); ExpectOverride = $true },
-                @{ Shell = 'title'; Ini = 'SUSPECT_CORES =' }
+                @{ Shell = 'title'; Tool = 'SCUBA_CORES=fast'; Expected = 'fast' },
+                @{ Shell = 'title'; Tool = 'SCUBA_CORES=' },
+                @{ Tool = 'SCUBA_CORES=fast'; Ini = $(if ([IO.Path]::DirectorySeparatorChar -eq '\') { 'scuba_cores = title' } else { 'SCUBA_CORES = title' }); Expected = 'title' },
+                @{ Ini = 'scuba_cores = title'; Expected = $(if ([IO.Path]::DirectorySeparatorChar -eq '\') { 'title' } else { $null }); ExpectOverride = $true },
+                @{ Shell = 'title'; Ini = 'SCUBA_CORES =' }
             )) {
                 [IO.File]::WriteAllText($optsIni, [string]$case.Option)
                 [IO.File]::WriteAllText($ToolEnv, [string]$case.Tool)
                 [IO.File]::WriteAllText($envIni, [string]$case.Ini)
                 $options = Read-TestOptions $optsIni
                 $opt = $options.Values
-                [Environment]::SetEnvironmentVariable('suspect_cores', $null)
-                [Environment]::SetEnvironmentVariable('SUSPECT_CORES', $case.Shell)
+                [Environment]::SetEnvironmentVariable('scuba_cores', $null)
+                [Environment]::SetEnvironmentVariable('SCUBA_CORES', $case.Shell)
                 foreach ($statement in $statements) { . $statement }
-                Assert-Equal $case.Expected $env:SUSPECT_CORES
-                if ($case.ExpectOverride) { Assert-Equal $true ($environmentOverrides.Contains('SUSPECT_CORES')) }
+                Assert-Equal $case.Expected $env:SCUBA_CORES
+                if ($case.ExpectOverride) { Assert-Equal $true ($environmentOverrides.Contains('SCUBA_CORES')) }
             }
         } finally {
-            [Environment]::SetEnvironmentVariable('suspect_cores', $null)
-            [Environment]::SetEnvironmentVariable('SUSPECT_CORES', $previousCores)
+            [Environment]::SetEnvironmentVariable('scuba_cores', $null)
+            [Environment]::SetEnvironmentVariable('SCUBA_CORES', $previousCores)
         }
     }
 
@@ -2300,7 +2300,7 @@ try {
                 [IO.File]::WriteAllLines($gameIniPath, $iniLines)
                 . $profileBlock
                 . $runtime
-                Assert-Equal $null $env:SUSPECT_DLSS_RR_SCALE
+                Assert-Equal $null $env:SCUBA_DLSS_RR_SCALE
                 $seededMode = Get-GameSettingValue (Read-GameSettingsFile $gameIniPath) 'rr_mode'
                 if ($mode) { Assert-Equal $mode $seededMode }
                 else { Assert-Equal $true ([string]::IsNullOrEmpty($seededMode)) }
@@ -2322,7 +2322,7 @@ try {
 
     Test-Case 'explicit RR scale overrides win while settings retain the Balanced fallback' {
         $runtime = Get-TestStatement $launch '(?s)^if \(-not \$tool\) \{\s+try \{ Seed-GameSettings .*?-SeedRrMode'
-        $resetEnv = Get-TestStatement $launch '^Get-ChildItem env:SUSPECT_\*'
+        $resetEnv = Get-TestStatement $launch '^Get-ChildItem env:SCUBA_\*'
         $envRead = Get-TestStatement $launch '^Set-EnvIni \(Join-Path \$here'
         $gameIniPath = Join-Path $temp 'rr-override-settings.ini'
         $here = Join-Path $temp 'rr-override'
@@ -2330,29 +2330,29 @@ try {
         $tool = $false
         $runtimeDefaults = @{}
         $environmentOverrides = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
-        function Get-ChildItem { Get-Item env:SUSPECT_DLSS_RR_SCALE }
+        function Get-ChildItem { Get-Item env:SCUBA_DLSS_RR_SCALE }
         try {
             [IO.File]::WriteAllLines($gameIniPath, @('upscaler = dlss', 'rr_mode = default'))
-            $env:SUSPECT_DLSS_RR_SCALE = 'native'
+            $env:SCUBA_DLSS_RR_SCALE = 'native'
             . $resetEnv
-            Assert-Equal 'native' $env:SUSPECT_DLSS_RR_SCALE
-            [IO.File]::WriteAllText((Join-Path $here 'env.ini'), 'SUSPECT_UPSCALER = dlss-rr')
+            Assert-Equal 'native' $env:SCUBA_DLSS_RR_SCALE
+            [IO.File]::WriteAllText((Join-Path $here 'env.ini'), 'SCUBA_UPSCALER = dlss-rr')
             . $envRead
             . $runtime
-            Assert-Equal 'native' $env:SUSPECT_DLSS_RR_SCALE
+            Assert-Equal 'native' $env:SCUBA_DLSS_RR_SCALE
             Assert-Equal 'default' (Get-GameSettingValue (Read-GameSettingsFile $gameIniPath) 'rr_mode')
 
-            [IO.File]::WriteAllText((Join-Path $here 'env.ini'), 'SUSPECT_DLSS_RR_SCALE = quality')
+            [IO.File]::WriteAllText((Join-Path $here 'env.ini'), 'SCUBA_DLSS_RR_SCALE = quality')
             . $envRead
             . $runtime
-            Assert-Equal 'quality' $env:SUSPECT_DLSS_RR_SCALE
+            Assert-Equal 'quality' $env:SCUBA_DLSS_RR_SCALE
 
-            [IO.File]::WriteAllText((Join-Path $here 'env.ini'), 'SUSPECT_DLSS_RR_SCALE =')
+            [IO.File]::WriteAllText((Join-Path $here 'env.ini'), 'SCUBA_DLSS_RR_SCALE =')
             . $envRead
             . $runtime
-            Assert-Equal $null $env:SUSPECT_DLSS_RR_SCALE
+            Assert-Equal $null $env:SCUBA_DLSS_RR_SCALE
         } finally {
-            foreach ($name in 'SUSPECT_UPSCALER', 'SUSPECT_DLSS_RR_SCALE') { [Environment]::SetEnvironmentVariable($name, $null) }
+            foreach ($name in 'SCUBA_UPSCALER', 'SCUBA_DLSS_RR_SCALE') { [Environment]::SetEnvironmentVariable($name, $null) }
         }
     }
 
@@ -2361,7 +2361,7 @@ try {
         $first = @(0..($statements.Count - 1) | Where-Object { $statements[$_].Extent.Text -cmatch '^\$curUpscaler = ''''' })
         if ($first.Count -ne 1) { throw "Expected one `$curUpscaler start, found $($first.Count)" }
         $last = $first[0]
-        while (-not $statements[$last].Extent.Text.Contains('SUSPECT_RR_RT_BLEND')) { $last++ }
+        while (-not $statements[$last].Extent.Text.Contains('SCUBA_RR_RT_BLEND')) { $last++ }
         $text = $launch.Extent.Text.Substring($statements[$first[0]].Extent.StartOffset, $statements[$last].Extent.EndOffset - $statements[$first[0]].Extent.StartOffset)
         [pscustomobject]@{ Text = $text; Block = [scriptblock]::Create($text) }
     }
@@ -2373,17 +2373,17 @@ try {
             foreach ($upscaler in 'dlss-rr', 'dlss') {
                 [IO.File]::WriteAllText($gameIniPath, "upscaler = $upscaler")
                 foreach ($blend in 'auto', 'off', '0', '0.5', 'raw', 'bypass') {
-                    $env:SUSPECT_RR_RT_BLEND = $null
-                    $env:SUSPECT_RR_HIT_DISTANCE = $null
+                    $env:SCUBA_RR_RT_BLEND = $null
+                    $env:SCUBA_RR_HIT_DISTANCE = $null
                     $opt = @{ rr_rt_blend = $blend }
                     . $rrStartup
-                    Assert-Equal $(if ($upscaler -eq 'dlss-rr') { '1' } else { $null }) $env:SUSPECT_RR_HIT_DISTANCE
-                    Assert-Equal $(if ($blend -eq 'off') { 'off' } else { $null }) $env:SUSPECT_RR_RT_BLEND
+                    Assert-Equal $(if ($upscaler -eq 'dlss-rr') { '1' } else { $null }) $env:SCUBA_RR_HIT_DISTANCE
+                    Assert-Equal $(if ($blend -eq 'off') { 'off' } else { $null }) $env:SCUBA_RR_RT_BLEND
                 }
             }
         } finally {
-            $env:SUSPECT_RR_RT_BLEND = $null
-            $env:SUSPECT_RR_HIT_DISTANCE = $null
+            $env:SCUBA_RR_RT_BLEND = $null
+            $env:SCUBA_RR_HIT_DISTANCE = $null
         }
     }
 
@@ -2398,18 +2398,18 @@ try {
         [IO.File]::WriteAllLines($gameIniPath, @('upscaler = dlss'))
         $environmentOverrides = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
         try {
-            foreach ($case in @(@('off', 'SUSPECT_RR_RT_BLEND = 0.5', '0.5'), @('auto', 'SUSPECT_RR_RT_BLEND = off', 'off'), @('off', 'SUSPECT_RR_RT_BLEND =', $null))) {
-                foreach ($name in 'SUSPECT_RR_RT_BLEND', 'SUSPECT_RR_HIT_DISTANCE') { [Environment]::SetEnvironmentVariable($name, $null) }
+            foreach ($case in @(@('off', 'SCUBA_RR_RT_BLEND = 0.5', '0.5'), @('auto', 'SCUBA_RR_RT_BLEND = off', 'off'), @('off', 'SCUBA_RR_RT_BLEND =', $null))) {
+                foreach ($name in 'SCUBA_RR_RT_BLEND', 'SCUBA_RR_HIT_DISTANCE') { [Environment]::SetEnvironmentVariable($name, $null) }
                 $opt = @{ rr_rt_blend = $case[0] }
                 . $rrStartup.Block
-                Assert-Equal $(if ($case[0] -eq 'auto') { $null } else { $case[0] }) $env:SUSPECT_RR_RT_BLEND
+                Assert-Equal $(if ($case[0] -eq 'auto') { $null } else { $case[0] }) $env:SCUBA_RR_RT_BLEND
                 [IO.File]::WriteAllText($envIni, $case[1])
                 . $envRead
-                Assert-Equal $case[2] $env:SUSPECT_RR_RT_BLEND
-                Assert-Equal $true $environmentOverrides.Contains('SUSPECT_RR_RT_BLEND')
+                Assert-Equal $case[2] $env:SCUBA_RR_RT_BLEND
+                Assert-Equal $true $environmentOverrides.Contains('SCUBA_RR_RT_BLEND')
             }
         } finally {
-            foreach ($name in 'SUSPECT_RR_RT_BLEND', 'SUSPECT_RR_HIT_DISTANCE') { [Environment]::SetEnvironmentVariable($name, $null) }
+            foreach ($name in 'SCUBA_RR_RT_BLEND', 'SCUBA_RR_HIT_DISTANCE') { [Environment]::SetEnvironmentVariable($name, $null) }
         }
     }
 
@@ -2431,15 +2431,15 @@ try {
         Assert-Equal $false ($launcher.Extent.Text.Contains("Add-Choice 'rr_rt_blend'"))
     }
 
-    Test-Case 'Shader cache: the shared cache-v06 folder under LOCALAPPDATA, else this install''s cache-v06; a preset SUSPECT_CACHE_DIR is kept' {
+    Test-Case 'Shader cache: the shared cache-v06 folder under LOCALAPPDATA, else this install''s cache-v06; a preset SCUBA_CACHE_DIR is kept' {
         $tracks = Read-ScriptAst 'tracks.ps1'
-        $cacheStmt = Get-TestStatement $launch '^\$env:SUSPECT_CACHE_DIR = Join-Path \$here'
+        $cacheStmt = Get-TestStatement $launch '^\$env:SCUBA_CACHE_DIR = Join-Path \$here'
         Assert-Equal $true ($cacheStmt.ToString().Contains("'cache-v06'"))
         Assert-Equal $false ($launch.Extent.Text.Contains('cache-w5-experimental'))
         Assert-Equal $false ($tracks.Extent.Text.Contains('cache-w5-experimental'))
         . (Get-TestFunction $tracks 'Get-SharedCache')
         $local = Join-Path $temp 'localappdata'
-        $shared = Join-Path (Join-Path $local 'VIctorySuspect') 'cache-v06'
+        $shared = Join-Path (Join-Path $local 'ScubaPrivate2') 'cache-v06'
         $dir, $why = Get-SharedCache $temp '' $local
         Assert-Equal $shared $dir
         Assert-Equal $true ($why.Contains($shared))
@@ -2460,49 +2460,49 @@ try {
         Assert-Equal $false (Test-Path -LiteralPath $preset)
 
         $texts = @($launch.EndBlock.Statements | ForEach-Object { $_.Extent.Text })
-        $capture = [array]::IndexOf($texts, '$presetCacheDir = [string]$env:SUSPECT_CACHE_DIR')
-        $scrub = @(0..($texts.Count - 1) | Where-Object { $texts[$_] -cmatch '^Get-ChildItem env:SUSPECT_\* \|' })
+        $capture = [array]::IndexOf($texts, '$presetCacheDir = [string]$env:SCUBA_CACHE_DIR')
+        $scrub = @(0..($texts.Count - 1) | Where-Object { $texts[$_] -cmatch '^Get-ChildItem env:SCUBA_\* \|' })
         Assert-Equal 1 $scrub.Count
         Assert-Equal $true ($capture -ge 0 -and $capture -lt $scrub[0])
         $here = $temp
-        $env:SUSPECT_CACHE_DIR = $preset
+        $env:SCUBA_CACHE_DIR = $preset
         . ([scriptblock]::Create($texts[$capture]))
-        Remove-Item env:SUSPECT_CACHE_DIR
+        Remove-Item env:SCUBA_CACHE_DIR
         . $cacheStmt
-        Assert-Equal $fallback $env:SUSPECT_CACHE_DIR
-        . (Get-TestStatement $launch '^if \(\$presetCacheDir\) \{ \$env:SUSPECT_CACHE_DIR = \$presetCacheDir \}$')
-        Assert-Equal $preset $env:SUSPECT_CACHE_DIR
+        Assert-Equal $fallback $env:SCUBA_CACHE_DIR
+        . (Get-TestStatement $launch '^if \(\$presetCacheDir\) \{ \$env:SCUBA_CACHE_DIR = \$presetCacheDir \}$')
+        Assert-Equal $preset $env:SCUBA_CACHE_DIR
         $presetCacheDir = ''
         . $cacheStmt
-        . (Get-TestStatement $launch '^if \(\$presetCacheDir\) \{ \$env:SUSPECT_CACHE_DIR = \$presetCacheDir \}$')
-        Assert-Equal $fallback $env:SUSPECT_CACHE_DIR
-        Remove-Item env:SUSPECT_CACHE_DIR
+        . (Get-TestStatement $launch '^if \(\$presetCacheDir\) \{ \$env:SCUBA_CACHE_DIR = \$presetCacheDir \}$')
+        Assert-Equal $fallback $env:SCUBA_CACHE_DIR
+        Remove-Item env:SCUBA_CACHE_DIR
         Assert-Equal $true ($launch.Extent.Text.Contains("if (-not `$presetCacheDir) { `$cacheDir, `$cacheWhy = Select-RunCache (Join-Path `$here 'cache-v06') `$cacheDir `$cacheWhy }"))
     }
 
-    Test-Case 'NVIDIA shader heap: left alone for a preset SUSPECT_CACHE_DIR, else set without the run''s cache folder in its environment' {
+    Test-Case 'NVIDIA shader heap: left alone for a preset SCUBA_CACHE_DIR, else set without the run''s cache folder in its environment' {
         . (Get-TestFunction $setup 'Test-ShaderHeapPromptBypass')
         $heapStmt = Get-TestStatement $launch '(?s)^if \(.*Set-ShaderHeap -Yes -ExePath \$exe'
         function Test-Nvidia { $true }
         function Get-WantedShaderHeapMb { 2048 }
         function Get-ShaderHeapMb([string]$ExePath) { 0 }
         $script:heapEnv = @()
-        function Set-ShaderHeap([switch]$Yes, [string]$ExePath) { $script:heapEnv += , [string]$env:SUSPECT_CACHE_DIR; $true }
+        function Set-ShaderHeap([switch]$Yes, [string]$ExePath) { $script:heapEnv += , [string]$env:SCUBA_CACHE_DIR; $true }
         $tool = $false
         $onLinux = $false
-        $exe = 'C:\suspect\bin\victory-suspect.exe'
-        $presetCacheDir = 'D:\suspect\waves\w1\cache'
-        $env:SUSPECT_CACHE_DIR = $presetCacheDir
+        $exe = 'C:\scuba\bin\scuba-engine.exe'
+        $presetCacheDir = 'D:\scuba\waves\w1\cache'
+        $env:SCUBA_CACHE_DIR = $presetCacheDir
         . $heapStmt
         Assert-Equal 0 $script:heapEnv.Count
-        Assert-Equal $presetCacheDir $env:SUSPECT_CACHE_DIR
+        Assert-Equal $presetCacheDir $env:SCUBA_CACHE_DIR
         $presetCacheDir = ''
-        $env:SUSPECT_CACHE_DIR = 'C:\fixture\AppData\Local\VIctorySuspect\cache-v06'
+        $env:SCUBA_CACHE_DIR = 'C:\fixture\AppData\Local\ScubaPrivate2\cache-v06'
         . $heapStmt
         Assert-Equal 1 $script:heapEnv.Count
         Assert-Equal '' $script:heapEnv[0]
-        Assert-Equal 'C:\fixture\AppData\Local\VIctorySuspect\cache-v06' $env:SUSPECT_CACHE_DIR
-        Remove-Item env:SUSPECT_CACHE_DIR
+        Assert-Equal 'C:\fixture\AppData\Local\ScubaPrivate2\cache-v06' $env:SCUBA_CACHE_DIR
+        Remove-Item env:SCUBA_CACHE_DIR
     }
 
     Test-Case 'cache-v06 moves once into the shared cache folder: renamed on one drive, copied whole across drives' {
@@ -2646,8 +2646,8 @@ try {
             Assert-Equal 'game-made' (Read-At $new 'shaders', 'clash')
             Assert-Equal 'legacy-clash' (Read-At $old 'shaders', 'clash')
             Assert-Equal (-not $sameDrive) (Test-Path -LiteralPath (Join-Path (Join-Path $old 'shaders') 'kept'))
-            Assert-Equal (-not $sameDrive) (Test-Path -LiteralPath (Join-Path $old '.suspect-copied'))
-            Assert-Equal $false (Test-Path -LiteralPath (Join-Path $new '.suspect-copied'))
+            Assert-Equal (-not $sameDrive) (Test-Path -LiteralPath (Join-Path $old '.scuba-copied'))
+            Assert-Equal $false (Test-Path -LiteralPath (Join-Path $new '.scuba-copied'))
             Assert-Equal 0 @(Get-ChildItem -LiteralPath $new -Force -Filter '.staging-*').Count
             Assert-Equal 0 @(Move-LegacyCache $old $new $sameDrive).Count
         }
@@ -2662,7 +2662,7 @@ try {
         $elsewhere = Join-Path $mig 'shared-elsewhere'
         Assert-Equal 1 @(Move-LegacyCache $old $elsewhere $false).Count
         Assert-Equal 'legacy-kept' (Read-At $elsewhere 'shaders', 'kept')
-        Assert-Equal $false (Test-Path -LiteralPath (Join-Path $elsewhere '.suspect-copied'))
+        Assert-Equal $false (Test-Path -LiteralPath (Join-Path $elsewhere '.scuba-copied'))
 
         $realMove = ${function:Move-CacheItem}
         $script:refusedMoves = 0
@@ -2702,12 +2702,12 @@ try {
         }
         $said = @(Move-LegacyCache $old $new $false)
         Assert-Equal $true ($said[0].Contains('not moved'))
-        Assert-Equal $false (Test-Path -LiteralPath (Join-Path $old '.suspect-copied'))
+        Assert-Equal $false (Test-Path -LiteralPath (Join-Path $old '.scuba-copied'))
         Assert-Equal $false (Test-Path -LiteralPath (Join-Path $new 'pipelines'))
         function Move-CacheItem([string]$from, [string]$to) { & $realMove $from $to }
         Assert-Equal 1 @(Move-LegacyCache $old $new $false).Count
         Assert-Equal 'legacy-list' (Read-At $new 'pipelines', 'list.txt')
-        Assert-Equal $true (Test-Path -LiteralPath (Join-Path $old '.suspect-copied'))
+        Assert-Equal $true (Test-Path -LiteralPath (Join-Path $old '.scuba-copied'))
         Remove-Item function:Move-CacheItem
     }
 
@@ -2772,11 +2772,11 @@ try {
         $mig = Join-Path $temp 'migrate-locked'
         $old = Join-Path $mig 'old'
         $new = Join-Path $mig 'shared'
-        $lockPath = Join-Path $new '.suspect-migrate.lock'
+        $lockPath = Join-Path $new '.scuba-migrate.lock'
         New-Item -ItemType Directory -Force (Join-Path $old 'shaders'), $new | Out-Null
         Set-Content -LiteralPath (Join-Path (Join-Path $old 'shaders') 'record') -Value 'legacy'
-        Set-Content -LiteralPath (Join-Path $old '.suspect-migrate.lock') -Value 'legacy-lock'
-        Assert-Equal 0 @(Get-MissingCacheItems $old $new | Where-Object { $_.From -like '*.suspect-migrate.lock' }).Count
+        Set-Content -LiteralPath (Join-Path $old '.scuba-migrate.lock') -Value 'legacy-lock'
+        Assert-Equal 0 @(Get-MissingCacheItems $old $new | Where-Object { $_.From -like '*.scuba-migrate.lock' }).Count
 
         foreach ($sameDrive in $true, $false) {
             $held = [IO.File]::Open($lockPath, [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
@@ -2784,14 +2784,14 @@ try {
             Assert-Equal 1 $said.Count
             Assert-Equal $true ($said[0].Contains('another launcher'))
             Assert-Equal $false (Test-Path -LiteralPath (Join-Path $new 'shaders'))
-            Assert-Equal $false (Test-Path -LiteralPath (Join-Path $old '.suspect-copied'))
+            Assert-Equal $false (Test-Path -LiteralPath (Join-Path $old '.scuba-copied'))
             Assert-Equal 'legacy' (Get-Content -LiteralPath (Join-Path (Join-Path $old 'shaders') 'record'))
         }
 
         $said = @(Move-LegacyCache $old $new $false)
         Assert-Equal $true ($said[0].Contains('copied'))
         Assert-Equal 'legacy' (Get-Content -LiteralPath (Join-Path (Join-Path $new 'shaders') 'record'))
-        Assert-Equal $true (Test-Path -LiteralPath (Join-Path $old '.suspect-copied'))
+        Assert-Equal $true (Test-Path -LiteralPath (Join-Path $old '.scuba-copied'))
         Assert-Equal $false (Test-Path -LiteralPath $lockPath)
     }
 
@@ -2915,7 +2915,7 @@ try {
             Assert-Equal $true ($said[0].Contains('not moved'))
             Assert-Equal 'shaders.shard-7.bin' ($script:published -join ',')
             Assert-NothingPublished $legacy $shared
-            Assert-Equal $false (Test-Path -LiteralPath (Join-Path $old '.suspect-copied'))
+            Assert-Equal $false (Test-Path -LiteralPath (Join-Path $old '.scuba-copied'))
 
             $script:published = @()
             function Move-CacheItem([string]$from, [string]$to) {
@@ -2981,7 +2981,7 @@ try {
             $w5Before = Get-Tree $w5
             $local = Join-Path $root "local-$tag"
             $shared, $sharedWhy = Get-SharedCache $install '' $local
-            Assert-Equal (Join-Path (Join-Path $local 'VIctorySuspect') 'cache-v06') $shared
+            Assert-Equal (Join-Path (Join-Path $local 'ScubaPrivate2') 'cache-v06') $shared
             if ($sharedHasScope) { New-Item -ItemType Directory -Force (Join-Path $shared 'shaders') | Out-Null }
             function Move-CacheItem([string]$from, [string]$to) {
                 if ((Split-Path -Leaf $to) -in 'shaders.shard-8.bin', 'shaders') { throw 'the launcher was closed' }
@@ -3071,7 +3071,7 @@ try {
             Assert-Equal $true ($said[0].Contains('running game'))
             Assert-Equal 'shaders.lock' ((@(Get-ChildItem -LiteralPath $shared -Force | ForEach-Object { $_.Name }) | Sort-Object) -join ',')
             Assert-Equal 'legacy-loose' (Get-Content -LiteralPath (Join-Path (Join-Path $legacy 'aa') 'bb'))
-            Assert-Equal $false (Test-Path -LiteralPath (Join-Path $old '.suspect-copied'))
+            Assert-Equal $false (Test-Path -LiteralPath (Join-Path $old '.scuba-copied'))
             foreach ($name in @($names) + $generation) { Assert-Equal $true (Test-Path -LiteralPath (Join-Path $legacy $name)) }
 
             $script:gameOpens = @()
@@ -3091,7 +3091,7 @@ try {
             Assert-Equal 'legacy-loose' (Get-Content -LiteralPath (Join-Path (Join-Path $shared 'aa') 'bb'))
             foreach ($name in $names) { Assert-Equal "legacy-$name" (Get-Content -LiteralPath (Join-Path $shared $name)) }
             Assert-Equal 'legacy-generation' (Get-Content -LiteralPath (Join-Path (Join-Path $shared $generation) 'shaders.data'))
-            Assert-Equal (-not $sameDrive) (Test-Path -LiteralPath (Join-Path $old '.suspect-copied'))
+            Assert-Equal (-not $sameDrive) (Test-Path -LiteralPath (Join-Path $old '.scuba-copied'))
             [IO.File]::Open($script:packLock, [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::ReadWrite, $gameShare).Dispose()
             Assert-Equal 0 @(Move-LegacyCache $old (Split-Path -Parent $shared) $sameDrive).Count
         }
@@ -3127,7 +3127,7 @@ try {
             Assert-Equal $true ($said[0].Contains('running game'))
             Assert-Equal $true $outcome.Refused
             Assert-Equal '' (@(Get-ChildItem -LiteralPath $new -Recurse -Force -ErrorAction SilentlyContinue | ForEach-Object { $_.Name } | Where-Object { $_ -ne 'shaders' }) -join ',')
-            Assert-Equal $false (Test-Path -LiteralPath (Join-Path $old '.suspect-copied'))
+            Assert-Equal $false (Test-Path -LiteralPath (Join-Path $old '.scuba-copied'))
             foreach ($name in $names) { Assert-Equal "legacy-$name" (Get-Content -LiteralPath (Join-Path $legacy $name)) }
             Assert-Equal 'legacy-generation' (Get-Content -LiteralPath (Join-Path (Join-Path $legacy $generation) 'shaders.data'))
             Assert-Equal 'legacy-loose' (Get-Content -LiteralPath (Join-Path (Join-Path $legacy 'aa') 'bb'))
@@ -3180,7 +3180,7 @@ try {
             foreach ($name in $names) { Assert-Equal "game-$name" (Get-Content -LiteralPath (Join-Path $legacy $name)) }
             Assert-Equal 'legacy-loose' (Get-Content -LiteralPath (Join-Path (Join-Path $legacy 'aa') 'bb'))
             Assert-Equal 'legacy-list' (Get-Content -LiteralPath (Join-Path (Join-Path $own 'pipelines') 'list.txt'))
-            Assert-Equal $false (Test-Path -LiteralPath (Join-Path $own '.suspect-copied'))
+            Assert-Equal $false (Test-Path -LiteralPath (Join-Path $own '.scuba-copied'))
 
             $script:gameStarts = $true
             Remove-Item -LiteralPath (Join-Path $legacy 'shaders.data'), (Join-Path $legacy 'shaders.index')
@@ -3282,7 +3282,7 @@ try {
                 Assert-Equal "shared-$name" (Get-Content -LiteralPath (Join-Path (Join-Path $shared 'shaders') $name))
             }
             Assert-Equal 'legacy-list' (Get-Content -LiteralPath (Join-Path (Join-Path $own 'pipelines') 'list.txt'))
-            Assert-Equal $false (Test-Path -LiteralPath (Join-Path $own '.suspect-copied'))
+            Assert-Equal $false (Test-Path -LiteralPath (Join-Path $own '.scuba-copied'))
 
             $script:gameStarts = $true
             Remove-Item -LiteralPath (Join-Path $legacy 'shaders.data'), (Join-Path $legacy 'shaders.index')
@@ -3407,7 +3407,7 @@ try {
             Assert-OwnKept $own $shared
 
             $own, $shared = New-Case "migrating-$sameDrive"
-            $other = [IO.FileStream]::new((Join-Path $shared '.suspect-migrate.lock'), [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None, 1, [IO.FileOptions]::DeleteOnClose)
+            $other = [IO.FileStream]::new((Join-Path $shared '.scuba-migrate.lock'), [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None, 1, [IO.FileOptions]::DeleteOnClose)
             try {
                 $outcome = @{}
                 $said = @(Move-LegacyCache $own $shared $outcome)
@@ -3470,7 +3470,7 @@ try {
             Assert-Equal $false (Test-Path -LiteralPath (Join-Path $shared 'pipelines'))
             Assert-Equal $false (Test-HasPack (Join-Path $shared 'shaders'))
             Assert-Equal '' (@(Get-ChildItem -LiteralPath (Join-Path $shared 'shaders') -Force | Where-Object { $_.Name -ne 'shaders.lock' } | ForEach-Object { $_.Name }) -join ',')
-            Assert-Equal $false (Test-Path -LiteralPath (Join-Path $own '.suspect-copied'))
+            Assert-Equal $false (Test-Path -LiteralPath (Join-Path $own '.scuba-copied'))
 
             function Move-CacheItem([string]$from, [string]$to) { & $realMove $from $to }
             $dir, $why = Select-RunCache $own $shared 'shared'
@@ -3583,9 +3583,9 @@ try {
         Assert-Equal '1' (Resolve-StreamPool12G $false 'default' 24576)
         Assert-Equal '' (Resolve-MimallocPurgeDelay 32768 '')
         Assert-Equal '8' (Resolve-SubrenderWorkers 32 'on')
-        # Engine owns RAM preload caps: launcher must NOT set SUSPECT_PRELOAD_THREADS when compile_threads = default.
+        # Engine owns RAM preload caps: launcher must NOT set SCUBA_PRELOAD_THREADS when compile_threads = default.
         $preloadStmt = Get-TestStatement $launch 'if \(\$opt\[''compile_threads''\] -ne ''default''\)'
-        Assert-Equal $true ($preloadStmt.ToString().Contains('SUSPECT_PRELOAD_THREADS'))
+        Assert-Equal $true ($preloadStmt.ToString().Contains('SCUBA_PRELOAD_THREADS'))
 
         foreach ($cpu in @(
             @{ Model = '13600K / 14600KF'; LPs = 20; Workers = '8' },
@@ -4077,16 +4077,16 @@ try {
         Assert-Equal 'x86-64-v3' (Parse-CpuVariantOutput '' 0)
 
         $pickPresent = Resolve-CpuBinary $temp '' $false $true $false $true
-        Assert-Equal (Join-Path $temp 'victory-suspect-alderlake.exe') $pickPresent.Exe
+        Assert-Equal (Join-Path $temp 'scuba-engine-alderlake.exe') $pickPresent.Exe
         $pickAbsent = Resolve-CpuBinary $temp '' $false $false $false $true
-        Assert-Equal (Join-Path $temp 'victory-suspect.exe') $pickAbsent.Exe
+        Assert-Equal (Join-Path $temp 'scuba-engine.exe') $pickAbsent.Exe
         $pickForcedAbsent = Resolve-CpuBinary $temp 'alderlake' $false $false $false $true
-        Assert-Equal (Join-Path $temp 'victory-suspect.exe') $pickForcedAbsent.Exe
+        Assert-Equal (Join-Path $temp 'scuba-engine.exe') $pickForcedAbsent.Exe
         $pickZen5 = Resolve-CpuBinary $temp '' $true $true $true $false
-        Assert-Equal (Join-Path $temp 'victory-suspect-znver5.exe') $pickZen5.Exe
+        Assert-Equal (Join-Path $temp 'scuba-engine-znver5.exe') $pickZen5.Exe
         # Unrecognized variant falls through to auto-probe (Zen 5 high-end parity).
         $pickUnrec = Resolve-CpuBinary $temp 'bogus-variant' $true $false $true $false
-        Assert-Equal (Join-Path $temp 'victory-suspect-znver5.exe') $pickUnrec.Exe
+        Assert-Equal (Join-Path $temp 'scuba-engine-znver5.exe') $pickUnrec.Exe
     }
 
     Test-Case 'Zen 5 hardware CPUID/XCR0 auto-select rejects Zen 4 7800X3D and unknown CPUs, selects 9800X3D' {
@@ -4099,26 +4099,26 @@ try {
         $l71aZen5 = 1L -shl 4
         $ext1c = 1L -shl 5
 
-        # Zen 4 (Ryzen 7 7800X3D): Family 25, lacks AVX-VNNI and AVX-512 VP2INTERSECT -> MUST fall back to victory-suspect.exe.
+        # Zen 4 (Ryzen 7 7800X3D): Family 25, lacks AVX-VNNI and AVX-512 VP2INTERSECT -> MUST fall back to scuba-engine.exe.
         $is7800x3d = Test-AmdZen5Features 'AuthenticAMD' 25 0xE7L $true $l1 $l7b $l7c 0L 0L $ext1c
         Assert-Equal $false $is7800x3d
-        Assert-Equal (Join-Path $temp 'victory-suspect.exe') (Resolve-CpuBinary $temp '' $true $false $is7800x3d $false).Exe
+        Assert-Equal (Join-Path $temp 'scuba-engine.exe') (Resolve-CpuBinary $temp '' $true $false $is7800x3d $false).Exe
 
-        # Zen 5 (Ryzen 7 9800X3D): Family 26 + OS AVX-512 + XCR0 0xE7 + full ISA -> selects victory-suspect-znver5.exe.
+        # Zen 5 (Ryzen 7 9800X3D): Family 26 + OS AVX-512 + XCR0 0xE7 + full ISA -> selects scuba-engine-znver5.exe.
         $is9800x3d = Test-AmdZen5Features 'AuthenticAMD' 26 0xE7L $true $l1 $l7b $l7c $l7dZen5 $l71aZen5 $ext1c
         Assert-Equal $true $is9800x3d
-        Assert-Equal (Join-Path $temp 'victory-suspect-znver5.exe') (Resolve-CpuBinary $temp '' $true $false $is9800x3d $false).Exe
+        Assert-Equal (Join-Path $temp 'scuba-engine-znver5.exe') (Resolve-CpuBinary $temp '' $true $false $is9800x3d $false).Exe
 
-        # Zen 5 with OS XCR0 lacking AVX-512 (0x07) or OsAvx512=$false -> safe fallback to victory-suspect.exe.
+        # Zen 5 with OS XCR0 lacking AVX-512 (0x07) or OsAvx512=$false -> safe fallback to scuba-engine.exe.
         Assert-Equal $false (Test-AmdZen5Features 'AuthenticAMD' 26 0x07L $true $l1 $l7b $l7c $l7dZen5 $l71aZen5 $ext1c)
         Assert-Equal $false (Test-AmdZen5Features 'AuthenticAMD' 26 0xE7L $false $l1 $l7b $l7c $l7dZen5 $l71aZen5 $ext1c)
-        # Missing AVX-VNNI or VP2INTERSECT even on Family 26 -> safe fallback to victory-suspect.exe.
+        # Missing AVX-VNNI or VP2INTERSECT even on Family 26 -> safe fallback to scuba-engine.exe.
         Assert-Equal $false (Test-AmdZen5Features 'AuthenticAMD' 26 0xE7L $true $l1 $l7b $l7c 0L $l71aZen5 $ext1c)
         Assert-Equal $false (Test-AmdZen5Features 'AuthenticAMD' 26 0xE7L $true $l1 $l7b $l7c $l7dZen5 0L $ext1c)
-        # Unknown / Intel vendor -> safe fallback to victory-suspect.exe.
+        # Unknown / Intel vendor -> safe fallback to scuba-engine.exe.
         $isUnknown = Test-AmdZen5Features '' 0 0L $false 0L 0L 0L 0L 0L 0L
         Assert-Equal $false $isUnknown
-        Assert-Equal (Join-Path $temp 'victory-suspect.exe') (Resolve-CpuBinary $temp '' $true $false $isUnknown $false).Exe
+        Assert-Equal (Join-Path $temp 'scuba-engine.exe') (Resolve-CpuBinary $temp '' $true $false $isUnknown $false).Exe
         Assert-Equal $false (Test-AmdZen5Features 'GenuineIntel' 26 0xE7L $true $l1 $l7b $l7c $l7dZen5 $l71aZen5 $ext1c)
         # WMI string regex must no longer be used for Zen 5 CPU binary selection.
         Assert-Equal $false ($launch.Extent.Text.Contains('Family 26\b'))
@@ -4126,7 +4126,7 @@ try {
 
     Test-Case 'kbm_controls, vsync, no_tearing, and background_fps validate cleanly and respect env.ini (#48, #73, #31)' {
         . (Get-TestFunction $launch 'Set-DisplayAndInputEnvironment')
-        foreach ($v in 'SUSPECT_CONTROLS', 'SUSPECT_VSYNC', 'SUSPECT_NO_TEARING', 'SUSPECT_UNFOCUSED_FPS') {
+        foreach ($v in 'SCUBA_CONTROLS', 'SCUBA_VSYNC', 'SCUBA_NO_TEARING', 'SCUBA_UNFOCUSED_FPS') {
             [Environment]::SetEnvironmentVariable($v, $null)
         }
         # Packaged defaults leave all four env vars unset (zero impact on existing presets & automated benches).
@@ -4136,12 +4136,12 @@ try {
         Assert-Equal 'default' $def.Values['no_tearing']
         Assert-Equal 'default' $def.Values['background_fps']
         Set-DisplayAndInputEnvironment $def.Values
-        Assert-Equal $null $env:SUSPECT_CONTROLS
-        Assert-Equal $null $env:SUSPECT_VSYNC
-        Assert-Equal $null $env:SUSPECT_NO_TEARING
-        Assert-Equal $null $env:SUSPECT_UNFOCUSED_FPS
+        Assert-Equal $null $env:SCUBA_CONTROLS
+        Assert-Equal $null $env:SCUBA_VSYNC
+        Assert-Equal $null $env:SCUBA_NO_TEARING
+        Assert-Equal $null $env:SCUBA_UNFOCUSED_FPS
 
-        # Explicit options export SUSPECT_CONTROLS=mnk, SUSPECT_VSYNC, SUSPECT_NO_TEARING, SUSPECT_UNFOCUSED_FPS.
+        # Explicit options export SCUBA_CONTROLS=mnk, SCUBA_VSYNC, SCUBA_NO_TEARING, SCUBA_UNFOCUSED_FPS.
         [IO.File]::WriteAllLines($optsIni, @(
             'kbm_controls = on',
             'vsync = on',
@@ -4150,13 +4150,13 @@ try {
         ))
         $onOpts = Read-TestOptions $optsIni
         Set-DisplayAndInputEnvironment $onOpts.Values
-        Assert-Equal 'mnk' $env:SUSPECT_CONTROLS
-        Assert-Equal '1' $env:SUSPECT_VSYNC
-        Assert-Equal '1' $env:SUSPECT_NO_TEARING
-        Assert-Equal '15' $env:SUSPECT_UNFOCUSED_FPS
+        Assert-Equal 'mnk' $env:SCUBA_CONTROLS
+        Assert-Equal '1' $env:SCUBA_VSYNC
+        Assert-Equal '1' $env:SCUBA_NO_TEARING
+        Assert-Equal '15' $env:SCUBA_UNFOCUSED_FPS
 
-        # Explicit off values export '0' (and kbm_controls = off leaves SUSPECT_CONTROLS unset).
-        foreach ($v in 'SUSPECT_CONTROLS', 'SUSPECT_VSYNC', 'SUSPECT_NO_TEARING', 'SUSPECT_UNFOCUSED_FPS') {
+        # Explicit off values export '0' (and kbm_controls = off leaves SCUBA_CONTROLS unset).
+        foreach ($v in 'SCUBA_CONTROLS', 'SCUBA_VSYNC', 'SCUBA_NO_TEARING', 'SCUBA_UNFOCUSED_FPS') {
             [Environment]::SetEnvironmentVariable($v, $null)
         }
         [IO.File]::WriteAllLines($optsIni, @(
@@ -4167,30 +4167,30 @@ try {
         ))
         $offOpts = Read-TestOptions $optsIni
         Set-DisplayAndInputEnvironment $offOpts.Values
-        Assert-Equal $null $env:SUSPECT_CONTROLS
-        Assert-Equal '0' $env:SUSPECT_VSYNC
-        Assert-Equal '0' $env:SUSPECT_NO_TEARING
-        Assert-Equal '0' $env:SUSPECT_UNFOCUSED_FPS
+        Assert-Equal $null $env:SCUBA_CONTROLS
+        Assert-Equal '0' $env:SCUBA_VSYNC
+        Assert-Equal '0' $env:SCUBA_NO_TEARING
+        Assert-Equal '0' $env:SCUBA_UNFOCUSED_FPS
 
-        # M5: shell SUSPECT_CONTROLS override is preserved and not clobbered by kbm_controls = on.
-        $env:SUSPECT_CONTROLS = 'auto'
+        # M5: shell SCUBA_CONTROLS override is preserved and not clobbered by kbm_controls = on.
+        $env:SCUBA_CONTROLS = 'auto'
         Set-DisplayAndInputEnvironment $onOpts.Values
-        Assert-Equal 'auto' $env:SUSPECT_CONTROLS
-        Assert-Equal $true ($launch.Extent.Text.Contains("'SUSPECT_CONTROLS'"))
+        Assert-Equal 'auto' $env:SCUBA_CONTROLS
+        Assert-Equal $true ($launch.Extent.Text.Contains("'SCUBA_CONTROLS'"))
 
         # env.ini takes final precedence over options.ini and shell.
         Assert-Equal $true ($launch.Extent.Text.IndexOf('Set-DisplayAndInputEnvironment $opt') -lt $launch.Extent.Text.IndexOf('Set-EnvIni (Join-Path'))
         [IO.File]::WriteAllLines($envIni, @(
-            'SUSPECT_CONTROLS = pad',
-            'SUSPECT_VSYNC = 1',
-            'SUSPECT_NO_TEARING = 1',
-            'SUSPECT_UNFOCUSED_FPS = 30'
+            'SCUBA_CONTROLS = pad',
+            'SCUBA_VSYNC = 1',
+            'SCUBA_NO_TEARING = 1',
+            'SCUBA_UNFOCUSED_FPS = 30'
         ))
         Set-EnvIni $envIni
-        Assert-Equal 'pad' $env:SUSPECT_CONTROLS
-        Assert-Equal '1' $env:SUSPECT_VSYNC
-        Assert-Equal '1' $env:SUSPECT_NO_TEARING
-        Assert-Equal '30' $env:SUSPECT_UNFOCUSED_FPS
+        Assert-Equal 'pad' $env:SCUBA_CONTROLS
+        Assert-Equal '1' $env:SCUBA_VSYNC
+        Assert-Equal '1' $env:SCUBA_NO_TEARING
+        Assert-Equal '30' $env:SCUBA_UNFOCUSED_FPS
     }
 
     Test-Case 'launcher exposes wired frame_pacing (#72) and mixed_input (#66), strips unwired $dsLabels keys, and exposes VRR/background options' {
@@ -4230,36 +4230,36 @@ try {
         Assert-Equal $true ($mixedAt -gt $inputStart)
     }
 
-    Test-Case 'opt-in default-OFF DLC toggles and owned_addons export SUSPECT_OWNED only when set (#23)' {
+    Test-Case 'opt-in default-OFF DLC toggles and owned_addons export SCUBA_OWNED only when set (#23)' {
         . (Get-TestFunction $launch 'Resolve-OwnedAddons')
         . (Get-TestFunction $launch 'Set-OwnedAddonsEnvironment')
-        [Environment]::SetEnvironmentVariable('SUSPECT_OWNED', $null)
+        [Environment]::SetEnvironmentVariable('SCUBA_OWNED', $null)
 
-        # Default packaged options never enable any DLC and leave SUSPECT_OWNED unset.
+        # Default packaged options never enable any DLC and leave SCUBA_OWNED unset.
         $def = Read-TestOptions $bundled
         Assert-Equal 'none' $def.Values['owned_addons']
         Set-OwnedAddonsEnvironment $def.Values
-        Assert-Equal $null $env:SUSPECT_OWNED
+        Assert-Equal $null $env:SCUBA_OWNED
 
         # Explicit owned_addons deduplicates and uppercases store product IDs.
-        [Environment]::SetEnvironmentVariable('SUSPECT_OWNED', $null)
+        [Environment]::SetEnvironmentVariable('SCUBA_OWNED', $null)
         [IO.File]::WriteAllLines($optsIni, @(
             'owned_addons = 9example0001,9custom12345,9EXAMPLE0001'
         ))
         Set-OwnedAddonsEnvironment (Read-TestOptions $optsIni).Values
-        Assert-Equal '9EXAMPLE0001,9CUSTOM12345' $env:SUSPECT_OWNED
+        Assert-Equal '9EXAMPLE0001,9CUSTOM12345' $env:SCUBA_OWNED
 
-        # Shell SUSPECT_OWNED is preserved and not overwritten by options.ini; env.ini still takes final precedence.
-        $env:SUSPECT_OWNED = '9SHELL000001'
+        # Shell SCUBA_OWNED is preserved and not overwritten by options.ini; env.ini still takes final precedence.
+        $env:SCUBA_OWNED = '9SHELL000001'
         Set-OwnedAddonsEnvironment (Read-TestOptions $optsIni).Values
-        Assert-Equal '9SHELL000001' $env:SUSPECT_OWNED
+        Assert-Equal '9SHELL000001' $env:SCUBA_OWNED
         Assert-Equal $true ($launch.Extent.Text.IndexOf('Set-OwnedAddonsEnvironment $opt') -lt $launch.Extent.Text.IndexOf('Set-EnvIni (Join-Path'))
-        [IO.File]::WriteAllText($envIni, 'SUSPECT_OWNED = 9ENVINI00001')
+        [IO.File]::WriteAllText($envIni, 'SCUBA_OWNED = 9ENVINI00001')
         Set-EnvIni $envIni
-        Assert-Equal '9ENVINI00001' $env:SUSPECT_OWNED
-        [IO.File]::WriteAllText($envIni, 'SUSPECT_OWNED =')
+        Assert-Equal '9ENVINI00001' $env:SCUBA_OWNED
+        [IO.File]::WriteAllText($envIni, 'SCUBA_OWNED =')
         Set-EnvIni $envIni
-        Assert-Equal $null $env:SUSPECT_OWNED
+        Assert-Equal $null $env:SCUBA_OWNED
 
         # UI controls default off/none and explain content must already exist in game files.
         $text = $launcher.Extent.Text
@@ -4267,7 +4267,7 @@ try {
         Assert-Equal $true ($text.Contains('Only activates content already in your game files'))
     }
 
-    Test-Case 'frame pacing options export SUSPECT_FRAME_PACING and SUSPECT_FRAME_PACING_FPS cleanly (#72)' {
+    Test-Case 'frame pacing options export SCUBA_FRAME_PACING and SCUBA_FRAME_PACING_FPS cleanly (#72)' {
         . (Get-TestFunction $launch 'Set-FramePacingEnvironment')
         try {
             # Default packaged options leave both unset (cap mode).
@@ -4275,163 +4275,163 @@ try {
             Assert-Equal 'cap' $def.Values['frame_pacing']
             Assert-Equal 'auto' $def.Values['pacing_fps']
             Set-FramePacingEnvironment $def.Values
-            Assert-Equal $null $env:SUSPECT_FRAME_PACING
-            Assert-Equal $null $env:SUSPECT_FRAME_PACING_FPS
+            Assert-Equal $null $env:SCUBA_FRAME_PACING
+            Assert-Equal $null $env:SCUBA_FRAME_PACING_FPS
 
-            # Smooth mode exports SUSPECT_FRAME_PACING=smooth and leaves FPS unset.
+            # Smooth mode exports SCUBA_FRAME_PACING=smooth and leaves FPS unset.
             [IO.File]::WriteAllLines($optsIni, @('frame_pacing = smooth', 'pacing_fps = 60'))
             Set-FramePacingEnvironment (Read-TestOptions $optsIni).Values
-            Assert-Equal 'smooth' $env:SUSPECT_FRAME_PACING
-            Assert-Equal $null $env:SUSPECT_FRAME_PACING_FPS
+            Assert-Equal 'smooth' $env:SCUBA_FRAME_PACING
+            Assert-Equal $null $env:SCUBA_FRAME_PACING_FPS
 
-            # Static mode with auto exports SUSPECT_FRAME_PACING=static only.
-            [Environment]::SetEnvironmentVariable('SUSPECT_FRAME_PACING', $null)
+            # Static mode with auto exports SCUBA_FRAME_PACING=static only.
+            [Environment]::SetEnvironmentVariable('SCUBA_FRAME_PACING', $null)
             [IO.File]::WriteAllLines($optsIni, @('frame_pacing = static', 'pacing_fps = auto'))
             Set-FramePacingEnvironment (Read-TestOptions $optsIni).Values
-            Assert-Equal 'static' $env:SUSPECT_FRAME_PACING
-            Assert-Equal $null $env:SUSPECT_FRAME_PACING_FPS
+            Assert-Equal 'static' $env:SCUBA_FRAME_PACING
+            Assert-Equal $null $env:SCUBA_FRAME_PACING_FPS
 
-            # Static mode with numeric FPS exports both SUSPECT_FRAME_PACING=static and SUSPECT_FRAME_PACING_FPS.
-            [Environment]::SetEnvironmentVariable('SUSPECT_FRAME_PACING', $null)
+            # Static mode with numeric FPS exports both SCUBA_FRAME_PACING=static and SCUBA_FRAME_PACING_FPS.
+            [Environment]::SetEnvironmentVariable('SCUBA_FRAME_PACING', $null)
             [IO.File]::WriteAllLines($optsIni, @('frame_pacing = static', 'pacing_fps = 59.94'))
             Set-FramePacingEnvironment (Read-TestOptions $optsIni).Values
-            Assert-Equal 'static' $env:SUSPECT_FRAME_PACING
-            Assert-Equal '59.94' $env:SUSPECT_FRAME_PACING_FPS
+            Assert-Equal 'static' $env:SCUBA_FRAME_PACING
+            Assert-Equal '59.94' $env:SCUBA_FRAME_PACING_FPS
 
             # Pre-set shell overrides are preserved, while env.ini wins last.
-            $env:SUSPECT_FRAME_PACING = 'smooth'
-            $env:SUSPECT_FRAME_PACING_FPS = '72'
+            $env:SCUBA_FRAME_PACING = 'smooth'
+            $env:SCUBA_FRAME_PACING_FPS = '72'
             [IO.File]::WriteAllLines($optsIni, @('frame_pacing = static', 'pacing_fps = 60'))
             Set-FramePacingEnvironment (Read-TestOptions $optsIni).Values
-            Assert-Equal 'smooth' $env:SUSPECT_FRAME_PACING
-            Assert-Equal '72' $env:SUSPECT_FRAME_PACING_FPS
+            Assert-Equal 'smooth' $env:SCUBA_FRAME_PACING
+            Assert-Equal '72' $env:SCUBA_FRAME_PACING_FPS
             Assert-Equal $true ($launch.Extent.Text.IndexOf('Set-FramePacingEnvironment $opt') -lt $launch.Extent.Text.IndexOf('Set-EnvIni (Join-Path'))
-            [IO.File]::WriteAllLines($envIni, @('SUSPECT_FRAME_PACING = cap', 'SUSPECT_FRAME_PACING_FPS ='))
+            [IO.File]::WriteAllLines($envIni, @('SCUBA_FRAME_PACING = cap', 'SCUBA_FRAME_PACING_FPS ='))
             Set-EnvIni $envIni
-            Assert-Equal 'cap' $env:SUSPECT_FRAME_PACING
-            Assert-Equal $null $env:SUSPECT_FRAME_PACING_FPS
+            Assert-Equal 'cap' $env:SCUBA_FRAME_PACING
+            Assert-Equal $null $env:SCUBA_FRAME_PACING_FPS
         } finally {
-            [Environment]::SetEnvironmentVariable('SUSPECT_FRAME_PACING', $null)
-            [Environment]::SetEnvironmentVariable('SUSPECT_FRAME_PACING_FPS', $null)
+            [Environment]::SetEnvironmentVariable('SCUBA_FRAME_PACING', $null)
+            [Environment]::SetEnvironmentVariable('SCUBA_FRAME_PACING_FPS', $null)
         }
     }
 
-    Test-Case 'SUSPECT_FRAME_CAP passes the inherited filter, stays unset by default and from a dormant options.ini line, and env.ini decides last' {
-        $filter = Get-TestStatement $launch '^Get-ChildItem env:SUSPECT_\*'
+    Test-Case 'SCUBA_FRAME_CAP passes the inherited filter, stays unset by default and from a dormant options.ini line, and env.ini decides last' {
+        $filter = Get-TestStatement $launch '^Get-ChildItem env:SCUBA_\*'
         $runtimeDefaults = @{}
-        Get-ChildItem env:SUSPECT_* | Where-Object Name -NotIn 'SUSPECT_FRAME_CAP', 'SUSPECT_ZZ_FILTER_PROBE' | ForEach-Object { $runtimeDefaults[$_.Name] = $true }
+        Get-ChildItem env:SCUBA_* | Where-Object Name -NotIn 'SCUBA_FRAME_CAP', 'SCUBA_ZZ_FILTER_PROBE' | ForEach-Object { $runtimeDefaults[$_.Name] = $true }
         try {
-            $env:SUSPECT_FRAME_CAP = '144.5'
-            $env:SUSPECT_ZZ_FILTER_PROBE = '1'
+            $env:SCUBA_FRAME_CAP = '144.5'
+            $env:SCUBA_ZZ_FILTER_PROBE = '1'
             . $filter
-            Assert-Equal '144.5' $env:SUSPECT_FRAME_CAP
-            Assert-Equal $null $env:SUSPECT_ZZ_FILTER_PROBE
+            Assert-Equal '144.5' $env:SCUBA_FRAME_CAP
+            Assert-Equal $null $env:SCUBA_ZZ_FILTER_PROBE
 
-            [Environment]::SetEnvironmentVariable('SUSPECT_FRAME_CAP', $null)
+            [Environment]::SetEnvironmentVariable('SCUBA_FRAME_CAP', $null)
             . $filter
-            Assert-Equal $null $env:SUSPECT_FRAME_CAP
+            Assert-Equal $null $env:SCUBA_FRAME_CAP
 
             [IO.File]::WriteAllLines($optsIni, @('frame_cap = 120'))
             $dormant = Read-TestOptions $optsIni
             Assert-Equal '120' $dormant.Values['frame_cap']
             . $filter
-            [IO.File]::WriteAllLines($envIni, @('SUSPECT_VSYNC = 1'))
+            [IO.File]::WriteAllLines($envIni, @('SCUBA_VSYNC = 1'))
             Set-EnvIni $envIni
-            Assert-Equal $null $env:SUSPECT_FRAME_CAP
+            Assert-Equal $null $env:SCUBA_FRAME_CAP
             $writers = $launch.FindAll({
                 param($node)
-                $node -is [AssignmentStatementAst] -and $node.Left.Extent.Text -match 'SUSPECT_FRAME_CAP'
+                $node -is [AssignmentStatementAst] -and $node.Left.Extent.Text -match 'SCUBA_FRAME_CAP'
             }, $true)
             Assert-Equal 0 @($writers).Count
 
-            $env:SUSPECT_FRAME_CAP = '60'
+            $env:SCUBA_FRAME_CAP = '60'
             . $filter
-            [IO.File]::WriteAllLines($envIni, @('SUSPECT_FRAME_CAP = auto'))
+            [IO.File]::WriteAllLines($envIni, @('SCUBA_FRAME_CAP = auto'))
             Set-EnvIni $envIni
-            Assert-Equal 'auto' $env:SUSPECT_FRAME_CAP
-            [IO.File]::WriteAllLines($envIni, @('SUSPECT_FRAME_CAP ='))
+            Assert-Equal 'auto' $env:SCUBA_FRAME_CAP
+            [IO.File]::WriteAllLines($envIni, @('SCUBA_FRAME_CAP ='))
             Set-EnvIni $envIni
-            Assert-Equal $null $env:SUSPECT_FRAME_CAP
+            Assert-Equal $null $env:SCUBA_FRAME_CAP
             Assert-Equal $true ($launch.Extent.Text.IndexOf($filter.ToString()) -lt $launch.Extent.Text.IndexOf('Set-EnvIni (Join-Path'))
         } finally {
-            [Environment]::SetEnvironmentVariable('SUSPECT_FRAME_CAP', $null)
-            [Environment]::SetEnvironmentVariable('SUSPECT_ZZ_FILTER_PROBE', $null)
-            [Environment]::SetEnvironmentVariable('SUSPECT_VSYNC', $null)
+            [Environment]::SetEnvironmentVariable('SCUBA_FRAME_CAP', $null)
+            [Environment]::SetEnvironmentVariable('SCUBA_ZZ_FILTER_PROBE', $null)
+            [Environment]::SetEnvironmentVariable('SCUBA_VSYNC', $null)
         }
     }
 
     Test-Case 'opt-in flicker and RR denoiser A/B overrides pass the inherited filter and stay unset by default' {
-        $filter = Get-TestStatement $launch '^Get-ChildItem env:SUSPECT_\*'
+        $filter = Get-TestStatement $launch '^Get-ChildItem env:SCUBA_\*'
         $kept = [ordered]@{
-            SUSPECT_RR_DENOISER = 'stock'
-            SUSPECT_DLSS_JITTER_32 = '1'
-            SUSPECT_SECONDARY_MIP_BIAS = '-0.5'
-            SUSPECT_ALLOW_TREE_TESSELLATION = '1'
+            SCUBA_RR_DENOISER = 'stock'
+            SCUBA_DLSS_JITTER_32 = '1'
+            SCUBA_SECONDARY_MIP_BIAS = '-0.5'
+            SCUBA_ALLOW_TREE_TESSELLATION = '1'
         }
         $runtimeDefaults = @{}
-        Get-ChildItem env:SUSPECT_* | Where-Object Name -NotIn (@($kept.Keys) + 'SUSPECT_ZZ_FILTER_PROBE') | ForEach-Object { $runtimeDefaults[$_.Name] = $true }
+        Get-ChildItem env:SCUBA_* | Where-Object Name -NotIn (@($kept.Keys) + 'SCUBA_ZZ_FILTER_PROBE') | ForEach-Object { $runtimeDefaults[$_.Name] = $true }
         try {
             foreach ($name in $kept.Keys) { [Environment]::SetEnvironmentVariable($name, $kept[$name]) }
-            $env:SUSPECT_ZZ_FILTER_PROBE = '1'
+            $env:SCUBA_ZZ_FILTER_PROBE = '1'
             . $filter
             foreach ($name in $kept.Keys) { Assert-Equal $kept[$name] ([Environment]::GetEnvironmentVariable($name)) }
-            Assert-Equal $null $env:SUSPECT_ZZ_FILTER_PROBE
+            Assert-Equal $null $env:SCUBA_ZZ_FILTER_PROBE
 
             foreach ($name in $kept.Keys) { [Environment]::SetEnvironmentVariable($name, $null) }
             . $filter
             foreach ($name in $kept.Keys) { Assert-Equal $null ([Environment]::GetEnvironmentVariable($name)) }
         } finally {
             foreach ($name in $kept.Keys) { [Environment]::SetEnvironmentVariable($name, $null) }
-            [Environment]::SetEnvironmentVariable('SUSPECT_ZZ_FILTER_PROBE', $null)
+            [Environment]::SetEnvironmentVariable('SCUBA_ZZ_FILTER_PROBE', $null)
         }
     }
 
     Test-Case 'perf A/B overrides for the bind plan, frame ring, DSP, copy, cache, save and wait paths pass the inherited filter and stay unset by default' {
-        $filter = Get-TestStatement $launch '^Get-ChildItem env:SUSPECT_\*'
+        $filter = Get-TestStatement $launch '^Get-ChildItem env:SCUBA_\*'
         $kept = [ordered]@{
-            SUSPECT_BIND_PLAN = '0'
-            SUSPECT_FRAME_RING_PAGES = '8'
-            SUSPECT_FRAME_RING_PAGE_KB = '256'
-            SUSPECT_DSP_SILENCE_SKIP = '1'
-            SUSPECT_DSP_FAST = '1'
-            SUSPECT_SAFECOPY_VEX128 = '1'
-            SUSPECT_DESC_BATCH_32 = '1'
-            SUSPECT_CONST_RAW_SRV_CACHE = '0'
-            SUSPECT_PLACED_WORDS_FAST = '0'
-            SUSPECT_DSTORAGE_ZLIB_PERSIST = '1'
-            SUSPECT_ASYNC_PRELUDE_SPLIT = '0'
-            SUSPECT_DSTORAGE_ZLIB_CAP_MB = '512'
-            SUSPECT_KEEP_MIN_FREE_MB = '4096'
-            SUSPECT_RT_NVAPI_NATIVE = '0'
-            SUSPECT_RT_NVAPI_ELIDE_COPIES = '0'
-            SUSPECT_RR_RT_BLEND = '0.5'
-            SUSPECT_DESC_WAIT_ON_ADDR = '0'
-            SUSPECT_DXCACHE_PROBE = '1'
-            SUSPECT_OWNED_SLAB = '0'
-            SUSPECT_BATCH_REMAKE = '1'
-            SUSPECT_PLACED_BUFFER_FAST = '0'
-            SUSPECT_STORE_PROVENANCE = '1'
-            SUSPECT_TUPDATE_HLE = '1'
-            SUSPECT_SYSDEP_WAIT_MODE = 'hybrid'
-            SUSPECT_SYSDEP_SPIN_ITERS = '128'
-            SUSPECT_OPT_FENCE_WAIT = '0'
-            SUSPECT_DSTORAGE_STAGING_MB = '128'
-            SUSPECT_TABLE_REUSE_V3 = '1'
-            SUSPECT_ASYNC_GAMESAVE = '0'
-            SUSPECT_CARD_SUBHEAPS = '0'
-            SUSPECT_OWNED_SLAB_BUDGET = '1'
-            SUSPECT_TEXEVENT_THREADS = '1'
-            SUSPECT_REBAR_UPLOADED = '0'
-            SUSPECT_BIND_SPARE_TRIM = '0'
+            SCUBA_BIND_PLAN = '0'
+            SCUBA_FRAME_RING_PAGES = '8'
+            SCUBA_FRAME_RING_PAGE_KB = '256'
+            SCUBA_DSP_SILENCE_SKIP = '1'
+            SCUBA_DSP_FAST = '1'
+            SCUBA_SAFECOPY_VEX128 = '1'
+            SCUBA_DESC_BATCH_32 = '1'
+            SCUBA_CONST_RAW_SRV_CACHE = '0'
+            SCUBA_PLACED_WORDS_FAST = '0'
+            SCUBA_DSTORAGE_ZLIB_PERSIST = '1'
+            SCUBA_ASYNC_PRELUDE_SPLIT = '0'
+            SCUBA_DSTORAGE_ZLIB_CAP_MB = '512'
+            SCUBA_KEEP_MIN_FREE_MB = '4096'
+            SCUBA_RT_NVAPI_NATIVE = '0'
+            SCUBA_RT_NVAPI_ELIDE_COPIES = '0'
+            SCUBA_RR_RT_BLEND = '0.5'
+            SCUBA_DESC_WAIT_ON_ADDR = '0'
+            SCUBA_DXCACHE_PROBE = '1'
+            SCUBA_OWNED_SLAB = '0'
+            SCUBA_BATCH_REMAKE = '1'
+            SCUBA_PLACED_BUFFER_FAST = '0'
+            SCUBA_STORE_PROVENANCE = '1'
+            SCUBA_TUPDATE_HLE = '1'
+            SCUBA_SYSDEP_WAIT_MODE = 'hybrid'
+            SCUBA_SYSDEP_SPIN_ITERS = '128'
+            SCUBA_OPT_FENCE_WAIT = '0'
+            SCUBA_DSTORAGE_STAGING_MB = '128'
+            SCUBA_TABLE_REUSE_V3 = '1'
+            SCUBA_ASYNC_GAMESAVE = '0'
+            SCUBA_CARD_SUBHEAPS = '0'
+            SCUBA_OWNED_SLAB_BUDGET = '1'
+            SCUBA_TEXEVENT_THREADS = '1'
+            SCUBA_REBAR_UPLOADED = '0'
+            SCUBA_BIND_SPARE_TRIM = '0'
         }
-        $pruned = @('SUSPECT_OPUS_CACHE', 'SUSPECT_OPUS_CACHE_MB', 'SUSPECT_STAGED_MEMO')
+        $pruned = @('SCUBA_OPUS_CACHE', 'SCUBA_OPUS_CACHE_MB', 'SCUBA_STAGED_MEMO')
         try {
             foreach ($name in $kept.Keys) { [Environment]::SetEnvironmentVariable($name, $kept[$name]) }
             foreach ($name in $pruned) { [Environment]::SetEnvironmentVariable($name, '1') }
-            $env:SUSPECT_ZZ_FILTER_PROBE = '1'
+            $env:SCUBA_ZZ_FILTER_PROBE = '1'
             . $filter
             foreach ($name in $kept.Keys) { Assert-Equal $kept[$name] ([Environment]::GetEnvironmentVariable($name)) }
-            Assert-Equal $null $env:SUSPECT_ZZ_FILTER_PROBE
+            Assert-Equal $null $env:SCUBA_ZZ_FILTER_PROBE
             foreach ($name in $pruned) { Assert-Equal $null ([Environment]::GetEnvironmentVariable($name)) }
 
             foreach ($name in $kept.Keys) { [Environment]::SetEnvironmentVariable($name, $null) }
@@ -4439,55 +4439,55 @@ try {
             foreach ($name in $kept.Keys) { Assert-Equal $null ([Environment]::GetEnvironmentVariable($name)) }
         } finally {
             foreach ($name in $kept.Keys) { [Environment]::SetEnvironmentVariable($name, $null) }
-            [Environment]::SetEnvironmentVariable('SUSPECT_ZZ_FILTER_PROBE', $null)
+            [Environment]::SetEnvironmentVariable('SCUBA_ZZ_FILTER_PROBE', $null)
             foreach ($name in $pruned) { [Environment]::SetEnvironmentVariable($name, $null) }
         }
     }
 
-    Test-Case 'SUSPECT_CORES passes the inherited filter and stays unset by default' {
-        $filter = Get-TestStatement $launch '^Get-ChildItem env:SUSPECT_\*'
+    Test-Case 'SCUBA_CORES passes the inherited filter and stays unset by default' {
+        $filter = Get-TestStatement $launch '^Get-ChildItem env:SCUBA_\*'
         $runtimeDefaults = @{}
-        Get-ChildItem env:SUSPECT_* | Where-Object Name -NE 'SUSPECT_CORES' | ForEach-Object { $runtimeDefaults[$_.Name] = $true }
+        Get-ChildItem env:SCUBA_* | Where-Object Name -NE 'SCUBA_CORES' | ForEach-Object { $runtimeDefaults[$_.Name] = $true }
         try {
-            $env:SUSPECT_CORES = 'tiers'
+            $env:SCUBA_CORES = 'tiers'
             . $filter
-            Assert-Equal 'tiers' $env:SUSPECT_CORES
-            [Environment]::SetEnvironmentVariable('SUSPECT_CORES', $null)
+            Assert-Equal 'tiers' $env:SCUBA_CORES
+            [Environment]::SetEnvironmentVariable('SCUBA_CORES', $null)
             . $filter
-            Assert-Equal $null $env:SUSPECT_CORES
+            Assert-Equal $null $env:SCUBA_CORES
         } finally {
-            [Environment]::SetEnvironmentVariable('SUSPECT_CORES', $null)
+            [Environment]::SetEnvironmentVariable('SCUBA_CORES', $null)
         }
     }
 
-    Test-Case 'mixed_input defaults on leaving SUSPECT_MIXED_INPUT unset for F10 mutability, exports 0 on off, and honors shell/env.ini (#66)' {
+    Test-Case 'mixed_input defaults on leaving SCUBA_MIXED_INPUT unset for F10 mutability, exports 0 on off, and honors shell/env.ini (#66)' {
         . (Get-TestFunction $launch 'Set-DisplayAndInputEnvironment')
         try {
-            [Environment]::SetEnvironmentVariable('SUSPECT_MIXED_INPUT', $null)
+            [Environment]::SetEnvironmentVariable('SCUBA_MIXED_INPUT', $null)
             $def = Read-TestOptions $bundled
             Assert-Equal 'on' $def.Values['mixed_input']
             Set-DisplayAndInputEnvironment $def.Values
-            Assert-Equal $null $env:SUSPECT_MIXED_INPUT
+            Assert-Equal $null $env:SCUBA_MIXED_INPUT
 
             [IO.File]::WriteAllText($optsIni, 'mixed_input = off')
             Set-DisplayAndInputEnvironment (Read-TestOptions $optsIni).Values
-            Assert-Equal '0' $env:SUSPECT_MIXED_INPUT
+            Assert-Equal '0' $env:SCUBA_MIXED_INPUT
 
             # Pre-set shell value preserved.
-            $env:SUSPECT_MIXED_INPUT = '1'
+            $env:SCUBA_MIXED_INPUT = '1'
             Set-DisplayAndInputEnvironment (Read-TestOptions $optsIni).Values
-            Assert-Equal '1' $env:SUSPECT_MIXED_INPUT
+            Assert-Equal '1' $env:SCUBA_MIXED_INPUT
 
             # env.ini takes final precedence.
-            [IO.File]::WriteAllText($envIni, 'SUSPECT_MIXED_INPUT = 0')
+            [IO.File]::WriteAllText($envIni, 'SCUBA_MIXED_INPUT = 0')
             Set-EnvIni $envIni
-            Assert-Equal '0' $env:SUSPECT_MIXED_INPUT
+            Assert-Equal '0' $env:SCUBA_MIXED_INPUT
         } finally {
-            [Environment]::SetEnvironmentVariable('SUSPECT_MIXED_INPUT', $null)
-            [Environment]::SetEnvironmentVariable('SUSPECT_CONTROLS', $null)
-            [Environment]::SetEnvironmentVariable('SUSPECT_VSYNC', $null)
-            [Environment]::SetEnvironmentVariable('SUSPECT_NO_TEARING', $null)
-            [Environment]::SetEnvironmentVariable('SUSPECT_UNFOCUSED_FPS', $null)
+            [Environment]::SetEnvironmentVariable('SCUBA_MIXED_INPUT', $null)
+            [Environment]::SetEnvironmentVariable('SCUBA_CONTROLS', $null)
+            [Environment]::SetEnvironmentVariable('SCUBA_VSYNC', $null)
+            [Environment]::SetEnvironmentVariable('SCUBA_NO_TEARING', $null)
+            [Environment]::SetEnvironmentVariable('SCUBA_UNFOCUSED_FPS', $null)
         }
     }
 
@@ -4560,7 +4560,7 @@ try {
 
         # 1. Legacy un-hashed legacy container + alternate XUID + read-only file + sibling storage.
         $scid = '00000000-0000-0000-0000-00001234abcd'
-        $otherPkg = Join-Path $saveTestRoot 'suspect-legacy-pkg'
+        $otherPkg = Join-Path $saveTestRoot 'scuba-legacy-pkg'
         $altConfig = Join-Path $otherPkg "data\1234ABCD\saves\0009000000009999\$scid"
         $slotDir = Join-Path $altConfig 'SARC0000'
         $profDir = Join-Path $altConfig 'SettingsProfileSettings'
@@ -4589,7 +4589,7 @@ try {
         New-Item -ItemType Directory -Force (Split-Path -Parent $freshSettings) | Out-Null
         [IO.File]::WriteAllText($freshSettings, "upscaler = dlss-rr`n")
 
-        $res1 = @(Import-SuspectSaves $freshInstall $resolved)
+        $res1 = @(Import-ScubaSaves $freshInstall $resolved)
         Assert-Equal $true ($res1.Count -ge 1)
         Assert-Equal $true (Test-Path -LiteralPath (Join-Path $freshInstall "data\1234ABCD\saves\0009000000000001\$scid\SARC0000\slot.bin"))
         Assert-Equal $true (Test-Path -LiteralPath (Join-Path $freshInstall "data\1234ABCD\saves\0009000000000001\$scid\SettingsProfileSettings\profile.bin"))
@@ -4598,7 +4598,7 @@ try {
         Assert-Equal "upscaler = dlss-rr`n" ([IO.File]::ReadAllText($freshSettings))
 
         # Self-import is rejected cleanly.
-        $selfErr = try { Import-SuspectSaves $freshInstall (Join-Path $freshInstall 'data\1234ABCD'); '' } catch { $_.Exception.Message }
+        $selfErr = try { Import-ScubaSaves $freshInstall (Join-Path $freshInstall 'data\1234ABCD'); '' } catch { $_.Exception.Message }
         Assert-Equal "that folder is already this install's saves" $selfErr
 
         # Existing install with its own SettingsProfileSettings preserves its own profile while importing new saves.
@@ -4606,7 +4606,7 @@ try {
         $localProf = Join-Path $existingInstall "data\1234ABCD\saves\0009000000000001\$scid\SettingsProfileSettings~1111111111111111"
         New-Item -ItemType Directory -Force $localProf | Out-Null
         [IO.File]::WriteAllText((Join-Path $localProf 'local.bin'), 'my-existing-profile')
-        $res2 = @(Import-SuspectSaves $existingInstall $resolved)
+        $res2 = @(Import-ScubaSaves $existingInstall $resolved)
         Assert-Equal $true ($res2.Count -ge 1)
         Assert-Equal $true (Test-Path -LiteralPath (Join-Path $existingInstall "data\1234ABCD\saves\0009000000000001\$scid\SettingsProfileSettings~1111111111111111\local.bin"))
         Assert-Equal $false (Test-Path -LiteralPath (Join-Path $existingInstall "data\1234ABCD\saves\0009000000000001\$scid\SettingsProfileSettings\profile.bin"))
@@ -4618,7 +4618,7 @@ try {
             New-Item -ItemType Directory -Force $slotInstall | Out-Null
             $slots = @(Get-SaveSlots (Join-Path $resolved 'saves'))
             Assert-Equal 1 $slots.Count
-            $res3 = @(Import-SuspectSaveSlots $slotInstall $resolved @($slots[0].Path))
+            $res3 = @(Import-ScubaSaveSlots $slotInstall $resolved @($slots[0].Path))
             Assert-Equal $true ($res3.Count -ge 1)
             Assert-Equal $true (Test-Path -LiteralPath (Join-Path $slotInstall "data\1234ABCD\saves\0009000000000001\$scid\SARC0000\slot.bin"))
             Assert-Equal $true (Test-Path -LiteralPath (Join-Path $slotInstall "data\1234ABCD\saves\0009000000000001\$scid\SettingsProfileSettings\profile.bin"))
@@ -4627,8 +4627,8 @@ try {
             Write-Host 'SKIP selective save import requires Windows path semantics'
         }
 
-        # Find-SuspectSaves discovers sibling package relative to $freshInstall.
-        $found = @(Find-SuspectSaves $freshInstall '')
+        # Find-ScubaSaves discovers sibling package relative to $freshInstall.
+        $found = @(Find-ScubaSaves $freshInstall '')
         Assert-Equal $true (@($found | Where-Object { $_.Path -ieq (Join-Path $otherPkg 'data\1234ABCD') }).Count -ge 1)
     }
 
@@ -4645,22 +4645,22 @@ try {
         $settings = Join-Path $profile 'SettingsProfileSettings~2222222222222222\v1'
         $frontier = Join-Path $fixture 'near\frontier'
         $local = Join-Path $fixture 'local'
-        $customLauncherDir = Join-Path $local 'suspect-launcher'
+        $customLauncherDir = Join-Path $local 'scuba-launcher'
         New-Item -ItemType Directory -Force $slot, $settings, $frontier, $customLauncherDir | Out-Null
         [IO.File]::WriteAllText((Join-Path $slot '1'), 'career')
         [IO.File]::WriteAllText((Join-Path $settings '1'), 'brightness')
         $launcherIni = Join-Path $customLauncherDir 'launcher.ini'
         $iniContents = "cache_dir=must-ignore`ndata_dir=$($data.Replace('\', '\\'))`n"
         [IO.File]::WriteAllText($launcherIni, $iniContents)
-        $oldLocal = $env:LOCALAPPDATA; $oldLauncher = $env:SUSPECT_LAUNCHER_DIR
+        $oldLocal = $env:LOCALAPPDATA; $oldLauncher = $env:SCUBA_LAUNCHER_DIR
         try {
             $env:LOCALAPPDATA = $local
-            [Environment]::SetEnvironmentVariable('SUSPECT_LAUNCHER_DIR', $null)
-            $detected = @(Find-SuspectSaves $frontier '' | Where-Object Path -eq $title)
+            [Environment]::SetEnvironmentVariable('SCUBA_LAUNCHER_DIR', $null)
+            $detected = @(Find-ScubaSaves $frontier '' | Where-Object Path -eq $title)
             Assert-Equal 1 $detected.Count
             Assert-Equal 'Custom launcher data folder' $detected[0].Build
             Assert-Equal 1 $detected[0].Count
-            $null = Import-SuspectSaves $frontier $detected[0].Path
+            $null = Import-ScubaSaves $frontier $detected[0].Path
             $imported = Join-Path $frontier "data\$SaveTitle\saves\$SaveUser\$SaveScid"
             Assert-Equal 'career' ([IO.File]::ReadAllText((Join-Path $imported 'SARC0000~1111111111111111\v1\1')))
             Assert-Equal 'brightness' ([IO.File]::ReadAllText((Join-Path $imported 'SettingsProfileSettings~2222222222222222\v1\1')))
@@ -4668,11 +4668,11 @@ try {
 
             $customLauncher = Join-Path $fixture 'custom launcher state'
             Move-Item -LiteralPath $customLauncherDir -Destination $customLauncher
-            $env:SUSPECT_LAUNCHER_DIR = $customLauncher
-            Assert-Equal 1 @(Find-SuspectSaves $frontier '' | Where-Object Path -eq $title).Count
+            $env:SCUBA_LAUNCHER_DIR = $customLauncher
+            Assert-Equal 1 @(Find-ScubaSaves $frontier '' | Where-Object Path -eq $title).Count
         } finally {
             [Environment]::SetEnvironmentVariable('LOCALAPPDATA', $oldLocal)
-            [Environment]::SetEnvironmentVariable('SUSPECT_LAUNCHER_DIR', $oldLauncher)
+            [Environment]::SetEnvironmentVariable('SCUBA_LAUNCHER_DIR', $oldLauncher)
         }
     }
 
@@ -4710,7 +4710,7 @@ try {
         $script:savedLauncherOptions = (Read-Options)
         $script:presetGameRows = $false
         $script:userSupersededPreset = $false
-        $hdrEnv = @('SUSPECT_HDR', 'SUSPECT_HDR_AUTO', 'SUSPECT_HDR_PAPER_WHITE', 'SUSPECT_HDR_MAX_NITS', 'SUSPECT_HDR_TONEMAP')
+        $hdrEnv = @('SCUBA_HDR', 'SCUBA_HDR_AUTO', 'SCUBA_HDR_PAPER_WHITE', 'SCUBA_HDR_MAX_NITS', 'SCUBA_HDR_TONEMAP')
         try {
             $wizardClick = $launcher.Find({
                 param($node)
@@ -4725,11 +4725,11 @@ try {
             Assert-Equal $false (Test-Path -LiteralPath $gameIni)
             Assert-Equal 'on' (Read-Options)['hdr']
             Set-HdrEnvironment (Read-TestOptions $ini).Values
-            Assert-Equal '1' $env:SUSPECT_HDR
-            Assert-Equal '0' $env:SUSPECT_HDR_AUTO
-            Assert-Equal '250' $env:SUSPECT_HDR_PAPER_WHITE
-            Assert-Equal '1000' $env:SUSPECT_HDR_MAX_NITS
-            Assert-Equal 'aces' $env:SUSPECT_HDR_TONEMAP
+            Assert-Equal '1' $env:SCUBA_HDR
+            Assert-Equal '0' $env:SCUBA_HDR_AUTO
+            Assert-Equal '250' $env:SCUBA_HDR_PAPER_WHITE
+            Assert-Equal '1000' $env:SCUBA_HDR_MAX_NITS
+            Assert-Equal 'aces' $env:SCUBA_HDR_TONEMAP
 
             $choices['hdr'].SelectedIndex = 0
             Update-HdrGroup
@@ -4738,17 +4738,17 @@ try {
             Assert-Equal $true (Save-Choices)
             foreach ($name in $hdrEnv) { [Environment]::SetEnvironmentVariable($name, $null) }
             Set-HdrEnvironment (Read-TestOptions $ini).Values
-            Assert-Equal $null $env:SUSPECT_HDR
+            Assert-Equal $null $env:SCUBA_HDR
 
-            $env:SUSPECT_HDR = '1'
+            $env:SCUBA_HDR = '1'
             $runtimeDefaults = @{}
-            function Get-ChildItem { Get-Item Env:SUSPECT_HDR }
-            . (Get-TestStatement $launch '^Get-ChildItem env:SUSPECT_\*')
+            function Get-ChildItem { Get-Item Env:SCUBA_HDR }
+            . (Get-TestStatement $launch '^Get-ChildItem env:SCUBA_\*')
             Set-HdrEnvironment (Read-TestOptions $ini).Values
-            Assert-Equal '1' $env:SUSPECT_HDR
-            [IO.File]::WriteAllText($envIni, 'SUSPECT_HDR = 0')
+            Assert-Equal '1' $env:SCUBA_HDR
+            [IO.File]::WriteAllText($envIni, 'SCUBA_HDR = 0')
             Set-EnvIni $envIni
-            Assert-Equal '0' $env:SUSPECT_HDR
+            Assert-Equal '0' $env:SCUBA_HDR
         } finally {
             foreach ($name in $hdrEnv) { [Environment]::SetEnvironmentVariable($name, $null) }
         }
@@ -4798,24 +4798,24 @@ try {
         }
     }
 
-    Test-Case 'HDR calibration sets SUSPECT_HDR_SHOTS unconditionally and detects same-count shot changes (#94)' {
-        $hdrStmt = Get-TestStatement $launch '^if \(-not \$env:SUSPECT_HDR_SHOTS\)'
+    Test-Case 'HDR calibration sets SCUBA_HDR_SHOTS unconditionally and detects same-count shot changes (#94)' {
+        $hdrStmt = Get-TestStatement $launch '^if \(-not \$env:SCUBA_HDR_SHOTS\)'
         $here = Join-Path $temp 'hdr-install'
         New-Item -ItemType Directory -Force (Join-Path $here 'hdrcalibration') | Out-Null
         try {
-            [Environment]::SetEnvironmentVariable('SUSPECT_HDR_SHOTS', $null)
+            [Environment]::SetEnvironmentVariable('SCUBA_HDR_SHOTS', $null)
             . $hdrStmt
-            Assert-Equal (Join-Path $here 'hdrcalibration') $env:SUSPECT_HDR_SHOTS
+            Assert-Equal (Join-Path $here 'hdrcalibration') $env:SCUBA_HDR_SHOTS
 
-            # Pre-set shell SUSPECT_HDR_SHOTS is preserved; env.ini overrides.
-            $env:SUSPECT_HDR_SHOTS = 'D:\custom-hdr'
+            # Pre-set shell SCUBA_HDR_SHOTS is preserved; env.ini overrides.
+            $env:SCUBA_HDR_SHOTS = 'D:\custom-hdr'
             . $hdrStmt
-            Assert-Equal 'D:\custom-hdr' $env:SUSPECT_HDR_SHOTS
-            [IO.File]::WriteAllText($envIni, 'SUSPECT_HDR_SHOTS = E:\env-hdr')
+            Assert-Equal 'D:\custom-hdr' $env:SCUBA_HDR_SHOTS
+            [IO.File]::WriteAllText($envIni, 'SCUBA_HDR_SHOTS = E:\env-hdr')
             Set-EnvIni $envIni
-            Assert-Equal 'E:\env-hdr' $env:SUSPECT_HDR_SHOTS
+            Assert-Equal 'E:\env-hdr' $env:SCUBA_HDR_SHOTS
         } finally {
-            [Environment]::SetEnvironmentVariable('SUSPECT_HDR_SHOTS', $null)
+            [Environment]::SetEnvironmentVariable('SCUBA_HDR_SHOTS', $null)
         }
 
         $hdrAst = Read-ScriptAst 'hdrshots.ps1'
@@ -4855,8 +4855,8 @@ try {
         Assert-Equal $true ($lines -contains 'launcher.depth_of_field = off')
         Assert-Equal $true ($lines -contains 'launcher.weather_fix = on')
         Assert-Equal $true ($lines -contains 'launcher.rain_fix = on')
-        Assert-Equal $true ($launch.Extent.Text.Contains("'SUSPECT_WEATHER_FIX'"))
-        Assert-Equal $true ($launch.Extent.Text.Contains("'SUSPECT_RAIN_FIX'"))
+        Assert-Equal $true ($launch.Extent.Text.Contains("'SCUBA_WEATHER_FIX'"))
+        Assert-Equal $true ($launch.Extent.Text.Contains("'SCUBA_RAIN_FIX'"))
         Assert-Equal $true ($launch.Extent.Text.Contains("if (`$opt['weather_fix'] -eq 'off')"))
         Assert-Equal $true ($launch.Extent.Text.Contains("if (`$opt['rain_fix'] -eq 'off')"))
         Assert-Equal $true ($lines -contains 'launcher.rt_ultra = crisp')
@@ -4902,20 +4902,20 @@ try {
                 [IO.File]::WriteAllText($dll, '')
                 foreach ($gpuName in 'NVIDIA GeForce RTX 3090', 'NVIDIA GeForce RTX 4070 SUPER') {
                     foreach ($multiplier in '3x', '4x') {
-                        Remove-Item Env:SUSPECT_MFG_UNLOCKER, Env:SUSPECT_FRAME_GENERATOR, Env:SUSPECT_FG_BACKEND -ErrorAction SilentlyContinue
+                        Remove-Item Env:SCUBA_MFG_UNLOCKER, Env:SCUBA_FRAME_GENERATOR, Env:SCUBA_FG_BACKEND -ErrorAction SilentlyContinue
                         [IO.File]::WriteAllLines($fgIni, @("frame_generation = $multiplier", 'frame_generator = dlss'))
                         Assert-Equal $true (Test-MfgUnlockerAvailable $gpuName $binDir)
                         Set-ControllerAndMfgEnvironment $options
                         Set-FrameGenerationEnvironment $options $fgIni $binDir $gpuName $false $emptyOverrides
-                        Assert-Equal '1' $env:SUSPECT_MFG_UNLOCKER
-                        Assert-Equal $null $env:SUSPECT_FRAME_GENERATOR
+                        Assert-Equal '1' $env:SCUBA_MFG_UNLOCKER
+                        Assert-Equal $null $env:SCUBA_FRAME_GENERATOR
                         Assert-Equal 'dlss' (Get-GameFrameGenSettings $fgIni).FrameGenerator
                         Assert-Equal $multiplier (Get-GameFrameGenSettings $fgIni).FrameGeneration
 
                         # On RTX 30, the unlocked automatic choice also bypasses the fallback.
                         [IO.File]::WriteAllLines($fgIni, @("frame_generation = $multiplier", 'frame_generator = default'))
                         Set-FrameGenerationEnvironment $options $fgIni $binDir $gpuName $false $emptyOverrides
-                        Assert-Equal $null $env:SUSPECT_FRAME_GENERATOR
+                        Assert-Equal $null $env:SCUBA_FRAME_GENERATOR
                     }
                 }
                 Remove-Item -LiteralPath $dll
@@ -4924,16 +4924,16 @@ try {
             $options['mfg_unlocker'] = 'off'
             [IO.File]::WriteAllText((Join-Path $binDir 'winmm.dll'), '')
             Set-ControllerAndMfgEnvironment $options
-            Assert-Equal '0' $env:SUSPECT_MFG_UNLOCKER
+            Assert-Equal '0' $env:SCUBA_MFG_UNLOCKER
             Set-FrameGenerationEnvironment $options $fgIni $binDir 'NVIDIA GeForce RTX 3090' $false $emptyOverrides
-            Assert-Equal 'mvfg' $env:SUSPECT_FRAME_GENERATOR
-            Remove-Item Env:SUSPECT_FRAME_GENERATOR
+            Assert-Equal 'mvfg' $env:SCUBA_FRAME_GENERATOR
+            Remove-Item Env:SCUBA_FRAME_GENERATOR
             $options['mfg_unlocker'] = 'on'
             Set-ControllerAndMfgEnvironment $options
             Set-FrameGenerationEnvironment $options $fgIni $binDir 'NVIDIA GeForce RTX 3090' $false $emptyOverrides
-            Assert-Equal $null $env:SUSPECT_FRAME_GENERATOR
+            Assert-Equal $null $env:SCUBA_FRAME_GENERATOR
         } finally {
-            Remove-Item Env:SUSPECT_MFG_UNLOCKER, Env:SUSPECT_FG_BACKEND, Env:SUSPECT_FRAME_GENERATOR -ErrorAction SilentlyContinue
+            Remove-Item Env:SCUBA_MFG_UNLOCKER, Env:SCUBA_FG_BACKEND, Env:SCUBA_FRAME_GENERATOR -ErrorAction SilentlyContinue
         }
     }
 
@@ -5021,33 +5021,33 @@ try {
         $mfgDll = Join-Path $temp 'custom-MFGUnlocker.dll'
         [IO.File]::WriteAllText($mfgDll, '')
         $cases = @(
-            @{ Lines = @('SUSPECT_MFG_UNLOCKER = 0', 'SUSPECT_MFG_UNLOCKER = true # enable'); Expected = $null },
-            @{ Lines = @('SUSPECT_MFG_UNLOCKER = true', 'SUSPECT_MFG_UNLOCKER = off'); Expected = 'mvfg' },
-            @{ Lines = @('SUSPECT_MFG_UNLOCKER = true', 'SUSPECT_MFG_UNLOCKER ='); Expected = 'mvfg' },
-            @{ Lines = @("SUSPECT_MFG_UNLOCKER_DLL = $mfgDll"); Expected = $null },
-            @{ Lines = @('SUSPECT_FRAME_GENERATOR = fsr'); Expected = 'fsr' },
-            @{ Lines = @('SUSPECT_FRAME_GENERATOR = dlss', 'SUSPECT_FRAME_GENERATOR ='); Expected = $null }
+            @{ Lines = @('SCUBA_MFG_UNLOCKER = 0', 'SCUBA_MFG_UNLOCKER = true # enable'); Expected = $null },
+            @{ Lines = @('SCUBA_MFG_UNLOCKER = true', 'SCUBA_MFG_UNLOCKER = off'); Expected = 'mvfg' },
+            @{ Lines = @('SCUBA_MFG_UNLOCKER = true', 'SCUBA_MFG_UNLOCKER ='); Expected = 'mvfg' },
+            @{ Lines = @("SCUBA_MFG_UNLOCKER_DLL = $mfgDll"); Expected = $null },
+            @{ Lines = @('SCUBA_FRAME_GENERATOR = fsr'); Expected = 'fsr' },
+            @{ Lines = @('SCUBA_FRAME_GENERATOR = dlss', 'SCUBA_FRAME_GENERATOR ='); Expected = $null }
         )
         try {
             foreach ($case in $cases) {
-                Remove-Item Env:SUSPECT_MFG_UNLOCKER, Env:SUSPECT_MFG_UNLOCKER_DLL, Env:SUSPECT_FRAME_GENERATOR, Env:SUSPECT_FG_BACKEND -ErrorAction SilentlyContinue
+                Remove-Item Env:SCUBA_MFG_UNLOCKER, Env:SCUBA_MFG_UNLOCKER_DLL, Env:SCUBA_FRAME_GENERATOR, Env:SCUBA_FG_BACKEND -ErrorAction SilentlyContinue
                 $overrides = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
                 [IO.File]::WriteAllLines($envIni, [string[]]$case.Lines)
                 Set-EnvIni $envIni $overrides
                 Set-FrameGenerationEnvironment $options $fgIni $temp $rtx $false $overrides
-                Assert-Equal $case.Expected $env:SUSPECT_FRAME_GENERATOR
+                Assert-Equal $case.Expected $env:SCUBA_FRAME_GENERATOR
             }
-            $env:SUSPECT_MFG_UNLOCKER = 'on'
-            $env:SUSPECT_MFG_UNLOCKER_DLL = $mfgDll
-            $env:SUSPECT_FRAME_GENERATOR = 'skodar'
+            $env:SCUBA_MFG_UNLOCKER = 'on'
+            $env:SCUBA_MFG_UNLOCKER_DLL = $mfgDll
+            $env:SCUBA_FRAME_GENERATOR = 'skodar'
             $runtimeDefaults = @{}
-            function Get-ChildItem { Get-Item Env:SUSPECT_MFG_UNLOCKER, Env:SUSPECT_MFG_UNLOCKER_DLL, Env:SUSPECT_FRAME_GENERATOR }
-            . (Get-TestStatement $launch '^Get-ChildItem env:SUSPECT_\*')
-            Assert-Equal 'on' $env:SUSPECT_MFG_UNLOCKER
-            Assert-Equal $mfgDll $env:SUSPECT_MFG_UNLOCKER_DLL
-            Assert-Equal 'skodar' $env:SUSPECT_FRAME_GENERATOR
+            function Get-ChildItem { Get-Item Env:SCUBA_MFG_UNLOCKER, Env:SCUBA_MFG_UNLOCKER_DLL, Env:SCUBA_FRAME_GENERATOR }
+            . (Get-TestStatement $launch '^Get-ChildItem env:SCUBA_\*')
+            Assert-Equal 'on' $env:SCUBA_MFG_UNLOCKER
+            Assert-Equal $mfgDll $env:SCUBA_MFG_UNLOCKER_DLL
+            Assert-Equal 'skodar' $env:SCUBA_FRAME_GENERATOR
         } finally {
-            Remove-Item Env:SUSPECT_MFG_UNLOCKER, Env:SUSPECT_MFG_UNLOCKER_DLL, Env:SUSPECT_FRAME_GENERATOR, Env:SUSPECT_FG_BACKEND -ErrorAction SilentlyContinue
+            Remove-Item Env:SCUBA_MFG_UNLOCKER, Env:SCUBA_MFG_UNLOCKER_DLL, Env:SCUBA_FRAME_GENERATOR, Env:SCUBA_FG_BACKEND -ErrorAction SilentlyContinue
         }
     }
 
@@ -5057,16 +5057,16 @@ try {
         $options = (Read-TestOptions $bundled).Values
         try {
             foreach ($value in 'On', 'TRUE') {
-                Remove-Item Env:SUSPECT_FG_BACKEND, Env:SUSPECT_XESS_FG -ErrorAction SilentlyContinue
+                Remove-Item Env:SCUBA_FG_BACKEND, Env:SCUBA_XESS_FG -ErrorAction SilentlyContinue
                 $overrides = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
-                [IO.File]::WriteAllText($envIni, "SUSPECT_FRAME_WARP = $value")
+                [IO.File]::WriteAllText($envIni, "SCUBA_FRAME_WARP = $value")
                 Set-EnvIni $envIni $overrides
                 Set-FrameGenerationEnvironment $options $fgIni $temp 'NVIDIA GeForce RTX 4090' $true $overrides
-                Assert-Equal 'native' $env:SUSPECT_FG_BACKEND
-                Assert-Equal 'off' $env:SUSPECT_XESS_FG
+                Assert-Equal 'native' $env:SCUBA_FG_BACKEND
+                Assert-Equal 'off' $env:SCUBA_XESS_FG
             }
         } finally {
-            Remove-Item Env:SUSPECT_FRAME_WARP, Env:SUSPECT_FG_BACKEND, Env:SUSPECT_XESS_FG -ErrorAction SilentlyContinue
+            Remove-Item Env:SCUBA_FRAME_WARP, Env:SCUBA_FG_BACKEND, Env:SCUBA_XESS_FG -ErrorAction SilentlyContinue
         }
     }
 
@@ -5093,62 +5093,62 @@ try {
         $streamlineDir = Join-Path $binDir 'streamline'
         $null = New-Item -ItemType Directory -Force -Path $streamlineDir
         try {
-            [IO.File]::WriteAllLines($envIni, @('SUSPECT_MFG_UNLOCKER = on', 'SUSPECT_FRAME_WARP = off'))
+            [IO.File]::WriteAllLines($envIni, @('SCUBA_MFG_UNLOCKER = on', 'SCUBA_FRAME_WARP = off'))
             $overrides = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
             Set-EnvIni $envIni $overrides
             Set-FrameGenerationEnvironment $options $fgIni $binDir $rtx $false $overrides
-            Assert-Equal $null $env:SUSPECT_FG_BACKEND
+            Assert-Equal $null $env:SCUBA_FG_BACKEND
             foreach ($file in 'sl.interposer.dll', 'sl.common.dll', 'sl.dlss_g.dll', 'sl.reflex.dll', 'sl.pcl.dll') {
                 [IO.File]::WriteAllText((Join-Path $streamlineDir $file), '')
             }
             Set-FrameGenerationEnvironment $options $fgIni $binDir $rtx $false $overrides
-            Assert-Equal 'native' $env:SUSPECT_FG_BACKEND
-            Assert-Equal 'off' $env:SUSPECT_FRAME_WARP
-            Assert-Equal $null $env:SUSPECT_FRAME_GENERATOR
+            Assert-Equal 'native' $env:SCUBA_FG_BACKEND
+            Assert-Equal 'off' $env:SCUBA_FRAME_WARP
+            Assert-Equal $null $env:SCUBA_FRAME_GENERATOR
 
             [IO.File]::WriteAllText($fgIni, 'frame_generator = dlss')
-            [IO.File]::WriteAllText($envIni, 'SUSPECT_FRAME_GENERATOR = skodar')
-            Remove-Item Env:SUSPECT_FG_BACKEND
+            [IO.File]::WriteAllText($envIni, 'SCUBA_FRAME_GENERATOR = skodar')
+            Remove-Item Env:SCUBA_FG_BACKEND
             Set-EnvIni $envIni $overrides
             Set-FrameGenerationEnvironment $options $fgIni $binDir $rtx $false $overrides
-            Assert-Equal 'native' $env:SUSPECT_FG_BACKEND
-            Assert-Equal 'skodar' $env:SUSPECT_FRAME_GENERATOR
+            Assert-Equal 'native' $env:SCUBA_FG_BACKEND
+            Assert-Equal 'skodar' $env:SCUBA_FRAME_GENERATOR
 
-            [IO.File]::WriteAllText($envIni, 'SUSPECT_FG_BACKEND =')
+            [IO.File]::WriteAllText($envIni, 'SCUBA_FG_BACKEND =')
             Set-EnvIni $envIni $overrides
             Set-FrameGenerationEnvironment $options $fgIni $binDir $rtx $false $overrides
-            Assert-Equal $null $env:SUSPECT_FG_BACKEND
+            Assert-Equal $null $env:SCUBA_FG_BACKEND
             Assert-Equal '' (Resolve-FrameGeneratorGuard 'NVIDIA GeForce RTX 3080' '4x' 'skodar' '')
             Assert-Equal $true ($launcher.Extent.Text.Contains("(Get-GameChoice 'frame_generator') -ne 'skodar'"))
         } finally {
-            Remove-Item Env:SUSPECT_MFG_UNLOCKER, Env:SUSPECT_FRAME_WARP, Env:SUSPECT_FRAME_GENERATOR, Env:SUSPECT_FG_BACKEND -ErrorAction SilentlyContinue
+            Remove-Item Env:SCUBA_MFG_UNLOCKER, Env:SCUBA_FRAME_WARP, Env:SCUBA_FRAME_GENERATOR, Env:SCUBA_FG_BACKEND -ErrorAction SilentlyContinue
         }
     }
 
-    Test-Case 'SUSPECT_RECOMP defaults to 0 and the shell reset preserves recomp and spin-fix overrides (#100)' {
-        $recompStmt = Get-TestStatement $launch '^if \(-not \$env:SUSPECT_RECOMP\)'
+    Test-Case 'SCUBA_RECOMP defaults to 0 and the shell reset preserves recomp and spin-fix overrides (#100)' {
+        $recompStmt = Get-TestStatement $launch '^if \(-not \$env:SCUBA_RECOMP\)'
         try {
-            [Environment]::SetEnvironmentVariable('SUSPECT_RECOMP', $null)
+            [Environment]::SetEnvironmentVariable('SCUBA_RECOMP', $null)
             . $recompStmt
-            Assert-Equal '0' $env:SUSPECT_RECOMP
+            Assert-Equal '0' $env:SCUBA_RECOMP
 
-            $env:SUSPECT_RECOMP = '1'
-            $env:SUSPECT_TTAS_SPINFIX = '0'
+            $env:SCUBA_RECOMP = '1'
+            $env:SCUBA_TTAS_SPINFIX = '0'
             . (Get-TestStatement $launch '^\$runtimeDefaults =')
-            $reset = Get-TestStatement $launch '^Get-ChildItem env:SUSPECT_\*'
-            function Get-ChildItem { Get-Item env:SUSPECT_RECOMP, env:SUSPECT_TTAS_SPINFIX }
+            $reset = Get-TestStatement $launch '^Get-ChildItem env:SCUBA_\*'
+            function Get-ChildItem { Get-Item env:SCUBA_RECOMP, env:SCUBA_TTAS_SPINFIX }
             . $reset
             . $recompStmt
-            Assert-Equal '1' $env:SUSPECT_RECOMP
-            Assert-Equal '0' $env:SUSPECT_TTAS_SPINFIX
+            Assert-Equal '1' $env:SCUBA_RECOMP
+            Assert-Equal '0' $env:SCUBA_TTAS_SPINFIX
 
             Assert-Equal $true ($launch.Extent.Text.IndexOf($recompStmt.ToString()) -lt $launch.Extent.Text.IndexOf('Set-EnvIni (Join-Path'))
-            [IO.File]::WriteAllText($envIni, 'SUSPECT_RECOMP = 2')
+            [IO.File]::WriteAllText($envIni, 'SCUBA_RECOMP = 2')
             Set-EnvIni $envIni
-            Assert-Equal '2' $env:SUSPECT_RECOMP
+            Assert-Equal '2' $env:SCUBA_RECOMP
         } finally {
-            [Environment]::SetEnvironmentVariable('SUSPECT_RECOMP', $null)
-            [Environment]::SetEnvironmentVariable('SUSPECT_TTAS_SPINFIX', $null)
+            [Environment]::SetEnvironmentVariable('SCUBA_RECOMP', $null)
+            [Environment]::SetEnvironmentVariable('SCUBA_TTAS_SPINFIX', $null)
         }
     }
 
@@ -5159,7 +5159,7 @@ try {
         Assert-Equal $false ($heldGame.ContainsKey('shadow_soft_shadows'))
         Assert-Equal $true ($heldGame.ContainsKey('rt_directional_shadows'))
         Assert-Equal 'low' $heldGame['rt_directional_shadows'][0]
-        Assert-Equal 'SUSPECT_RT_SUN_ABOVE_LOW' $heldGame['rt_directional_shadows'][1]
+        Assert-Equal 'SCUBA_RT_SUN_ABOVE_LOW' $heldGame['rt_directional_shadows'][1]
         Assert-Equal $false ($launcher.Extent.Text.Contains("elseif (`$r.Key -eq 'shadow_soft_shadows'"))
     }
 
@@ -5170,30 +5170,30 @@ try {
         Assert-Equal '00000000-0000-0000-0000-00001a2b3c4d' $SaveScid
     }
 
-    Test-Case 'SUSPECT_TEXTURE_BIAS defaults to auto while preserving shell and env.ini overrides' {
-        $biasStmt = Get-TestStatement $launch '^if \(-not \$env:SUSPECT_TEXTURE_BIAS\)'
+    Test-Case 'SCUBA_TEXTURE_BIAS defaults to auto while preserving shell and env.ini overrides' {
+        $biasStmt = Get-TestStatement $launch '^if \(-not \$env:SCUBA_TEXTURE_BIAS\)'
         try {
-            [Environment]::SetEnvironmentVariable('SUSPECT_TEXTURE_BIAS', $null)
+            [Environment]::SetEnvironmentVariable('SCUBA_TEXTURE_BIAS', $null)
             . $biasStmt
-            Assert-Equal 'auto' $env:SUSPECT_TEXTURE_BIAS
+            Assert-Equal 'auto' $env:SCUBA_TEXTURE_BIAS
 
-            $env:SUSPECT_TEXTURE_BIAS = '0'
+            $env:SCUBA_TEXTURE_BIAS = '0'
             . (Get-TestStatement $launch '^\$runtimeDefaults =')
-            $reset = Get-TestStatement $launch '^Get-ChildItem env:SUSPECT_\*'
-            function Get-ChildItem { Get-Item env:SUSPECT_TEXTURE_BIAS }
+            $reset = Get-TestStatement $launch '^Get-ChildItem env:SCUBA_\*'
+            function Get-ChildItem { Get-Item env:SCUBA_TEXTURE_BIAS }
             . $reset
             . $biasStmt
-            Assert-Equal '0' $env:SUSPECT_TEXTURE_BIAS
+            Assert-Equal '0' $env:SCUBA_TEXTURE_BIAS
 
             Assert-Equal $true ($launch.Extent.Text.IndexOf($biasStmt.ToString()) -lt $launch.Extent.Text.IndexOf('Set-EnvIni (Join-Path'))
-            [Environment]::SetEnvironmentVariable('SUSPECT_TEXTURE_BIAS', $null)
+            [Environment]::SetEnvironmentVariable('SCUBA_TEXTURE_BIAS', $null)
             . $biasStmt
-            Assert-Equal 'auto' $env:SUSPECT_TEXTURE_BIAS
-            [IO.File]::WriteAllText($envIni, 'SUSPECT_TEXTURE_BIAS = 0')
+            Assert-Equal 'auto' $env:SCUBA_TEXTURE_BIAS
+            [IO.File]::WriteAllText($envIni, 'SCUBA_TEXTURE_BIAS = 0')
             Set-EnvIni $envIni
-            Assert-Equal '0' $env:SUSPECT_TEXTURE_BIAS
+            Assert-Equal '0' $env:SCUBA_TEXTURE_BIAS
         } finally {
-            [Environment]::SetEnvironmentVariable('SUSPECT_TEXTURE_BIAS', $null)
+            [Environment]::SetEnvironmentVariable('SCUBA_TEXTURE_BIAS', $null)
         }
     }
 
@@ -5269,23 +5269,23 @@ try {
         Assert-Equal $true ($wzRtNote.Text -imatch 'global illumination Ultra runs as High')
     }
 
-    Test-Case 'shell reset preserves explicit SUSPECT_SHADER_REPLACE and defaults unset to off' {
-        $shaderStmt = Get-TestStatement $launch '^if \(-not \$env:SUSPECT_SHADER_REPLACE\)'
+    Test-Case 'shell reset preserves explicit SCUBA_SHADER_REPLACE and defaults unset to off' {
+        $shaderStmt = Get-TestStatement $launch '^if \(-not \$env:SCUBA_SHADER_REPLACE\)'
         $opt = @{ shadow_forms = 'default'; shader_replace = 'off' }
         try {
-            [Environment]::SetEnvironmentVariable('SUSPECT_SHADER_REPLACE', $null)
+            [Environment]::SetEnvironmentVariable('SCUBA_SHADER_REPLACE', $null)
             . $shaderStmt
-            Assert-Equal 'off' $env:SUSPECT_SHADER_REPLACE
+            Assert-Equal 'off' $env:SCUBA_SHADER_REPLACE
 
-            $env:SUSPECT_SHADER_REPLACE = 'C:\custom-shaders'
+            $env:SCUBA_SHADER_REPLACE = 'C:\custom-shaders'
             . (Get-TestStatement $launch '^\$runtimeDefaults =')
-            $reset = Get-TestStatement $launch '^Get-ChildItem env:SUSPECT_\*'
-            function Get-ChildItem { Get-Item env:SUSPECT_SHADER_REPLACE }
+            $reset = Get-TestStatement $launch '^Get-ChildItem env:SCUBA_\*'
+            function Get-ChildItem { Get-Item env:SCUBA_SHADER_REPLACE }
             . $reset
             . $shaderStmt
-            Assert-Equal 'C:\custom-shaders' $env:SUSPECT_SHADER_REPLACE
+            Assert-Equal 'C:\custom-shaders' $env:SCUBA_SHADER_REPLACE
         } finally {
-            [Environment]::SetEnvironmentVariable('SUSPECT_SHADER_REPLACE', $null)
+            [Environment]::SetEnvironmentVariable('SCUBA_SHADER_REPLACE', $null)
         }
     }
 
@@ -5330,23 +5330,23 @@ try {
         }
     }
 
-    Test-Case 'launch.ps1 defers SUSPECT_TTAS_SPIN_CAP default to the engine and preserves shell overrides' {
+    Test-Case 'launch.ps1 defers SCUBA_TTAS_SPIN_CAP default to the engine and preserves shell overrides' {
         $content = $launch.Extent.Text
-        Assert-Equal $false ($content -match '(?m)^\$env:SUSPECT_TTAS_SPIN_CAP\s*=')
-        $prev = [Environment]::GetEnvironmentVariable('SUSPECT_TTAS_SPIN_CAP')
+        Assert-Equal $false ($content -match '(?m)^\$env:SCUBA_TTAS_SPIN_CAP\s*=')
+        $prev = [Environment]::GetEnvironmentVariable('SCUBA_TTAS_SPIN_CAP')
         try {
-            $env:SUSPECT_TTAS_SPIN_CAP = '768'
+            $env:SCUBA_TTAS_SPIN_CAP = '768'
             . (Get-TestStatement $launch '^\$runtimeDefaults =')
-            $reset = Get-TestStatement $launch '^Get-ChildItem env:SUSPECT_\*'
-            function Get-ChildItem { Get-Item env:SUSPECT_TTAS_SPIN_CAP }
+            $reset = Get-TestStatement $launch '^Get-ChildItem env:SCUBA_\*'
+            function Get-ChildItem { Get-Item env:SCUBA_TTAS_SPIN_CAP }
             . $reset
-            Assert-Equal '768' $env:SUSPECT_TTAS_SPIN_CAP
+            Assert-Equal '768' $env:SCUBA_TTAS_SPIN_CAP
         } finally {
-            [Environment]::SetEnvironmentVariable('SUSPECT_TTAS_SPIN_CAP', $prev)
+            [Environment]::SetEnvironmentVariable('SCUBA_TTAS_SPIN_CAP', $prev)
         }
     }
 
-    Test-Case 'diag SUSPECT_GPU_TIMING treats 0/off/false/no as off like host.rs' {
+    Test-Case 'diag SCUBA_GPU_TIMING treats 0/off/false/no as off like host.rs' {
         . (Get-TestFunction $launch 'Test-GpuTimingEnabled')
         $stmt = Get-TestStatement $launch '^if \(\$Build -eq ''diag'' -and \(Test-GpuTimingEnabled'
         foreach ($off in @($null, '', '  	', '0', 'off', 'OFF', 'false', 'FALSE', 'no', 'No', ' 0 ')) {
@@ -5355,26 +5355,26 @@ try {
         foreach ($on in @('1', 'on', 'true', 'yes', '2', 'top', '00', 'offline')) {
             Assert-Equal $true (Test-GpuTimingEnabled $on)
         }
-        $prevTiming = $env:SUSPECT_GPU_TIMING
-        $prevBatch = $env:SUSPECT_EXEC_BATCH
-        $prevHelp = $env:SUSPECT_EXEC_HELP
+        $prevTiming = $env:SCUBA_GPU_TIMING
+        $prevBatch = $env:SCUBA_EXEC_BATCH
+        $prevHelp = $env:SCUBA_EXEC_HELP
         try {
             $Build = 'diag'
-            $env:SUSPECT_GPU_TIMING = '0'
-            $env:SUSPECT_EXEC_BATCH = '1'
-            $env:SUSPECT_EXEC_HELP = '1'
+            $env:SCUBA_GPU_TIMING = '0'
+            $env:SCUBA_EXEC_BATCH = '1'
+            $env:SCUBA_EXEC_HELP = '1'
             . $stmt
-            Assert-Equal '1' $env:SUSPECT_EXEC_BATCH
-            Assert-Equal '1' $env:SUSPECT_EXEC_HELP
+            Assert-Equal '1' $env:SCUBA_EXEC_BATCH
+            Assert-Equal '1' $env:SCUBA_EXEC_HELP
 
-            $env:SUSPECT_GPU_TIMING = '1'
+            $env:SCUBA_GPU_TIMING = '1'
             . $stmt
-            Assert-Equal $true ([string]::IsNullOrEmpty($env:SUSPECT_EXEC_BATCH))
-            Assert-Equal $true ([string]::IsNullOrEmpty($env:SUSPECT_EXEC_HELP))
+            Assert-Equal $true ([string]::IsNullOrEmpty($env:SCUBA_EXEC_BATCH))
+            Assert-Equal $true ([string]::IsNullOrEmpty($env:SCUBA_EXEC_HELP))
         } finally {
-            [Environment]::SetEnvironmentVariable('SUSPECT_GPU_TIMING', $prevTiming)
-            [Environment]::SetEnvironmentVariable('SUSPECT_EXEC_BATCH', $prevBatch)
-            [Environment]::SetEnvironmentVariable('SUSPECT_EXEC_HELP', $prevHelp)
+            [Environment]::SetEnvironmentVariable('SCUBA_GPU_TIMING', $prevTiming)
+            [Environment]::SetEnvironmentVariable('SCUBA_EXEC_BATCH', $prevBatch)
+            [Environment]::SetEnvironmentVariable('SCUBA_EXEC_HELP', $prevHelp)
         }
     }
 
@@ -5385,21 +5385,21 @@ try {
         . (Get-TestFunction $setup 'Format-ShaderHeapWarningDialogText')
 
         Assert-Equal 2048 (Get-WantedShaderHeapMb)
-        $SetupBin = 'D:\Custom Path\Suspect-Next\bin'
-        $cmdV3 = Format-ShaderHeapManualCommand -ExePath 'D:\Custom Path\Suspect-Next\bin\victory-suspect.exe' -Mb 2048
-        Assert-Equal 'Set-Location -LiteralPath "D:\Custom Path\Suspect-Next\bin"; .\victory-suspect.exe nv-profile --mb 2048' $cmdV3
-        $cmdZ5 = Format-ShaderHeapManualCommand -ExePath 'E:\Games\MyInstall\bin\victory-suspect-znver5.exe' -Mb 2048
-        Assert-Equal 'Set-Location -LiteralPath "E:\Games\MyInstall\bin"; .\victory-suspect-znver5.exe nv-profile --mb 2048' $cmdZ5
-        $cmdDollar = Format-ShaderHeapManualCommand -ExePath 'C:\My $Dir\bin\victory-suspect-alderlake.exe' -Mb 2048
-        Assert-Equal "Set-Location -LiteralPath 'C:\My `$Dir\bin'; .\victory-suspect-alderlake.exe nv-profile --mb 2048" $cmdDollar
+        $SetupBin = 'D:\Custom Path\Scuba-Next\bin'
+        $cmdV3 = Format-ShaderHeapManualCommand -ExePath 'D:\Custom Path\Scuba-Next\bin\scuba-engine.exe' -Mb 2048
+        Assert-Equal 'Set-Location -LiteralPath "D:\Custom Path\Scuba-Next\bin"; .\scuba-engine.exe nv-profile --mb 2048' $cmdV3
+        $cmdZ5 = Format-ShaderHeapManualCommand -ExePath 'E:\Games\MyInstall\bin\scuba-engine-znver5.exe' -Mb 2048
+        Assert-Equal 'Set-Location -LiteralPath "E:\Games\MyInstall\bin"; .\scuba-engine-znver5.exe nv-profile --mb 2048' $cmdZ5
+        $cmdDollar = Format-ShaderHeapManualCommand -ExePath 'C:\My $Dir\bin\scuba-engine-alderlake.exe' -Mb 2048
+        Assert-Equal "Set-Location -LiteralPath 'C:\My `$Dir\bin'; .\scuba-engine-alderlake.exe nv-profile --mb 2048" $cmdDollar
 
-        $banner = Format-ShaderHeapWarningBanner -ExePath 'E:\Games\MyInstall\bin\victory-suspect-znver5.exe' -HaveMb 0 -WantMb 2048
+        $banner = Format-ShaderHeapWarningBanner -ExePath 'E:\Games\MyInstall\bin\scuba-engine-znver5.exe' -HaveMb 0 -WantMb 2048
         Assert-Equal $true ($banner.Contains('REQUIRED NVIDIA SETUP MISSING'))
-        Assert-Equal $true ($banner.Contains('victory-suspect-znver5.exe'))
+        Assert-Equal $true ($banner.Contains('scuba-engine-znver5.exe'))
         Assert-Equal $true ($banner.Contains($cmdZ5))
         Assert-Equal $false ($banner.Contains('v0.6.0'))
 
-        $dialog = Format-ShaderHeapWarningDialogText -ExePath 'E:\Games\MyInstall\bin\victory-suspect-znver5.exe' -HaveMb 1024 -WantMb 2048
+        $dialog = Format-ShaderHeapWarningDialogText -ExePath 'E:\Games\MyInstall\bin\scuba-engine-znver5.exe' -HaveMb 1024 -WantMb 2048
         Assert-Equal $true ($dialog.Contains('YES (Recommended)'))
         Assert-Equal $true ($dialog.Contains('Continue Anyway (Acknowledge Risk)'))
         Assert-Equal $true ($dialog.Contains('CANCEL'))
@@ -5414,13 +5414,13 @@ try {
         $heapStmt = Get-TestStatement $launch '(?s)^if \(.*Set-ShaderHeap -Yes -ExePath \$exe'
 
         $SetupBin = 'D:\UserFolder\bin'
-        $exe = 'D:\UserFolder\bin\victory-suspect-znver5.exe'
-        $prevSkip = $env:SUSPECT_SKIP_NV_PROFILE_PROMPT
-        $prevAllow = $env:SUSPECT_ALLOW_LOW_NV_HEAP
-        $prevBench = $env:SUSPECT_BENCH_PROFILE
+        $exe = 'D:\UserFolder\bin\scuba-engine-znver5.exe'
+        $prevSkip = $env:SCUBA_SKIP_NV_PROFILE_PROMPT
+        $prevAllow = $env:SCUBA_ALLOW_LOW_NV_HEAP
+        $prevBench = $env:SCUBA_BENCH_PROFILE
         $prevCi = $env:CI
         try {
-            Remove-Item env:SUSPECT_SKIP_NV_PROFILE_PROMPT, env:SUSPECT_ALLOW_LOW_NV_HEAP, env:SUSPECT_BENCH_PROFILE, env:CI -ErrorAction SilentlyContinue
+            Remove-Item env:SCUBA_SKIP_NV_PROFILE_PROMPT, env:SCUBA_ALLOW_LOW_NV_HEAP, env:SCUBA_BENCH_PROFILE, env:CI -ErrorAction SilentlyContinue
 
             # 1. Retry succeeds on second attempt -> Applied
             $script:retryCalls = 0
@@ -5441,55 +5441,55 @@ try {
             Assert-Equal 'Cancel' $resCancel
 
             # 4. Bench/CI/opt-out env vars bypass interactive prompt cleanly
-            $env:SUSPECT_BENCH_PROFILE = 'bench_mix'
+            $env:SCUBA_BENCH_PROFILE = 'bench_mix'
             Assert-Equal $true (Test-ShaderHeapPromptBypass)
             $resBench = Invoke-ShaderHeapMissingGuard -ExePath $exe -HaveMb 0 -WantMb 2048 `
                 -PromptAction { throw 'must not prompt during bench' }
             Assert-Equal 'Bypassed' $resBench
-            Remove-Item env:SUSPECT_BENCH_PROFILE
+            Remove-Item env:SCUBA_BENCH_PROFILE
 
-            $env:SUSPECT_SKIP_NV_PROFILE_PROMPT = '1'
+            $env:SCUBA_SKIP_NV_PROFILE_PROMPT = '1'
             Assert-Equal $true (Test-ShaderHeapPromptBypass)
-            Remove-Item env:SUSPECT_SKIP_NV_PROFILE_PROMPT
+            Remove-Item env:SCUBA_SKIP_NV_PROFILE_PROMPT
 
-            $env:SUSPECT_ALLOW_LOW_NV_HEAP = '1'
+            $env:SCUBA_ALLOW_LOW_NV_HEAP = '1'
             Assert-Equal $true (Test-ShaderHeapPromptBypass)
-            Remove-Item env:SUSPECT_ALLOW_LOW_NV_HEAP
+            Remove-Item env:SCUBA_ALLOW_LOW_NV_HEAP
 
-            # 5. Live launch.ps1 declined-UAC path: Retry restores SUSPECT_CACHE_DIR; ContinueAnyway sets SUSPECT_ALLOW_LOW_NV_HEAP=1; Cancel sets $heapCancelled
+            # 5. Live launch.ps1 declined-UAC path: Retry restores SCUBA_CACHE_DIR; ContinueAnyway sets SCUBA_ALLOW_LOW_NV_HEAP=1; Cancel sets $heapCancelled
             function Test-Nvidia { $true }
             function Get-WantedShaderHeapMb { 2048 }
             function Get-ShaderHeapMb([string]$ExePath) { 0 }
             $tool = $false
             $onLinux = $false
             $presetCacheDir = ''
-            $env:SUSPECT_CACHE_DIR = 'C:\fixture\cache-v06'
+            $env:SCUBA_CACHE_DIR = 'C:\fixture\cache-v06'
 
-            # 5a. Declined initial UAC -> user chooses ContinueAnyway -> sets SUSPECT_ALLOW_LOW_NV_HEAP=1
+            # 5a. Declined initial UAC -> user chooses ContinueAnyway -> sets SCUBA_ALLOW_LOW_NV_HEAP=1
             function Set-ShaderHeap([switch]$Yes, [string]$ExePath) { $false }
             function Show-ShaderHeapWarningPrompt([string]$ExePath, [int]$HaveMb, [int]$WantMb) { 'ContinueAnyway' }
             . $heapStmt
-            Assert-Equal '1' $env:SUSPECT_ALLOW_LOW_NV_HEAP
+            Assert-Equal '1' $env:SCUBA_ALLOW_LOW_NV_HEAP
             Assert-Equal $false $heapCancelled
-            Assert-Equal 'C:\fixture\cache-v06' $env:SUSPECT_CACHE_DIR
-            Remove-Item env:SUSPECT_ALLOW_LOW_NV_HEAP
+            Assert-Equal 'C:\fixture\cache-v06' $env:SCUBA_CACHE_DIR
+            Remove-Item env:SCUBA_ALLOW_LOW_NV_HEAP
 
-            # 5b. Declined initial UAC -> user clicks Retry -> succeeds with SUSPECT_CACHE_DIR cleared during apply
+            # 5b. Declined initial UAC -> user clicks Retry -> succeeds with SCUBA_CACHE_DIR cleared during apply
             $script:attempt = 0
             $script:seenCacheOnRetry = 'unset'
             function Set-ShaderHeap([switch]$Yes, [string]$ExePath) {
                 $script:attempt++
                 if ($script:attempt -eq 1) { return $false }
-                $script:seenCacheOnRetry = [string]$env:SUSPECT_CACHE_DIR
+                $script:seenCacheOnRetry = [string]$env:SCUBA_CACHE_DIR
                 return $true
             }
             function Show-ShaderHeapWarningPrompt([string]$ExePath, [int]$HaveMb, [int]$WantMb) { 'Retry' }
             . $heapStmt
             Assert-Equal 2 $script:attempt
             Assert-Equal '' $script:seenCacheOnRetry
-            Assert-Equal 'C:\fixture\cache-v06' $env:SUSPECT_CACHE_DIR
+            Assert-Equal 'C:\fixture\cache-v06' $env:SCUBA_CACHE_DIR
             Assert-Equal $false $heapCancelled
-            Assert-Equal $true ([string]::IsNullOrEmpty($env:SUSPECT_ALLOW_LOW_NV_HEAP))
+            Assert-Equal $true ([string]::IsNullOrEmpty($env:SCUBA_ALLOW_LOW_NV_HEAP))
 
             # 5c. Verify launch.ps1 exits non-zero when user clicks Cancel (never silently launches broken)
             Assert-Equal $true ($launch.Extent.Text.Contains('if ($heapCancelled) { exit 1 }'))
@@ -5506,7 +5506,7 @@ try {
                 'function Set-ShaderHeap([switch]$Yes, [string]$ExePath) { $false }',
                 'function Show-ShaderHeapWarningPrompt([string]$ExePath, [int]$HaveMb, [int]$WantMb) { ''Cancel'' }',
                 '$SetupBin = ''D:\UserFolder\bin''',
-                '$exe = ''D:\UserFolder\bin\victory-suspect-znver5.exe''',
+                '$exe = ''D:\UserFolder\bin\scuba-engine-znver5.exe''',
                 '$tool = $false',
                 '$onLinux = $false',
                 '$presetCacheDir = ''''',
@@ -5517,13 +5517,13 @@ try {
             $cancelOut = & $psExe -NoProfile -File $cancelScript 2>&1
             Assert-Equal 1 $LASTEXITCODE
             $joinedOut = (($cancelOut | ForEach-Object { "$_" }) -join "`n")
-            Assert-Equal $true ($joinedOut.Contains('Set-Location -LiteralPath "D:\UserFolder\bin"; .\victory-suspect-znver5.exe nv-profile --mb 2048'))
+            Assert-Equal $true ($joinedOut.Contains('Set-Location -LiteralPath "D:\UserFolder\bin"; .\scuba-engine-znver5.exe nv-profile --mb 2048'))
         } finally {
-            [Environment]::SetEnvironmentVariable('SUSPECT_SKIP_NV_PROFILE_PROMPT', $prevSkip)
-            [Environment]::SetEnvironmentVariable('SUSPECT_ALLOW_LOW_NV_HEAP', $prevAllow)
-            [Environment]::SetEnvironmentVariable('SUSPECT_BENCH_PROFILE', $prevBench)
+            [Environment]::SetEnvironmentVariable('SCUBA_SKIP_NV_PROFILE_PROMPT', $prevSkip)
+            [Environment]::SetEnvironmentVariable('SCUBA_ALLOW_LOW_NV_HEAP', $prevAllow)
+            [Environment]::SetEnvironmentVariable('SCUBA_BENCH_PROFILE', $prevBench)
             [Environment]::SetEnvironmentVariable('CI', $prevCi)
-            Remove-Item env:SUSPECT_CACHE_DIR -ErrorAction SilentlyContinue
+            Remove-Item env:SCUBA_CACHE_DIR -ErrorAction SilentlyContinue
         }
     }
 
@@ -5533,17 +5533,17 @@ try {
         . (Get-TestFunction $setup 'Format-ShaderHeapWarningBanner')
         . (Get-TestFunction $setup 'Invoke-ShaderHeapMissingGuard')
         $heapStmt = Get-TestStatement $launch '(?s)^if \(.*Set-ShaderHeap -Yes -ExePath \$exe'
-        $bypassKeys = @('SUSPECT_ALLOW_LOW_NV_HEAP', 'SUSPECT_SKIP_NV_PROFILE_PROMPT')
+        $bypassKeys = @('SCUBA_ALLOW_LOW_NV_HEAP', 'SCUBA_SKIP_NV_PROFILE_PROMPT')
         $prev = @{}
-        foreach ($name in $bypassKeys + @('SUSPECT_BENCH_PROFILE', 'CI')) { $prev[$name] = [Environment]::GetEnvironmentVariable($name) }
+        foreach ($name in $bypassKeys + @('SCUBA_BENCH_PROFILE', 'CI')) { $prev[$name] = [Environment]::GetEnvironmentVariable($name) }
         try {
-            Remove-Item env:SUSPECT_BENCH_PROFILE, env:CI -ErrorAction SilentlyContinue
+            Remove-Item env:SCUBA_BENCH_PROFILE, env:CI -ErrorAction SilentlyContinue
             . (Get-TestStatement $launch '^\$runtimeDefaults =')
             foreach ($name in $bypassKeys) {
                 foreach ($other in $bypassKeys) { [Environment]::SetEnvironmentVariable($other, $null) }
                 [Environment]::SetEnvironmentVariable($name, '1')
                 function Get-ChildItem { Get-Item "env:$name" }
-                . (Get-TestStatement $launch '^Get-ChildItem env:SUSPECT_\*')
+                . (Get-TestStatement $launch '^Get-ChildItem env:SCUBA_\*')
                 Remove-Item function:Get-ChildItem
                 Assert-Equal '1' ([Environment]::GetEnvironmentVariable($name))
 
@@ -5557,7 +5557,7 @@ try {
                 $onLinux = $false
                 $presetCacheDir = ''
                 $SetupBin = 'D:\UserFolder\bin'
-                $exe = 'D:\UserFolder\bin\victory-suspect.exe'
+                $exe = 'D:\UserFolder\bin\scuba-engine.exe'
                 $heapCancelled = $false
                 . $heapStmt
                 Assert-Equal 0 $script:adminPrompts
@@ -5565,7 +5565,7 @@ try {
             }
         } finally {
             foreach ($name in $prev.Keys) { [Environment]::SetEnvironmentVariable($name, $prev[$name]) }
-            Remove-Item env:SUSPECT_CACHE_DIR -ErrorAction SilentlyContinue
+            Remove-Item env:SCUBA_CACHE_DIR -ErrorAction SilentlyContinue
         }
     }
 
@@ -5578,15 +5578,15 @@ try {
         Assert-Equal $true ($readmeText.Contains('BUILD WILL NOT WORK WITHOUT THIS'))
         Assert-Equal $true ($readmeText.Contains('DO NOT CLICK NO'))
         Assert-Equal $true ($readmeText.Contains('Set-Location -LiteralPath "<your-extracted-folder>\bin"'))
-        Assert-Equal $true ($readmeText.Contains('.\victory-suspect.exe nv-profile --mb 2048'))
-        Assert-Equal $true ($readmeText.Contains('victory-suspect-znver5.exe'))
-        Assert-Equal $true ($readmeText.Contains('victory-suspect-alderlake.exe'))
+        Assert-Equal $true ($readmeText.Contains('.\scuba-engine.exe nv-profile --mb 2048'))
+        Assert-Equal $true ($readmeText.Contains('scuba-engine-znver5.exe'))
+        Assert-Equal $true ($readmeText.Contains('scuba-engine-alderlake.exe'))
     }
 
-    Test-Case 'launch.ps1 preserves SUSPECT_PIPELINE_CACHE_DIR, delegates settings resolution to Rust via --title-dir, and handles absent drives safely for precompile' {
+    Test-Case 'launch.ps1 preserves SCUBA_PIPELINE_CACHE_DIR, delegates settings resolution to Rust via --title-dir, and handles absent drives safely for precompile' {
         $launchText = $launch.Extent.Text
-        Assert-Equal $true ($launchText.Contains("'SUSPECT_PIPELINE_CACHE_DIR'"))
-        Assert-Equal $true ($launchText.Contains("'SUSPECT_SHADER_CERT'"))
+        Assert-Equal $true ($launchText.Contains("'SCUBA_PIPELINE_CACHE_DIR'"))
+        Assert-Equal $true ($launchText.Contains("'SCUBA_SHADER_CERT'"))
         $setEnvIdx = $launchText.IndexOf('Set-EnvIni (Join-Path')
         $pcCallIdx = $launchText.IndexOf('Resolve-PrecompileArgs ')
         Assert-Equal $true ($setEnvIdx -ge 0 -and $pcCallIdx -gt $setEnvIdx)
@@ -5601,15 +5601,15 @@ try {
         New-Item -ItemType Directory -Force $pcCache, $pcGame, $pcRedirData | Out-Null
         [IO.File]::WriteAllText((Join-Path $pcGame 'MicrosoftGame.config'), '<Game xmlns="http://schemas.microsoft.com/gaming/2018/gameconfig" configVersion="1"><TitleId>1234abcd</TitleId></Game>')
 
-        $prevDataDir = [Environment]::GetEnvironmentVariable('SUSPECT_DATA_DIR')
-        $prevPipeDir = [Environment]::GetEnvironmentVariable('SUSPECT_PIPELINE_CACHE_DIR')
+        $prevDataDir = [Environment]::GetEnvironmentVariable('SCUBA_DATA_DIR')
+        $prevPipeDir = [Environment]::GetEnvironmentVariable('SCUBA_PIPELINE_CACHE_DIR')
         try {
-            # (a) After env.ini redirects SUSPECT_DATA_DIR, launcher passes --title-dir without --settings
-            #     so Rust derives <SUSPECT_DATA_DIR>/<TitleId>/settings.ini identically for namespaced and unnamespaced manifests.
+            # (a) After env.ini redirects SCUBA_DATA_DIR, launcher passes --title-dir without --settings
+            #     so Rust derives <SCUBA_DATA_DIR>/<TitleId>/settings.ini identically for namespaced and unnamespaced manifests.
             $envIni = Join-Path $pcRoot 'env.ini'
-            [IO.File]::WriteAllLines($envIni, @("SUSPECT_DATA_DIR = $pcRedirData"))
+            [IO.File]::WriteAllLines($envIni, @("SCUBA_DATA_DIR = $pcRedirData"))
             Set-EnvIni $envIni
-            Assert-Equal $pcRedirData $env:SUSPECT_DATA_DIR
+            Assert-Equal $pcRedirData $env:SCUBA_DATA_DIR
             $pcArgs = Resolve-PrecompileArgs $pcCache 'full' $pcGame
             Assert-Equal $true ($pcArgs -contains '--skip-missing-catalog')
             Assert-Equal $false ($pcArgs -contains '--settings')
@@ -5619,15 +5619,15 @@ try {
 
             # (b) Absent/unusable drive override never throws under ErrorActionPreference=Stop;
             #     Rust precompile resolves fallback <cache>/pipelines and first-boot skip cleanly.
-            $env:SUSPECT_PIPELINE_CACHE_DIR = 'Q:\suspect-absent-drive-test\pipelines'
+            $env:SCUBA_PIPELINE_CACHE_DIR = 'Q:\scuba-absent-drive-test\pipelines'
             $absentArgs = Resolve-PrecompileArgs $pcCache 'essential' $pcGame
             Assert-Equal $true ($absentArgs -contains '--skip-missing-catalog')
             Assert-Equal $true ($absentArgs -contains '--cache-dir')
             Assert-Equal $true ($absentArgs -contains '--title-dir')
             Assert-Equal $false ($absentArgs -contains '--settings')
         } finally {
-            [Environment]::SetEnvironmentVariable('SUSPECT_DATA_DIR', $prevDataDir)
-            [Environment]::SetEnvironmentVariable('SUSPECT_PIPELINE_CACHE_DIR', $prevPipeDir)
+            [Environment]::SetEnvironmentVariable('SCUBA_DATA_DIR', $prevDataDir)
+            [Environment]::SetEnvironmentVariable('SCUBA_PIPELINE_CACHE_DIR', $prevPipeDir)
         }
     }
 } finally {

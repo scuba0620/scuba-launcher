@@ -11,23 +11,23 @@ publish = false
 
 [workspace.dependencies]
 # Internal crates
-suspect-settings-core = { path = "crates/suspect-settings-core" }
-suspect-core = { path = "crates/suspect-core" }
-suspect-pe = { path = "crates/suspect-pe" }
-suspect-loader = { path = "crates/suspect-loader" }
-suspect-hle = { path = "crates/suspect-hle" }
-suspect-gpu = { path = "crates/suspect-gpu" }
-suspect-shader = { path = "crates/suspect-shader" }
-suspect-formats = { path = "crates/suspect-formats" }
-suspect-deflate = { path = "crates/suspect-deflate" }
-suspect-pipeline = { path = "crates/suspect-pipeline" }
-suspect-game = { path = "crates/suspect-game" }
-suspect-recomp = { path = "crates/suspect-recomp" }
-suspect-tracy = { path = "crates/suspect-tracy" }
-suspect-ui = { path = "crates/suspect-ui" }
-suspect-ui-d3d12 = { path = "crates/suspect-ui-d3d12" }
-suspect-ingame-ui = { path = "crates/suspect-ingame-ui" }
-suspect-weather = { path = "crates/suspect-weather" }
+scuba-settings-core = { path = "crates/scuba-settings-core" }
+scuba-core = { path = "crates/scuba-core" }
+scuba-pe = { path = "crates/scuba-pe" }
+scuba-loader = { path = "crates/scuba-loader" }
+scuba-hle = { path = "crates/scuba-hle" }
+scuba-gpu = { path = "crates/scuba-gpu" }
+scuba-shader = { path = "crates/scuba-shader" }
+scuba-formats = { path = "crates/scuba-formats" }
+scuba-deflate = { path = "crates/scuba-deflate" }
+scuba-pipeline = { path = "crates/scuba-pipeline" }
+scuba-game = { path = "crates/scuba-game" }
+scuba-recomp = { path = "crates/scuba-recomp" }
+scuba-tracy = { path = "crates/scuba-tracy" }
+scuba-ui = { path = "crates/scuba-ui" }
+scuba-ui-d3d12 = { path = "crates/scuba-ui-d3d12" }
+scuba-ingame-ui = { path = "crates/scuba-ingame-ui" }
+scuba-weather = { path = "crates/scuba-weather" }
 
 # External crates
 anyhow = "1.0.104"
@@ -49,7 +49,7 @@ zlib-rs = { version = "0.6.8", default-features = false, features = ["std"] }
 walkdir = "2.5.1"
 # Opus decoding for the console's audio decoder (BSD-3-Clause, pure Rust).
 opus-pure = "0.2.4"
-# The `suspect` binary's global allocator (MIT; Microsoft's mimalloc, built from C/C++ source, no malloc override).
+# The `scuba` binary's global allocator (MIT; Microsoft's mimalloc, built from C/C++ source, no malloc override).
 mimalloc = { version = "0.1.52", default-features = false }
 bytemuck = { version = "1.25", features = ["derive"] }
 fontdue = "0.9"
@@ -77,33 +77,33 @@ undocumented_unsafe_blocks = "allow"
 # gigabytes of game data; keep them fast even in debug builds.
 opt-level = 2
 
-[profile.dev.package.suspect-ui]
+[profile.dev.package.scuba-ui]
 opt-level = 2
 
-[profile.dev.package.suspect-ui-d3d12]
+[profile.dev.package.scuba-ui-d3d12]
 opt-level = 2
 
-[profile.dev.package.suspect-ingame-ui]
+[profile.dev.package.scuba-ingame-ui]
 opt-level = 2
 
 # Keep the pipeline contract matrix fast in the test profile.
-[profile.test.package.suspect-settings-core]
+[profile.test.package.scuba-settings-core]
 opt-level = 2
 
 [profile.release]
 debug = "line-tables-only"
-# Across crates: every title call enters `suspect-hle` and crosses into
-# `suspect-gpu`, and without this nothing is inlined over that line.
+# Across crates: every title call enters `scuba-hle` and crosses into
+# `scuba-gpu`, and without this nothing is inlined over that line.
 lto = "thin"
 
 # The development build: release code generation plus the `diagnostics`
-# feature (`cargo build --profile diag -p suspect --features diagnostics`),
+# feature (`cargo build --profile diag -p scuba --features diagnostics`),
 # kept in its own folder so it does not evict the plain release build.
 [profile.diag]
 inherits = "release"
 
 # The profiling build: release code generation plus the `tracy` feature
-# (`cargo build --profile tracy -p suspect --features tracy`), in its own
+# (`cargo build --profile tracy -p scuba --features tracy`), in its own
 # folder beside release and diag.
 [profile.tracy]
 inherits = "release"

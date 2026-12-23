@@ -1,8 +1,8 @@
 ﻿# The shader-build view, drawn inside the launcher's own window (no window of its own; dot-sourced by
 # launcher.ps1): one picture fills the view and the player moves between them (arrows, Left/Right, a click;
 # on its own every 8 s; up to 50, shuffled, only those that fill the view). Along the bottom, the build's
-# progress, read from the file launch.ps1 and suspect write
-# (SUSPECT_PRECOMPILE_PROGRESS: what, done, total, rate, seconds left, ended; "check" while suspect looks, "game"
+# progress, read from the file launch.ps1 and scuba write
+# (SCUBA_PRECOMPILE_PROGRESS: what, done, total, rate, seconds left, ended; "check" while scuba looks, "game"
 # when the game starts). The pictures, in order: the launcher cover (bin\wizard\cover-cta.png if the
 # player put one there, else an original drawn here), a title cover (bin\wizard\cover-title.jpg, else
 # a titled card), one
@@ -75,7 +75,7 @@ function New-CtaCover([int]$w, [int]$h) {
     # The title, stacked, with a soft glow.
     $title = New-BuildFont ([single]($w * 0.2)) 'Bold' -Pixels
     $fmt = New-Object System.Drawing.StringFormat; $fmt.Alignment = 'Center'
-    $words = @('SUSPECT', 'DUSK', 'RUNTIME')
+    $words = @('SCUBA', 'DUSK', 'RUNTIME')
     $ty = [int]($h * 0.07)
     foreach ($word in $words) {
         foreach ($o in 4, 2) {
@@ -183,7 +183,7 @@ function Get-BuildSlides([int]$w, [int]$h) {
     # (Shuffled by position: piping the pairs through Get-Random unrolled them into loose strings.)
     if ($pool.Count) { foreach ($i in @(0..($pool.Count - 1) | Get-Random -Count ([Math]::Min(50, $pool.Count)))) { $slides.Add($pool[$i]) } }
     # Nothing that fits: our own picture, so the view still has one.
-    if (-not $slides.Count) { $slides.Add(@((New-CtaCover 600 840), 'suspect')) }
+    if (-not $slides.Count) { $slides.Add(@((New-CtaCover 600 840), 'scuba')) }
     , $slides
 }
 

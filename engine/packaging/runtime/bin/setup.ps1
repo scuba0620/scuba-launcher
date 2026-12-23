@@ -4,10 +4,10 @@
 #   Get-Streamline     NVIDIA's Streamline SDK into bin\streamline (DLSS frame generation through Streamline).
 #                      Release packages ship it; this downloads it from NVIDIA's GitHub releases (signature
 #                      checked) where it is missing (a package made without the runtime DLLs)
-#   Set-ShaderHeap     NVIDIA's shader heap for victory-suspect.exe (victory-suspect.exe nv-profile; one administrator prompt):
+#   Set-ShaderHeap     NVIDIA's shader heap for scuba-engine.exe (scuba-engine.exe nv-profile; one administrator prompt):
 #                      512 MiB by default, which fills once the ray tracing and compute pipelines load and ends
 #                      in Device Removed (0x887A0005)
-#   Set-GpuPreference  Windows' graphics preference for bin\victory-suspect.exe: the high-performance GPU (a PC with an
+#   Set-GpuPreference  Windows' graphics preference for bin\scuba-engine.exe: the high-performance GPU (a PC with an
 #                      integrated GPU beside the card)
 #   Get-SetupStatus    what is set and what is not, for the launcher
 #
@@ -21,7 +21,7 @@ $SetupRoot = if ($Root) { $Root } else { Split-Path -Parent $PSScriptRoot }
 
 $StreamlineVersion = '2.14.16'
 $StreamlineUrl = "https://github.com/NVIDIA-RTX/Streamline/releases/download/v$StreamlineVersion/streamline-sdk-v$StreamlineVersion.zip"
-# The files suspect loads (crates/suspect-gpu/src/streamline.rs): the interposer and its plugins, and DLSS-G's model.
+# The files scuba loads (crates/scuba-gpu/src/streamline.rs): the interposer and its plugins, and DLSS-G's model.
 $StreamlineFiles = @('sl.interposer.dll', 'sl.common.dll', 'sl.dlss_g.dll', 'sl.reflex.dll', 'sl.pcl.dll', 'nvngx_dlssg.dll')
 
 # A path under a folder, without Join-Path: Windows PowerShell's Join-Path stops with "Cannot find drive" when the
@@ -52,7 +52,7 @@ function Find-MfgUnlockerDll([string]$BinPath, [string]$ExplicitDll = '') {
     }
     $dirs = @((Join-Path $BinPath 'mfg'), (Join-Path (Split-Path -Parent $BinPath) 'mfg'))
     if ($env:LOCALAPPDATA) {
-        foreach ($app in 'suspect') {
+        foreach ($app in 'scuba') {
             $base = Join-Path $env:LOCALAPPDATA $app
             $dirs += (Join-Path $base 'mfg'), (Join-Path $base 'mfg-unlocker')
         }
@@ -148,7 +148,7 @@ function Get-GameDir {
 # The game's folders found on this PC (each holds MicrosoftGame.config and the title executable), the likeliest first: the one
 # game-dir.txt names, the other installs' (tracks), the folder this install sits in or above, Steam's
 # libraries, and the usual places on every fixed drive. Used by the launcher's game folder (Setup tab,
-# wizard) and by the question of where to install suspect (tracks.ps1), so both find the same game.
+# wizard) and by the question of where to install scuba (tracks.ps1), so both find the same game.
 function Find-GameDirs {
     $tries = [System.Collections.Generic.List[string]]::new()
     $add = { param($d) if ($d) { $tries.Add(([string]$d).Trim().Trim('"')) } }
@@ -229,7 +229,7 @@ function Get-Streamline([switch]$Yes) {
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
     # (Windows PowerShell's progress bar slows a large download many times over.)
     $ProgressPreference = 'SilentlyContinue'
-    $work = Join-Path ([IO.Path]::GetTempPath()) ("suspect-streamline-" + [guid]::NewGuid())
+    $work = Join-Path ([IO.Path]::GetTempPath()) ("scuba-streamline-" + [guid]::NewGuid())
     New-Item -ItemType Directory -Path $work | Out-Null
     try {
         $zip = Join-Path $work 'streamline.zip'
@@ -267,7 +267,7 @@ function Get-Streamline([switch]$Yes) {
                 $missing += $f
             }
         }
-        # suspect checks the interposer's signature before it loads it; check it here too.
+        # scuba checks the interposer's signature before it loads it; check it here too.
         $sig = Get-AuthenticodeSignature -LiteralPath (Join-Path $dest 'sl.interposer.dll')
         if ($sig.Status -ne 'Valid') {
             Remove-Item -Recurse -Force -LiteralPath $dest
@@ -406,21 +406,21 @@ function Get-HostCpuVariant([string]$BinDir = $SetupBin) {
     if ($script:cachedCpuVariantByBin.ContainsKey($cacheKey)) {
         return $script:cachedCpuVariantByBin[$cacheKey]
     }
-    $v3Exe = Join-Path $BinDir 'victory-suspect.exe'
+    $v3Exe = Join-Path $BinDir 'scuba-engine.exe'
     $variant = 'x86-64-v3'
     if (Test-Path -LiteralPath $v3Exe -PathType Leaf) {
         $was = $ErrorActionPreference
-        $prevNoMsgBox = $env:SUSPECT_NO_MESSAGEBOX
+        $prevNoMsgBox = $env:SCUBA_NO_MESSAGEBOX
         $ErrorActionPreference = 'Continue'
         try {
-            $env:SUSPECT_NO_MESSAGEBOX = '1'
+            $env:SCUBA_NO_MESSAGEBOX = '1'
             $raw = (& $v3Exe 'cpu-variant' 2>$null | ForEach-Object { "$_" }) -join "`n"
             $code = if ($null -ne $LASTEXITCODE) { [int]$LASTEXITCODE } else { 1 }
             $variant = Parse-CpuVariantOutput $raw $code
         } catch {
             $variant = 'x86-64-v3'
         } finally {
-            if ($null -eq $prevNoMsgBox) { Remove-Item Env:SUSPECT_NO_MESSAGEBOX -ErrorAction SilentlyContinue } else { $env:SUSPECT_NO_MESSAGEBOX = $prevNoMsgBox }
+            if ($null -eq $prevNoMsgBox) { Remove-Item Env:SCUBA_NO_MESSAGEBOX -ErrorAction SilentlyContinue } else { $env:SCUBA_NO_MESSAGEBOX = $prevNoMsgBox }
             $ErrorActionPreference = $was
         }
     }
@@ -428,7 +428,7 @@ function Get-HostCpuVariant([string]$BinDir = $SetupBin) {
     return $variant
 }
 
-function Get-ActiveSuspectExe(
+function Get-ActiveScubaExe(
     [string]$BinDir = $SetupBin,
     [string]$RootDir = $SetupRoot,
     [string]$CpuVariantOverride = '',
@@ -436,17 +436,17 @@ function Get-ActiveSuspectExe(
     $IsAlderLakeOverride = $null,
     [string]$DetectedVariantOverride = ''
 ) {
-    $v3 = Join-Path $BinDir 'victory-suspect.exe'
-    $z5 = Join-Path $BinDir 'victory-suspect-znver5.exe'
-    $adl = Join-Path $BinDir 'victory-suspect-alderlake.exe'
-    $cpuVariant = if ($CpuVariantOverride) { $CpuVariantOverride.Trim().ToLowerInvariant() } elseif ($env:SUSPECT_CPU_VARIANT) { $env:SUSPECT_CPU_VARIANT.Trim().ToLowerInvariant() } else { '' }
+    $v3 = Join-Path $BinDir 'scuba-engine.exe'
+    $z5 = Join-Path $BinDir 'scuba-engine-znver5.exe'
+    $adl = Join-Path $BinDir 'scuba-engine-alderlake.exe'
+    $cpuVariant = if ($CpuVariantOverride) { $CpuVariantOverride.Trim().ToLowerInvariant() } elseif ($env:SCUBA_CPU_VARIANT) { $env:SCUBA_CPU_VARIANT.Trim().ToLowerInvariant() } else { '' }
     if (-not $CpuVariantOverride -and $RootDir) {
         $envIniPath = Join-Path $RootDir 'env.ini'
         if (Test-Path -LiteralPath $envIniPath) {
             try {
                 foreach ($line in [IO.File]::ReadAllLines($envIniPath)) {
                     $t = ($line -split '#', 2)[0].Trim()
-                    if ($t -cmatch '^SUSPECT_CPU_VARIANT\s*=\s*(.*)$') {
+                    if ($t -cmatch '^SCUBA_CPU_VARIANT\s*=\s*(.*)$') {
                         $cpuVariant = $Matches[1].Trim().ToLowerInvariant()
                     }
                 }
@@ -471,25 +471,25 @@ function Get-ActiveSuspectExe(
 }
 
 function Get-ShaderHeapQueryArgs([string]$ExePath = '') {
-    $leaf = if ($ExePath) { Split-Path -Leaf $ExePath } else { 'victory-suspect.exe' }
-    if ($leaf -ne 'victory-suspect.exe') { return , [string[]]@('nv-profile', '--exe', $leaf) }
+    $leaf = if ($ExePath) { Split-Path -Leaf $ExePath } else { 'scuba-engine.exe' }
+    if ($leaf -ne 'scuba-engine.exe') { return , [string[]]@('nv-profile', '--exe', $leaf) }
     return , [string[]]@('nv-profile')
 }
 
 function Parse-ShaderHeapMb([string]$Output, [string]$ExePath = '') {
     if (-not $Output) { return 0 }
-    $leaf = if ($ExePath) { Split-Path -Leaf $ExePath } else { 'victory-suspect.exe' }
+    $leaf = if ($ExePath) { Split-Path -Leaf $ExePath } else { 'scuba-engine.exe' }
     if ($Output -match "(?im)^$([regex]::Escape($leaf)):.*shader heap (\d+) MiB") { [int]$Matches[1] } else { 0 }
 }
 
 function Get-ShaderHeapMb([string]$ExePath = '') {
-    # victory-suspect.exe nv-profile without arguments says the heap of each name: "... shader heap 2048 MiB (0x...)".
-    $suspect = Join-Path $SetupBin 'victory-suspect.exe'
-    if (-not (Test-Path -LiteralPath $suspect)) { return 0 }
+    # scuba-engine.exe nv-profile without arguments says the heap of each name: "... shader heap 2048 MiB (0x...)".
+    $scuba = Join-Path $SetupBin 'scuba-engine.exe'
+    if (-not (Test-Path -LiteralPath $scuba)) { return 0 }
     [string[]]$nvArgs = Get-ShaderHeapQueryArgs $ExePath
     $was = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
-    $out = (& $suspect @nvArgs 2>&1 | ForEach-Object { "$_" }) -join "`n"
+    $out = (& $scuba @nvArgs 2>&1 | ForEach-Object { "$_" }) -join "`n"
     $ErrorActionPreference = $was
     return (Parse-ShaderHeapMb $out $ExePath)
 }
@@ -499,7 +499,7 @@ function Get-WantedShaderHeapMb {
 }
 
 function Format-ShaderHeapManualCommand([string]$ExePath = '', [int]$Mb = 2048) {
-    $resolvedExe = if ($ExePath) { $ExePath } else { Join-Path $SetupBin 'victory-suspect.exe' }
+    $resolvedExe = if ($ExePath) { $ExePath } else { Join-Path $SetupBin 'scuba-engine.exe' }
     $binDir = ''
     $leaf = ''
     if ($resolvedExe -match '^(.*)[\\/]([^\\/]+)$') {
@@ -507,10 +507,10 @@ function Format-ShaderHeapManualCommand([string]$ExePath = '', [int]$Mb = 2048) 
         $leaf = $Matches[2]
     } else {
         $binDir = $SetupBin
-        $leaf = if ($resolvedExe) { $resolvedExe } else { 'victory-suspect.exe' }
+        $leaf = if ($resolvedExe) { $resolvedExe } else { 'scuba-engine.exe' }
     }
     if (-not $binDir) { $binDir = $SetupBin }
-    if (-not $leaf) { $leaf = 'victory-suspect.exe' }
+    if (-not $leaf) { $leaf = 'scuba-engine.exe' }
     $quotedDir = if ($binDir -match '["`$]') {
         "'" + $binDir.Replace("'", "''") + "'"
     } else {
@@ -525,7 +525,7 @@ function Format-ShaderHeapManualCommand([string]$ExePath = '', [int]$Mb = 2048) 
 }
 
 function Test-ShaderHeapPromptBypass {
-    foreach ($name in @('SUSPECT_SKIP_NV_PROFILE_PROMPT', 'SUSPECT_ALLOW_LOW_NV_HEAP', 'CI')) {
+    foreach ($name in @('SCUBA_SKIP_NV_PROFILE_PROMPT', 'SCUBA_ALLOW_LOW_NV_HEAP', 'CI')) {
         $v = [Environment]::GetEnvironmentVariable($name)
         if ($v -and $v.Trim() -match '^(1|true|yes|on)$') { return $true }
     }
@@ -533,13 +533,13 @@ function Test-ShaderHeapPromptBypass {
         $k = [string]$entry.Key
         $v = [string]$entry.Value
         if (-not $v -or -not $v.Trim()) { continue }
-        if ($k -imatch '^SUSPECT_BENCH_' -or $k -ieq 'SUSPECT_INPUT_SCRIPT') { return $true }
+        if ($k -imatch '^SCUBA_BENCH_' -or $k -ieq 'SCUBA_INPUT_SCRIPT') { return $true }
     }
     return $false
 }
 
 function Format-ShaderHeapWarningBanner([string]$ExePath = '', [int]$HaveMb = 0, [int]$WantMb = 2048) {
-    $leaf = if ($ExePath -match '([^\\/]+)$') { $Matches[1] } else { 'victory-suspect.exe' }
+    $leaf = if ($ExePath -match '([^\\/]+)$') { $Matches[1] } else { 'scuba-engine.exe' }
     $cur = if ($HaveMb -gt 0) { "$HaveMb MiB" } else { '512 MiB (NVIDIA driver default)' }
     $cmd = Format-ShaderHeapManualCommand -ExePath $ExePath -Mb $WantMb
     $lines = @(
@@ -557,7 +557,7 @@ function Format-ShaderHeapWarningBanner([string]$ExePath = '', [int]$HaveMb = 0,
 }
 
 function Format-ShaderHeapWarningDialogText([string]$ExePath = '', [int]$HaveMb = 0, [int]$WantMb = 2048) {
-    $leaf = if ($ExePath -match '([^\\/]+)$') { $Matches[1] } else { 'victory-suspect.exe' }
+    $leaf = if ($ExePath -match '([^\\/]+)$') { $Matches[1] } else { 'scuba-engine.exe' }
     $cur = if ($HaveMb -gt 0) { "$HaveMb MiB" } else { '512 MiB (NVIDIA driver default)' }
     $cmd = Format-ShaderHeapManualCommand -ExePath $ExePath -Mb $WantMb
     $lines = @(
@@ -607,7 +607,7 @@ function Invoke-ShaderHeapMissingGuard(
     [scriptblock]$RetryAction = $null,
     [scriptblock]$PromptAction = $null
 ) {
-    $leaf = if ($ExePath -match '([^\\/]+)$') { $Matches[1] } else { 'victory-suspect.exe' }
+    $leaf = if ($ExePath -match '([^\\/]+)$') { $Matches[1] } else { 'scuba-engine.exe' }
     $cmd = Format-ShaderHeapManualCommand -ExePath $ExePath -Mb $WantMb
     Write-Host (Format-ShaderHeapWarningBanner -ExePath $ExePath -HaveMb $HaveMb -WantMb $WantMb)
     if (Test-ShaderHeapPromptBypass) {
@@ -647,7 +647,7 @@ function Set-ShaderHeap([switch]$Yes, [string]$ExePath = '') {
     if (-not (Test-Nvidia)) { Write-Host 'Shader heap: no NVIDIA card here, nothing to set.'; return $false }
     $mb = Get-WantedShaderHeapMb
     $have = Get-ShaderHeapMb -ExePath $ExePath
-    $leaf = if ($ExePath) { Split-Path -Leaf $ExePath } else { 'victory-suspect.exe' }
+    $leaf = if ($ExePath) { Split-Path -Leaf $ExePath } else { 'scuba-engine.exe' }
     if ($have -ge $mb) { Write-Host "Shader heap: already $have MiB for $leaf"; return $true }
     $hasBanner = [bool](Get-Command Format-ShaderHeapWarningBanner -ErrorAction SilentlyContinue)
     $fallbackCmd = "Set-Location -LiteralPath `"$SetupBin`"; .\$leaf nv-profile --mb $mb"
@@ -663,13 +663,13 @@ function Set-ShaderHeap([switch]$Yes, [string]$ExePath = '') {
             return $false
         }
     }
-    $suspect = Join-Path $SetupBin 'victory-suspect.exe'
+    $scuba = Join-Path $SetupBin 'scuba-engine.exe'
     [string[]]$nvArgs = @('nv-profile', '--mb', "$mb")
-    if ($leaf -ne 'victory-suspect.exe') { $nvArgs += @('--exe', $leaf) }
+    if ($leaf -ne 'scuba-engine.exe') { $nvArgs += @('--exe', $leaf) }
     try {
         # Not -WindowStyle Hidden: an elevated process started hidden is what antivirus heuristics look for (Kaspersky
         # took RC9's launcher.ps1 for a trojan); its console shows for a moment instead.
-        $p = Start-Process -FilePath $suspect -ArgumentList $nvArgs -Verb RunAs -Wait -PassThru
+        $p = Start-Process -FilePath $scuba -ArgumentList $nvArgs -Verb RunAs -Wait -PassThru
         $now = Get-ShaderHeapMb -ExePath $ExePath
         if ($now -ge $mb) {
             Write-Host "Shader heap: $now MiB for $leaf (an NVIDIA profile; it stays until the profile is deleted)"
@@ -695,10 +695,10 @@ function Set-ShaderHeap([switch]$Yes, [string]$ExePath = '') {
 $GpuPrefKey = 'HKCU:\Software\Microsoft\DirectX\UserGpuPreferences'
 
 function Test-GpuPreference {
-    $targets = @(Join-Path $SetupBin 'victory-suspect.exe')
-    $zen5 = Join-Path $SetupBin 'victory-suspect-znver5.exe'
+    $targets = @(Join-Path $SetupBin 'scuba-engine.exe')
+    $zen5 = Join-Path $SetupBin 'scuba-engine-znver5.exe'
     if (Test-Path -LiteralPath $zen5) { $targets += $zen5 }
-    $adl = Join-Path $SetupBin 'victory-suspect-alderlake.exe'
+    $adl = Join-Path $SetupBin 'scuba-engine-alderlake.exe'
     if (Test-Path -LiteralPath $adl) { $targets += $adl }
     foreach ($t in $targets) {
         if ((Get-ItemProperty -Path $GpuPrefKey -Name $t -ErrorAction SilentlyContinue).$t -ne 'GpuPreference=2;') { return $false }
@@ -707,25 +707,25 @@ function Test-GpuPreference {
 }
 
 # -Always: set even where Windows lists one GPU (the launcher, at each start: harmless there, and a
-# built-in GPU Windows doesn't list still can't take victory-suspect.exe).
+# built-in GPU Windows doesn't list still can't take scuba-engine.exe).
 function Set-GpuPreference([switch]$Yes, [switch]$Always) {
     $gpus = Get-Gpus
     if ($gpus.Count -lt 2 -and -not $Always) { Write-Host 'Graphics preference: one GPU here, nothing to choose.'; return $true }
-    if (Test-GpuPreference) { Write-Host 'Graphics preference: victory-suspect.exe already on the high-performance GPU'; return $true }
+    if (Test-GpuPreference) { Write-Host 'Graphics preference: scuba-engine.exe already on the high-performance GPU'; return $true }
     if (-not $Yes) {
-        $answer = Read-Host 'Set victory-suspect.exe to the high-performance GPU in Windows graphics settings? [Y/n]'
+        $answer = Read-Host 'Set scuba-engine.exe to the high-performance GPU in Windows graphics settings? [Y/n]'
         if ($answer -match '^(n|no)$') { return $false }
     }
-    $targets = @(Join-Path $SetupBin 'victory-suspect.exe')
-    $zen5 = Join-Path $SetupBin 'victory-suspect-znver5.exe'
+    $targets = @(Join-Path $SetupBin 'scuba-engine.exe')
+    $zen5 = Join-Path $SetupBin 'scuba-engine-znver5.exe'
     if (Test-Path -LiteralPath $zen5) { $targets += $zen5 }
-    $adl = Join-Path $SetupBin 'victory-suspect-alderlake.exe'
+    $adl = Join-Path $SetupBin 'scuba-engine-alderlake.exe'
     if (Test-Path -LiteralPath $adl) { $targets += $adl }
     if (-not (Test-Path $GpuPrefKey)) { New-Item -Path $GpuPrefKey | Out-Null }
     foreach ($t in $targets) {
         Set-ItemProperty -Path $GpuPrefKey -Name $t -Value 'GpuPreference=2;'
     }
-    Write-Host 'Graphics preference: victory-suspect.exe on the high-performance GPU (Settings > System > Display > Graphics shows it)'
+    Write-Host 'Graphics preference: scuba-engine.exe on the high-performance GPU (Settings > System > Display > Graphics shows it)'
     return $true
 }
 
@@ -799,7 +799,7 @@ function Get-DeveloperModeNotice([bool]$FrameGenerationEnabled) {
     if (-not $FrameGenerationEnabled) { return }
     $mode = Get-WindowsDeveloperMode
     if ($null -ne $mode -and -not $mode) {
-        'Windows Developer Mode is off. Turn it on to let suspect disable D3D12 background shader work.'
+        'Windows Developer Mode is off. Turn it on to let scuba disable D3D12 background shader work.'
     }
 }
 
@@ -808,7 +808,7 @@ function Set-NvidiaFixes([switch]$Yes) {
     if (-not (Test-Nvidia)) { Write-Host 'NVIDIA driver settings: no NVIDIA card here, nothing to set.'; return }
     Write-Host ''
     Write-Host "NVIDIA driver settings for $((Get-Gpus | Where-Object { $_.Name -match 'NVIDIA' } | Select-Object -First 1).Name):"
-    [void](Set-ShaderHeap -Yes:$Yes -ExePath (Get-ActiveSuspectExe))
+    [void](Set-ShaderHeap -Yes:$Yes -ExePath (Get-ActiveScubaExe))
     [void](Set-GpuPreference -Yes:$Yes)
     $hags = Get-HagsStatus
     if ($hags.Enabled) {

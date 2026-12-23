@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The player's own MFG Unlocker (dashdogy's, MIT licence, unofficial: not NVIDIA's). It lifts
-//! NVIDIA's limits on frame generation. An engine up to 2.0.0-beta loads it from `SUSPECT_MFG_UNLOCKER`
+//! NVIDIA's limits on frame generation. An engine up to 2.0.0-beta loads it from `SCUBA_MFG_UNLOCKER`
 //! (`load_mfg_unlocker` of its `streamline.rs`), and leaves it out when the DLSS INT8 package does frame
 //! generation (the two crash together); in a later one that variable says whether to unlock, and the file
 //! goes in the version's `mfg` folder (`toml_start.rs`). This launcher neither ships
@@ -12,7 +12,7 @@ use serde::Serialize;
 use std::path::{Path, PathBuf};
 
 /// What a start of an engine up to 2.0.0-beta sets to the file's absolute path.
-pub const ENV: &str = "SUSPECT_MFG_UNLOCKER";
+pub const ENV: &str = "SCUBA_MFG_UNLOCKER";
 
 #[derive(Serialize, Debug, Clone, Default, PartialEq)]
 pub struct Unlocker {

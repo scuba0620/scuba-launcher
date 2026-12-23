@@ -228,7 +228,7 @@ pub fn overview(root: &Path) -> Overview {
     }
 }
 
-const SETUP: &str = "community/SUSPECT-SpotifyRadioSetup-2.0.1.exe";
+const SETUP: &str = "community/SCUBA-SpotifyRadioSetup-2.0.1.exe";
 const SETUP_SHA: &str = "276861e6b08d74280bb5cd5405c5316af8b01f5f622d5eca5a63012848286e4d";
 const PROXY: &str = "xinput1_4.dll";
 const PARKED: &str = "community/vise.disabled";
@@ -388,7 +388,7 @@ mod tests {
     use super::*;
     fn fixture(test: impl FnOnce(&Path)) {
         let dir = std::env::temp_dir().join(format!(
-            "suspect-mod-test-{}-{}",
+            "scuba-mod-test-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -457,7 +457,7 @@ mod tests {
     #[test]
     #[ignore = "Requires a disposable installation of the private offline bundle"]
     fn offline_roundtrip() {
-        let path = PathBuf::from(std::env::var_os("SUSPECT_TEST_BUNDLE").unwrap());
+        let path = PathBuf::from(std::env::var_os("SCUBA_TEST_BUNDLE").unwrap());
         assert!(path.starts_with(std::env::temp_dir()));
         assert!(path.join("disposable.test").is_file());
         let p = &path;

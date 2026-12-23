@@ -6,10 +6,10 @@
 //! shared slots and mixed access. Compare median elapsed_ms and failed
 //! try-lock counts across modes within each pattern. This measures CPU
 //! lock contention only. Two warm-up rounds are excluded from the CSV.
-// Compare the actual Suspect 64-stripe map with 1024/16384 descriptor caps.
+// Compare the actual Scuba 64-stripe map with 1024/16384 descriptor caps.
 // Descriptor lock contention benchmark.
 #[allow(dead_code)]
-#[path = "../crates/suspect-gpu/src/descriptor/host/stripes.rs"]
+#[path = "../crates/scuba-gpu/src/descriptor/host/stripes.rs"]
 mod plan;
 use std::{
     hint::black_box,

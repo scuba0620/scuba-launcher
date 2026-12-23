@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Makes VIctory-Suspect-Engine-<version>.zip and SHA256SUMS.txt from a build-engine.ps1 folder, into
+# Makes Scuba-Private-Engine-<version>.zip and SHA256SUMS.txt from a build-engine.ps1 folder, into
 # dist\engine\v<version>\ (or -Folder: an earlier package of the same version stays; or -OutDirectory, any
 # other folder). Third-party runtime files are taken from -RuntimeDlls and checked against pinned SHA-256s.
 # The mod menu is not in it: the launcher brings VISE's (shared\payload). Builds nothing and publishes nothing.
 param(
     [Parameter(Mandatory)][string]$Artifact,
-    # The same engine built with -CpuTarget znver5: it goes along as victory-suspect-znver5.exe, and the launcher
+    # The same engine built with -CpuTarget znver5: it goes along as scuba-engine-znver5.exe, and the launcher
     # plays it on AMD's Zen 5 (Ryzen 9000).
     [string]$ArtifactZen5,
     # A folder with D3D12\D3D12Core.dll, SDL3.dll, fsr\ and xess\ (see engine\packaging\licenses\THIRD-PARTY.txt).
@@ -13,7 +13,7 @@ param(
     [ValidatePattern('^[A-Za-z0-9.-]+$')][string]$Folder,
     # Where the package goes instead of dist\engine\<folder>, such as a test folder outside the repository.
     [string]$OutDirectory,
-    # The suspect-cache-2 of a PC that played the engine published last (see "The shaders players have" below).
+    # The scuba-cache-2 of a PC that played the engine published last (see "The shaders players have" below).
     [string]$LastCache,
     # Meant: players make their shaders again with this engine.
     [switch]$NewShaders,
@@ -40,9 +40,9 @@ $pinned = [ordered]@{
 function Get-Sha256([string]$Path) { (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant() }
 
 $info = Get-Content -LiteralPath (Join-Path $Artifact 'build-info.json') -Raw | ConvertFrom-Json
-$exe = Join-Path $Artifact 'victory-suspect.exe'
-if ($info.project -ne 'victory-suspect') { throw 'Not a VIctory Suspect build' }
-if ($info.sha256 -ne (Get-Sha256 $exe)) { throw 'victory-suspect.exe does not match its build-info.json' }
+$exe = Join-Path $Artifact 'scuba-engine.exe'
+if ($info.project -ne 'scuba-engine') { throw 'Not a Scuba Private build' }
+if ($info.sha256 -ne (Get-Sha256 $exe)) { throw 'scuba-engine.exe does not match its build-info.json' }
 if ($info.dirty) {
     if ($info.version -notmatch '-') { throw 'A release is not packaged from a tree with uncommitted changes.' }
     Write-Warning 'Built from a tree with uncommitted changes.'
@@ -51,7 +51,7 @@ if ($info.dirty) {
 $zen5 = $null
 if ($ArtifactZen5) {
     $zen5 = Get-Content -LiteralPath (Join-Path $ArtifactZen5 'build-info.json') -Raw | ConvertFrom-Json
-    $zen5Exe = Join-Path $ArtifactZen5 'victory-suspect.exe'
+    $zen5Exe = Join-Path $ArtifactZen5 'scuba-engine.exe'
     if ($zen5.sha256 -ne (Get-Sha256 $zen5Exe)) { throw 'The program for Zen 5 does not match its build-info.json' }
     if ($zen5.cpuTarget -ne 'znver5' -or $info.cpuTarget -ne 'x86-64-v3') { throw "-Artifact is for x86-64-v3 and -ArtifactZen5 for znver5, not $($info.cpuTarget) and $($zen5.cpuTarget)" }
     foreach ($k in 'project', 'version', 'commit', 'dirty', 'profile') { if ($zen5.$k -ne $info.$k) { throw "The two programs are not the same engine: $k is $($info.$k) and $($zen5.$k)" } }
@@ -66,7 +66,7 @@ if (Test-Path -LiteralPath $package) {
 }
 New-Item -ItemType Directory -Force $package | Out-Null
 Copy-Item -LiteralPath $exe, (Join-Path $Artifact 'build-info.json') -Destination $package
-if ($zen5) { Copy-Item -LiteralPath $zen5Exe -Destination (Join-Path $package 'victory-suspect-znver5.exe') }
+if ($zen5) { Copy-Item -LiteralPath $zen5Exe -Destination (Join-Path $package 'scuba-engine-znver5.exe') }
 foreach ($rel in $pinned.Keys) {
     $from = Join-Path $RuntimeDlls $rel
     if (!(Test-Path -LiteralPath $from -PathType Leaf)) { throw "Missing: $from" }
@@ -85,9 +85,9 @@ Copy-Item -LiteralPath (Join-Path $engine 'docs\upstream\NOTICE-previous-engine.
 $thirdParty = Join-Path $package 'licenses\THIRD-PARTY.txt'
 # GPL-3.0, section 6: where the source of exactly this program is.
 [IO.File]::WriteAllText((Join-Path $package 'SOURCE.txt'), @"
-VIctory Suspect $($info.version), commit $($info.commit)$(if ($info.dirty) { ' (with local changes: a test build, not for distribution)' })
+Scuba Private $($info.version), commit $($info.commit)$(if ($info.dirty) { ' (with local changes: a test build, not for distribution)' })
 Licence: GPL-3.0-or-later (LICENSE, NOTICE.md).
-Source: the engine folder of the VIctory Suspect repository at that commit. Whoever gives you this
+Source: the engine folder of the Scuba Private repository at that commit. Whoever gives you this
 program has to give you that source as well (GPL-3.0, section 6).
 "@)
 # The shaders players have. Before an update the launcher tells them whether theirs serve on, by a word: an engine
@@ -102,7 +102,7 @@ if (!$last) { $word, $shaders = $own, 'the first engine with a word' }
 else {
     $tried = $null
     if ($key.host -eq $last.host -and $key.shaders -ne $last.key) { $why = 'its translator is another' }
-    elseif (!$LastCache) { $why = "-LastCache was not given: the suspect-cache-2 of a PC that played $($last.version), to try it with" }
+    elseif (!$LastCache) { $why = "-LastCache was not given: the scuba-cache-2 of a PC that played $($last.version), to try it with" }
     else {
         $tried = @(& (Join-Path $PSScriptRoot 'check-shader-reuse.ps1') -Engine $package -Cache $LastCache)
         $tried | ForEach-Object { Write-Host "  $_" }
@@ -126,12 +126,12 @@ $thirdPartyText = [IO.File]::ReadAllText($thirdParty)
 foreach ($m in [regex]::Matches($thirdPartyText, '[A-Za-z0-9.-]+-(?:LICENSE|license|NOTICE|files)\.(?:txt|md)')) {
     if (!(Test-Path -LiteralPath (Join-Path $package "licenses\$($m.Value)") -PathType Leaf)) { throw "THIRD-PARTY.txt names $($m.Value), not in the package" }
 }
-$zip = Join-Path $out "VIctory-Suspect-Engine-$($info.version).zip"
+$zip = Join-Path $out "Scuba-Private-Engine-$($info.version).zip"
 if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
 [IO.Compression.ZipFile]::CreateFromDirectory($package, $zip, [IO.Compression.CompressionLevel]::Optimal, $false)
 $sha = Get-Sha256 $zip
-$sums = "$sha  $(Split-Path -Leaf $zip)`n$($info.sha256)  victory-suspect.exe`n"
-if ($zen5) { $sums += "$($zen5.sha256)  victory-suspect-znver5.exe`n" }
+$sums = "$sha  $(Split-Path -Leaf $zip)`n$($info.sha256)  scuba-engine.exe`n"
+if ($zen5) { $sums += "$($zen5.sha256)  scuba-engine-znver5.exe`n" }
 [IO.File]::WriteAllText((Join-Path $out 'SHA256SUMS.txt'), $sums)
 Write-Output "FILES=$($files.Count)"
 Write-Output "ZIP=$zip"

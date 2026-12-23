@@ -3,7 +3,7 @@
 
 $UpdateApi = ''
 $UpdateDisabledMessage = 'Auto-updates disabled; check GitHub releases.'
-$HubDir = Join-Path $env:LOCALAPPDATA 'VIctorySuspect'
+$HubDir = Join-Path $env:LOCALAPPDATA 'ScubaPrivate2'
 
 function Test-UpdateApiConfigured([string]$ApiUrl = $UpdateApi) {
     -not [string]::IsNullOrWhiteSpace($ApiUrl)
@@ -26,7 +26,7 @@ function Get-ShaderNote([string]$verdict, [bool]$precompile) { '' }
 function Merge-NewOptions([string]$fresh, [string]$mine) { }
 function Get-GameProcesses {
     try {
-        @(Get-CimInstance Win32_Process -Filter "Name='victory-suspect.exe' OR Name='victory-suspect-znver5.exe' OR Name='victory-suspect-alderlake.exe' OR Name='victory-suspect-diag.exe' OR Name='suspect-bench.exe'" -ErrorAction SilentlyContinue)
+        @(Get-CimInstance Win32_Process -Filter "Name='scuba-engine.exe' OR Name='scuba-engine-znver5.exe' OR Name='scuba-engine-alderlake.exe' OR Name='scuba-engine-diag.exe' OR Name='scuba-bench.exe'" -ErrorAction SilentlyContinue)
     } catch { @() }
 }
 function Stop-HdrViewers { }

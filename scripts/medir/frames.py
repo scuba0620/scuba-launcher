@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Reads the engine's frame time file (SUSPECT_FRAME_TIMES) and cuts the camera route out of it.
+"""Reads the engine's frame time file (SCUBA_FRAME_TIMES) and cuts the camera route out of it.
 
 The file: a line `# settings <switches>`, then every 5 s a block that opens with
 `# <s> startup=<0|1> made_in_play=<n> unix_ms=<clock at its end>` and holds one time in microseconds a line.

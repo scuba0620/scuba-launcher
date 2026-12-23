@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Tries an engine on a copy of a cache that another one made, as a player's update does, and says what it could use.
-#   scripts\check-shader-reuse.ps1 -Engine <folder of the new engine> -Cache <suspect-cache-2 of the last version>
+#   scripts\check-shader-reuse.ps1 -Engine <folder of the new engine> -Cache <scuba-cache-2 of the last version>
 # Without the game: the engine's own `precompile` makes the pipelines of that cache, some minutes of work when they
 # are there. It has to find every translation, and to keep no new pipeline. Ends with 1 when it does not.
 param(
@@ -15,11 +15,11 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-$exe = Join-Path (Resolve-Path -LiteralPath $Engine).ProviderPath 'victory-suspect.exe'
+$exe = Join-Path (Resolve-Path -LiteralPath $Engine).ProviderPath 'scuba-engine.exe'
 $from = (Resolve-Path -LiteralPath $Cache).ProviderPath
 foreach ($f in $exe, "$from\pipelines\created-pipelines.bin", "$from\shaders\shaders.data") { if (!(Test-Path -LiteralPath $f -PathType Leaf)) { throw "Not found: $f" } }
-if (Get-Process victory-suspect -ErrorAction SilentlyContinue) { throw 'The engine is running: close it first.' }
-$copy = Join-Path $Work "suspect-reuse-$([guid]::NewGuid())"
+if (Get-Process scuba-engine -ErrorAction SilentlyContinue) { throw 'The engine is running: close it first.' }
+$copy = Join-Path $Work "scuba-reuse-$([guid]::NewGuid())"
 try {
     foreach ($part in 'pipelines', 'shaders') {
         & robocopy "$from\$part" "$copy\$part" /E /MT:8 /R:1 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
@@ -34,9 +34,9 @@ try {
     $start.CreateNoWindow = $true
     $start.RedirectStandardOutput = $true
     $start.RedirectStandardError = $true
-    foreach ($k in @($start.Environment.Keys)) { if ($k -match '^(SUSPECT|VICTORY)_') { [void]$start.Environment.Remove($k) } }
-    $start.Environment['SUSPECT_DATA_DIR'] = "$copy\data"
-    $start.Environment['SUSPECT_CACHE_DIR'] = $copy
+    foreach ($k in @($start.Environment.Keys)) { if ($k -match '^(SCUBA|VICTORY)_') { [void]$start.Environment.Remove($k) } }
+    $start.Environment['SCUBA_DATA_DIR'] = "$copy\data"
+    $start.Environment['SCUBA_CACHE_DIR'] = $copy
     $p = [Diagnostics.Process]::Start($start)
     $out, $err = $p.StandardOutput.ReadToEndAsync(), $p.StandardError.ReadToEndAsync()
     # An engine that has to make them all needs much longer: that is an answer too.

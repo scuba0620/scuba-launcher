@@ -4,7 +4,7 @@
 //! An add-on counts as installed only when its own package is there: a folder of the player's
 //! game files with its own `MicrosoftGame.config` whose `Game/StoreId` is the add-on's store id.
 //! The base game's files never count, whatever content they carry, and nothing is unlocked from
-//! them. Only those found go to the engine (`SUSPECT_OWNED`, or `[addons]` of a later one's `suspect.toml`),
+//! them. Only those found go to the engine (`SCUBA_OWNED`, or `[addons]` of a later one's `scuba.toml`),
 //! whose offline store (`xstore.rs`) then answers their licence as owned.
 //!
 //! This is not a licence check. The game runs without the store, so nothing here or in the engine
@@ -116,7 +116,7 @@ pub fn look(game_dir: &Path) -> Vec<Found> {
         .collect()
 }
 
-/// The store ids of the add-ons found, for `SUSPECT_OWNED` (`None`: none). It goes to the engines up to
+/// The store ids of the add-ons found, for `SCUBA_OWNED` (`None`: none). It goes to the engines up to
 /// 2.0.0-beta, which were only ever given the Ultimate Edition Upgrade's.
 pub fn owned(found: &[Found]) -> Option<String> {
     let ids: Vec<&str> = found.iter().filter(|f| f.state == "installed" && f.key == "ultimate").filter_map(|f| KNOWN.iter().find(|k| k.0 == f.key)?.1).collect();
@@ -200,9 +200,9 @@ mod tests {
     /// The ids are the ones the engine gives its offline store for each add-on.
     #[test]
     fn should_use_the_store_ids_the_engine_names() {
-        let hle = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../engine/crates/suspect-hle/src");
+        let hle = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../engine/crates/scuba-hle/src");
         let read = |name: &str| std::fs::read_to_string(hle.join(name)).unwrap_or_else(|e| panic!("{name}: {e}"));
-        assert!(read("modules/xstore.rs").contains("std::env::var(\"SUSPECT_OWNED\")"));
+        assert!(read("modules/xstore.rs").contains("std::env::var(\"SCUBA_OWNED\")"));
         let settings = read("settings/unified_config.rs");
         for (option, key) in [("ultimate_edition", "ultimate"), ("vice_city_pack", "vice_city")] {
             let id = KNOWN.iter().find(|k| k.0 == key).unwrap().1.unwrap();

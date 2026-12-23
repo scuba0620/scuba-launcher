@@ -144,7 +144,7 @@ mod tests {
 
     #[test]
     fn should_swap_the_program_or_leave_it() {
-        let dir = std::env::temp_dir().join(format!("victory-suspect-swap-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("scuba-engine-swap-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let program = dir.join("launcher.exe");
         std::fs::write(&program, "one").unwrap();
@@ -158,7 +158,7 @@ mod tests {
     }
     #[test]
     fn component_fixture_child() {
-        let Some(dir) = std::env::var_os("SUSPECT_TEST_WATCH_CHILD") else { return };
+        let Some(dir) = std::env::var_os("SCUBA_TEST_WATCH_CHILD") else { return };
         mark_started(Path::new(&dir), "1.2.0-test");
     }
 
@@ -170,7 +170,7 @@ mod tests {
         let launch = || {
             Command::new(std::env::current_exe()?)
                 .args(["--exact", "selfupdate::tests::component_fixture_child"])
-                .env("SUSPECT_TEST_WATCH_CHILD", &dir)
+                .env("SCUBA_TEST_WATCH_CHILD", &dir)
                 .stdout(std::process::Stdio::null())
                 .spawn()
         };

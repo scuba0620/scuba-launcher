@@ -53,7 +53,7 @@ pub struct Done {
     pub settings_failed: String,
 }
 
-/// The engines whose `mfg\` folder counts: those with `suspect.toml`.
+/// The engines whose `mfg\` folder counts: those with `scuba.toml`.
 fn engines(home: &Home) -> Vec<PathBuf> {
     crate::engine::installed(home).iter().filter(|i| crate::dialect::of(i) == crate::dialect::Dialect::Toml).map(|i| home.versions().join(&i.tag)).collect()
 }
@@ -82,7 +82,7 @@ pub fn state(home: &Home, cfg: &Config, card: Arch) -> State {
 }
 
 /// Takes the DLL the player chose (or the one inside the ZIP they chose) in place of any other and, for an
-/// engine with `suspect.toml` (`later`), turns Streamline's frame generation on. The game must be closed: the
+/// engine with `scuba.toml` (`later`), turns Streamline's frame generation on. The game must be closed: the
 /// caller checks.
 pub fn install(home: &Home, cfg: &mut Config, chosen: &Path, later: bool) -> Result<Done, String> {
     let open = |p: &Path| std::fs::File::open(p).ok().filter(|f| f.metadata().is_ok_and(|m| m.is_file())).ok_or("mfg_missing");

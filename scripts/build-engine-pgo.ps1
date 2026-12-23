@@ -25,7 +25,7 @@ param(
     [ValidateSet('arranque', 'ciudad', 'coche', 'tiroteo', 'interior', 'noche', 'menus', 'fsr', 'xess', 'libre')][string]$Scene = 'libre',
     # Play: an installed version of the engine (its DLL folders are used), and where the player's things are.
     [string]$Version,
-    [string]$PlayerHome = (Join-Path $env:LOCALAPPDATA 'VIctorySuspect'),
+    [string]$PlayerHome = (Join-Path $env:LOCALAPPDATA 'ScubaPrivate2'),
     [ValidateSet('series-x', 'series-s')][string]$Console = 'series-x',
 
     # Use: accept a profile trained on an older commit of this line. LLVM leaves out the profile of every function
@@ -78,7 +78,7 @@ switch ($Mode) {
     'Play' {
         $trainer = (Get-Content -LiteralPath (Join-Path $pgo 'train.folder') -Raw).Trim()
         if (!$Version) { throw '-Version: the folder of an installed engine version (for its DLL folders).' }
-        if (Get-Process victory-suspect -ErrorAction SilentlyContinue) { throw 'The game is running: close it first.' }
+        if (Get-Process scuba-engine -ErrorAction SilentlyContinue) { throw 'The game is running: close it first.' }
         $config = Get-Content -LiteralPath (Join-Path $PlayerHome 'launcher\config.json') -Raw | ConvertFrom-Json
         $game = Join-Path $config.game_dir 'game_scarlett_master.exe'
         if (!(Test-Path -LiteralPath $game -PathType Leaf)) { throw "The game is not at $game" }
@@ -90,34 +90,34 @@ switch ($Mode) {
             New-Item -ItemType Directory -Force $engine | Out-Null
             Copy-Item -Path (Join-Path $Version '*') -Destination $engine -Recurse
         }
-        Copy-Item -LiteralPath (Join-Path $trainer 'victory-suspect.exe') -Destination $engine -Force
+        Copy-Item -LiteralPath (Join-Path $trainer 'scuba-engine.exe') -Destination $engine -Force
         if (!(Test-Path -LiteralPath $data)) {
             New-Item -ItemType Directory -Force $data | Out-Null
             $from = Join-Path $PlayerHome 'data'
             if (Test-Path -LiteralPath $from) { Copy-Item -Path (Join-Path $from '*') -Destination $data -Recurse }
         }
         # The engine fills in its defaults only from a file that exists.
-        $settings = Join-Path $data 'suspect.toml'
+        $settings = Join-Path $data 'scuba.toml'
         if (!(Test-Path -LiteralPath $settings)) { [IO.File]::WriteAllText($settings, "[meta]`nconsole = `"$Console`"`n") }
 
         $name = "$Scene-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
         $session = Join-Path $raw $name
         New-Item -ItemType Directory -Force $session | Out-Null
         $log = Join-Path $session 'engine.log'
-        $start = [Diagnostics.ProcessStartInfo]::new((Join-Path $engine 'victory-suspect.exe'))
+        $start = [Diagnostics.ProcessStartInfo]::new((Join-Path $engine 'scuba-engine.exe'))
         foreach ($a in 'run', $game, '--execute', '--console', $Console, '--config', $settings, '--progress-file', (Join-Path $session 'progress.json'), '--') { $start.ArgumentList.Add($a) }
         $start.WorkingDirectory = $engine
         $start.UseShellExecute = $false
         $start.RedirectStandardError = $true
-        foreach ($k in @($start.Environment.Keys)) { if ($k -match '^(SUSPECT|VICTORY)_') { [void]$start.Environment.Remove($k) } }
-        $start.Environment['SUSPECT_DATA_DIR'] = $data
-        $start.Environment['SUSPECT_CACHE_DIR'] = Join-Path $play 'cache'
+        foreach ($k in @($start.Environment.Keys)) { if ($k -match '^(SCUBA|VICTORY)_') { [void]$start.Environment.Remove($k) } }
+        $start.Environment['SCUBA_DATA_DIR'] = $data
+        $start.Environment['SCUBA_CACHE_DIR'] = Join-Path $play 'cache'
         $start.Environment['LLVM_PROFILE_FILE'] = Join-Path $session '%m_%p.profraw'
         # The start itself is what "arranque" trains, so that session keeps its counters from the first moment.
-        if ($Scene -ne 'arranque') { $start.Environment['SUSPECT_PGO_RESET_AFTER_COMPILE'] = '1' }
-        if ($Scene -in 'fsr', 'xess') { $start.Environment['SUSPECT_UPSCALER'] = $Scene }
+        if ($Scene -ne 'arranque') { $start.Environment['SCUBA_PGO_RESET_AFTER_COMPILE'] = '1' }
+        if ($Scene -in 'fsr', 'xess') { $start.Environment['SCUBA_UPSCALER'] = $Scene }
         # Two shoot-outs ended with the card hung (0x887A0006): the log then names the command each list stopped at.
-        if ($Scene -eq 'tiroteo') { $start.Environment['SUSPECT_D3D12_DRED'] = '1' }
+        if ($Scene -eq 'tiroteo') { $start.Environment['SCUBA_D3D12_DRED'] = '1' }
         $clock = [Diagnostics.Stopwatch]::StartNew()
         $p = [Diagnostics.Process]::Start($start)
         $writer = [IO.StreamWriter]::new($log)

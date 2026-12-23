@@ -37,7 +37,7 @@ $launcherInfo = Get-Content -LiteralPath (Join-Path $Launcher 'build-info.json')
 # The source given is the source of these programs: only texts may differ from what each was built from.
 foreach ($part in @(
         @{ Name = 'engine'; Info = $info; Paths = 'engine', 'scripts/build-engine.ps1', ':(exclude,glob)engine/**/*.md', ':(exclude)engine/packaging/licenses' }
-        @{ Name = 'launcher'; Info = $launcherInfo; Paths = 'launcher', 'shared', 'engine/crates/suspect-settings-core', 'scripts/build-launcher.ps1', ':(exclude)launcher/ui-preview' })) {
+        @{ Name = 'launcher'; Info = $launcherInfo; Paths = 'launcher', 'shared', 'engine/crates/scuba-settings-core', 'scripts/build-launcher.ps1', ':(exclude)launcher/ui-preview' })) {
     if ($part.Info.dirty) { throw "The $($part.Name) was built from uncommitted changes: its source cannot be given" }
     & git -C $repo diff --quiet $part.Info.commit $Commit -- @($part.Paths)
     if ($LASTEXITCODE) { throw "The $($part.Name)'s source at $Commit is not the one it was built from ($($part.Info.commit))" }
@@ -45,7 +45,7 @@ foreach ($part in @(
 
 # The engine the launcher downloads is this one.
 $wanted = & git -C $repo show "$($launcherInfo.commit):launcher/src-tauri/engine-release.json" | ConvertFrom-Json
-$engineZip = Join-Path $Engine "VIctory-Suspect-Engine-$($info.version).zip"
+$engineZip = Join-Path $Engine "Scuba-Private-Engine-$($info.version).zip"
 if (!$Tester -and ($wanted.sha256 -ne (Get-FileHash -LiteralPath $engineZip -Algorithm SHA256).Hash -or $wanted.size -ne (Get-Item -LiteralPath $engineZip).Length -or (Split-Path -Leaf $wanted.url) -ne (Split-Path -Leaf $engineZip))) {
     throw 'The launcher downloads another engine (launcher\src-tauri\engine-release.json)'
 }
@@ -59,13 +59,13 @@ function Copy-Checked([string]$Folder, [string]$File, [string]$To) {
     Copy-Item -LiteralPath $from -Destination $To
 }
 
-$stage = Join-Path ([IO.Path]::GetTempPath()) "suspect-release-$([guid]::NewGuid())"
+$stage = Join-Path ([IO.Path]::GetTempPath()) "scuba-release-$([guid]::NewGuid())"
 $root = Join-Path $stage $Name
 $texts = Join-Path $stage 'texts'
 New-Item -ItemType Directory -Force $root, (Join-Path $texts 'licenses'), $out | Out-Null
 try {
-    Copy-Checked $Launcher 'VIctory-Suspect-Launcher.exe' $root
-    Copy-Checked $Engine "VIctory-Suspect-Engine-$($info.version).zip" $root
+    Copy-Checked $Launcher 'Scuba-Private-Launcher.exe' $root
+    Copy-Checked $Engine "Scuba-Private-Engine-$($info.version).zip" $root
     # With a byte order mark and CRLF: any Notepad shows the accents and the lines.
     foreach ($f in 'LEEME.txt', 'README.txt') {
         $text = [IO.File]::ReadAllText((Join-Path $Guide $f)) -replace "`r?`n", "`r`n"
@@ -80,7 +80,7 @@ try {
     Copy-Item -Path (Join-Path $repo 'shared\payload\community\*.txt') -Destination (Join-Path $texts 'licenses')
     Copy-Item -LiteralPath (Join-Path $repo 'launcher\src-tauri\src\community\VI-Emotes-MIT.txt') -Destination (Join-Path $texts 'licenses')
     Copy-Item -LiteralPath (Join-Path $repo 'engine\shaders\hdr\renodx\LICENSE') -Destination (Join-Path $texts 'licenses\RenoDX-LICENSE.txt')
-    $about = "$Name-source.zip is the source of both programs (commit $Commit).", "victory-suspect.exe was built from $($info.commit) and the launcher from $($launcherInfo.commit); what they are built from is the same.", 'How to build them: README.md inside it.'
+    $about = "$Name-source.zip is the source of both programs (commit $Commit).", "scuba-engine.exe was built from $($info.commit) and the launcher from $($launcherInfo.commit); what they are built from is the same.", 'How to build them: README.md inside it.'
     $source = Join-Path $root "$Name-source.zip"
     & git -C $repo archive --format=zip "--prefix=$Name-source/" -o $source $Commit
     if ($LASTEXITCODE) { throw "git archive failed ($LASTEXITCODE)" }

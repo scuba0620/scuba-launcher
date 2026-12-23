@@ -9,12 +9,12 @@
 #
 # The diagnostics tools in tools\ start the game through this script too, so a tool's run has every option
 # of options.ini and the launcher, as play does, plus its own:
-#   -Build bench|diag   bin\suspect-bench.exe (the frame line) or bin\victory-suspect-diag.exe (diagnostics) in place of
-#                       bin\victory-suspect.exe, which writes no periodic lines
+#   -Build bench|diag   bin\scuba-bench.exe (the frame line) or bin\scuba-engine-diag.exe (diagnostics) in place of
+#                       bin\scuba-engine.exe, which writes no periodic lines
 #   -LogName <name>     logs\<name>.log in place of logs\play.log (play.log and its two before are kept)
 #   -DataRoot <folder>  the game's saves and settings from <folder>\data (a tool's copy) in place of data\;
 #                       options.ini is then only read, never changed
-#   -ToolEnv <file>     KEY=VALUE lines of SUSPECT_ switches set after the options' own (the tool's)
+#   -ToolEnv <file>     KEY=VALUE lines of SCUBA_ switches set after the options' own (the tool's)
 param(
     [switch]$Intro,
     [switch]$SeriesS,
@@ -27,8 +27,8 @@ param(
     [string]$DataRoot = '',
     [string]$ToolEnv = '',
     # Set by the launcher's Play (which starts this with no window of its own): the file its build view
-    # reads. This writes "check" at the start and "game" as the game starts; suspect writes the shader build's
-    # progress into it between (SUSPECT_PRECOMPILE_PROGRESS).
+    # reads. This writes "check" at the start and "game" as the game starts; scuba writes the shader build's
+    # progress into it between (SCUBA_PRECOMPILE_PROGRESS).
     [string]$ProgressFile = '',
     [int64]$OverrideVramMb = -1,
     [int]$OverrideLogicalProcessors = -1,
@@ -44,18 +44,18 @@ Write-StartState 'check'
 # One start at a time (12 Dec: two launchers' Play started the game twice; the second's logs clashed with the
 # first's). Held until this script ends, i.e. through the shader build and the game; a start that finds it held
 # says so and stops. An abandoned one (a start killed) is taken over.
-$script:oneStart = New-Object System.Threading.Mutex($false, 'Local\suspect-start')
+$script:oneStart = New-Object System.Threading.Mutex($false, 'Local\scuba-start')
 $held = $false
 try { $held = $script:oneStart.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $held = $true }
 if (-not $held) {
-    Write-Host 'suspect is already starting or running (another start holds it): this start stopped. Close the game first.'
+    Write-Host 'scuba is already starting or running (another start holds it): this start stopped. Close the game first.'
     exit 1
 }
-# Linux (PowerShell 7 under linux/run.sh): victory-suspect.exe runs through Proton (umu-run), $env:SUSPECT_LINUX_RUNNER.
+# Linux (PowerShell 7 under linux/run.sh): scuba-engine.exe runs through Proton (umu-run), $env:SCUBA_LINUX_RUNNER.
 $onLinux = [bool](Get-Variable IsLinux -ValueOnly -ErrorAction SilentlyContinue)
 $bin = $PSScriptRoot
 $here = Split-Path -Parent $bin
-$exe = Join-Path $bin (@{ release = 'victory-suspect.exe'; bench = 'suspect-bench.exe'; diag = 'victory-suspect-diag.exe' }[$Build])
+$exe = Join-Path $bin (@{ release = 'scuba-engine.exe'; bench = 'scuba-bench.exe'; diag = 'scuba-engine-diag.exe' }[$Build])
 function Test-AmdZen5Features(
     [string]$Manufacturer,
     [int]$Family,
@@ -104,8 +104,8 @@ function Test-IntelAlderLakeFeatures([string]$Manufacturer, [uint32]$Leaf7Ecx0Ec
 }
 
 function Get-ProcessorEfficiencyClasses {
-    if (-not ('SuspectLaunch.ProcessorTopology' -as [type])) {
-        Add-Type -Namespace SuspectLaunch -Name ProcessorTopology -MemberDefinition @'
+    if (-not ('ScubaLaunch.ProcessorTopology' -as [type])) {
+        Add-Type -Namespace ScubaLaunch -Name ProcessorTopology -MemberDefinition @'
     [DllImport("kernel32.dll")]
     private static extern bool GetLogicalProcessorInformationEx(int relationship, [Out] byte[] buffer, ref int length);
 
@@ -169,12 +169,12 @@ function Get-ProcessorEfficiencyClasses {
     }
 '@
     }
-    [SuspectLaunch.ProcessorTopology]::EfficiencyClasses()
+    [ScubaLaunch.ProcessorTopology]::EfficiencyClasses()
 }
 
 function Get-ProcessorCoreDescriptors {
     [void](Get-ProcessorEfficiencyClasses)
-    [SuspectLaunch.ProcessorTopology]::CoreClassAndLpCounts()
+    [ScubaLaunch.ProcessorTopology]::CoreClassAndLpCounts()
 }
 
 function Resolve-ProcessorTopology([long[]]$CoreDescriptors) {
@@ -226,20 +226,20 @@ function Parse-CpuVariantOutput([string]$Output, [int]$ExitCode = 0) {
 
 function Get-HostCpuVariant([string]$BinDir) {
     if ($onLinux) { return 'x86-64-v3' }
-    $v3Exe = Join-Path $BinDir 'victory-suspect.exe'
+    $v3Exe = Join-Path $BinDir 'scuba-engine.exe'
     if (-not (Test-Path -LiteralPath $v3Exe -PathType Leaf)) { return 'x86-64-v3' }
     $was = $ErrorActionPreference
-    $prevNoMsgBox = $env:SUSPECT_NO_MESSAGEBOX
+    $prevNoMsgBox = $env:SCUBA_NO_MESSAGEBOX
     $ErrorActionPreference = 'Continue'
     try {
-        $env:SUSPECT_NO_MESSAGEBOX = '1'
+        $env:SCUBA_NO_MESSAGEBOX = '1'
         $raw = (& $v3Exe 'cpu-variant' 2>$null | ForEach-Object { "$_" }) -join "`n"
         $code = if ($null -ne $LASTEXITCODE) { [int]$LASTEXITCODE } else { 1 }
         return (Parse-CpuVariantOutput $raw $code)
     } catch {
         return 'x86-64-v3'
     } finally {
-        if ($null -eq $prevNoMsgBox) { Remove-Item Env:SUSPECT_NO_MESSAGEBOX -ErrorAction SilentlyContinue } else { $env:SUSPECT_NO_MESSAGEBOX = $prevNoMsgBox }
+        if ($null -eq $prevNoMsgBox) { Remove-Item Env:SCUBA_NO_MESSAGEBOX -ErrorAction SilentlyContinue } else { $env:SCUBA_NO_MESSAGEBOX = $prevNoMsgBox }
         $ErrorActionPreference = $was
     }
 }
@@ -252,43 +252,43 @@ function Resolve-CpuBinary(
     [bool]$IsZen5,
     [bool]$IsAlderLake
 ) {
-    $v3 = Join-Path $BinDir 'victory-suspect.exe'
-    $z5 = Join-Path $BinDir 'victory-suspect-znver5.exe'
-    $adl = Join-Path $BinDir 'victory-suspect-alderlake.exe'
+    $v3 = Join-Path $BinDir 'scuba-engine.exe'
+    $z5 = Join-Path $BinDir 'scuba-engine-znver5.exe'
+    $adl = Join-Path $BinDir 'scuba-engine-alderlake.exe'
     if ($CpuVariant -eq 'x86-64-v3') {
-        return [pscustomobject]@{ Exe = $v3; Message = 'CPU auto-select: SUSPECT_CPU_VARIANT=x86-64-v3 -> using universal x86-64-v3 bin\victory-suspect.exe' }
+        return [pscustomobject]@{ Exe = $v3; Message = 'CPU auto-select: SCUBA_CPU_VARIANT=x86-64-v3 -> using universal x86-64-v3 bin\scuba-engine.exe' }
     }
     if ($CpuVariant -eq 'znver5') {
         if ($HasZen5Exe) {
-            return [pscustomobject]@{ Exe = $z5; Message = 'CPU auto-select: SUSPECT_CPU_VARIANT=znver5 -> bin\victory-suspect-znver5.exe' }
+            return [pscustomobject]@{ Exe = $z5; Message = 'CPU auto-select: SCUBA_CPU_VARIANT=znver5 -> bin\scuba-engine-znver5.exe' }
         }
-        return [pscustomobject]@{ Exe = $v3; Message = 'CPU auto-select: using universal x86-64-v3 bin\victory-suspect.exe' }
+        return [pscustomobject]@{ Exe = $v3; Message = 'CPU auto-select: using universal x86-64-v3 bin\scuba-engine.exe' }
     }
     if ($CpuVariant -eq 'alderlake') {
         if ($HasAlderLakeExe) {
-            return [pscustomobject]@{ Exe = $adl; Message = 'CPU auto-select: SUSPECT_CPU_VARIANT=alderlake -> bin\victory-suspect-alderlake.exe' }
+            return [pscustomobject]@{ Exe = $adl; Message = 'CPU auto-select: SCUBA_CPU_VARIANT=alderlake -> bin\scuba-engine-alderlake.exe' }
         }
-        return [pscustomobject]@{ Exe = $v3; Message = 'CPU auto-select: bin\victory-suspect-alderlake.exe not present -> falling back to universal x86-64-v3 bin\victory-suspect.exe' }
+        return [pscustomobject]@{ Exe = $v3; Message = 'CPU auto-select: bin\scuba-engine-alderlake.exe not present -> falling back to universal x86-64-v3 bin\scuba-engine.exe' }
     }
     if ($HasZen5Exe -and $IsZen5) {
-        return [pscustomobject]@{ Exe = $z5; Message = 'CPU auto-select: AMD Zen 5 detected -> bin\victory-suspect-znver5.exe' }
+        return [pscustomobject]@{ Exe = $z5; Message = 'CPU auto-select: AMD Zen 5 detected -> bin\scuba-engine-znver5.exe' }
     }
     if ($HasAlderLakeExe -and $IsAlderLake) {
-        return [pscustomobject]@{ Exe = $adl; Message = 'CPU auto-select: Intel hybrid (AVX-VNNI/GFNI/VAES/VPCLMULQDQ) detected -> bin\victory-suspect-alderlake.exe' }
+        return [pscustomobject]@{ Exe = $adl; Message = 'CPU auto-select: Intel hybrid (AVX-VNNI/GFNI/VAES/VPCLMULQDQ) detected -> bin\scuba-engine-alderlake.exe' }
     }
-    return [pscustomobject]@{ Exe = $v3; Message = 'CPU auto-select: using universal x86-64-v3 bin\victory-suspect.exe' }
+    return [pscustomobject]@{ Exe = $v3; Message = 'CPU auto-select: using universal x86-64-v3 bin\scuba-engine.exe' }
 }
 
 if ($Build -eq 'release') {
-    $zen5Exe = Join-Path $bin 'victory-suspect-znver5.exe'
-    $alderLakeExe = Join-Path $bin 'victory-suspect-alderlake.exe'
-    $cpuVariant = if ($env:SUSPECT_CPU_VARIANT) { $env:SUSPECT_CPU_VARIANT.Trim().ToLowerInvariant() } else { '' }
+    $zen5Exe = Join-Path $bin 'scuba-engine-znver5.exe'
+    $alderLakeExe = Join-Path $bin 'scuba-engine-alderlake.exe'
+    $cpuVariant = if ($env:SCUBA_CPU_VARIANT) { $env:SCUBA_CPU_VARIANT.Trim().ToLowerInvariant() } else { '' }
     $envIniEarly = Join-Path $here 'env.ini'
     if (Test-Path -LiteralPath $envIniEarly) {
         try {
             foreach ($line in [IO.File]::ReadAllLines($envIniEarly)) {
                 $t = ($line -split '#', 2)[0].Trim()
-                if ($t -cmatch '^SUSPECT_CPU_VARIANT\s*=\s*(.*)$') {
+                if ($t -cmatch '^SCUBA_CPU_VARIANT\s*=\s*(.*)$') {
                     $cpuVariant = $Matches[1].Trim().ToLowerInvariant()
                 }
             }
@@ -307,7 +307,7 @@ if ($Build -eq 'release') {
     $exe = $pickedCpu.Exe
     Write-Host $pickedCpu.Message
 }
-if (-not (Test-Path -LiteralPath $exe)) { throw "no ${exe}: this package has no $Build build of suspect (packages from 2026.12.08 on ship it)" }
+if (-not (Test-Path -LiteralPath $exe)) { throw "no ${exe}: this package has no $Build build of scuba (packages from 2026.12.08 on ship it)" }
 $tool = [bool]$DataRoot
 $dataRoot = if ($tool) { $DataRoot } else { $here }
 
@@ -793,9 +793,9 @@ function Test-AmdAdapter([string]$AdapterName, [string]$DeviceId = '') {
 function Apply-AdapterRuntimeDefaults($Defaults, $Adapter) {
     if (-not $Defaults) { return }
     if ($Adapter -and (Test-AmdAdapter ([string]$Adapter.Name) ([string]$Adapter.DeviceId))) {
-        $Defaults['SUSPECT_RT_OWN_COMPACTION'] = '0'
+        $Defaults['SCUBA_RT_OWN_COMPACTION'] = '0'
     } elseif (-not $Adapter -or ($Adapter.DeviceId -notmatch '\bVEN_[0-9A-F]{4}\b' -and $Adapter.Name -notmatch '\b(NVIDIA|Intel)\b')) {
-        $Defaults['SUSPECT_RT_OWN_COMPACTION'] = $null
+        $Defaults['SCUBA_RT_OWN_COMPACTION'] = $null
     }
 }
 
@@ -816,28 +816,28 @@ function Get-HostRamMb([int64]$Override, [bool]$OnLinux) {
 
 function Apply-MemoryRuntimeDefaults($Defaults, $Options, [int64]$RamMb) {
     if ($Options['low_memory'] -eq 'on') {
-        $Defaults['SUSPECT_PREWARM_TIER'] = 'essential'
-        $Defaults['SUSPECT_KEEP_DRAWN_PIPELINES'] = '1'
-        $Defaults['SUSPECT_KEEP_LASTING_PIPELINES'] = '0'
-        $Defaults['SUSPECT_SHED_DXIL'] = '1'
-        $Defaults['SUSPECT_INFLATE_CACHE_MB'] = '0'
-        $Defaults['SUSPECT_TEX_UPLOAD_BOUND_MB'] = '64'
-        $Defaults['SUSPECT_COPY_SLABS_MB'] = '64'
-        $Defaults['SUSPECT_WC_KEEP'] = '16'
+        $Defaults['SCUBA_PREWARM_TIER'] = 'essential'
+        $Defaults['SCUBA_KEEP_DRAWN_PIPELINES'] = '1'
+        $Defaults['SCUBA_KEEP_LASTING_PIPELINES'] = '0'
+        $Defaults['SCUBA_SHED_DXIL'] = '1'
+        $Defaults['SCUBA_INFLATE_CACHE_MB'] = '0'
+        $Defaults['SCUBA_TEX_UPLOAD_BOUND_MB'] = '64'
+        $Defaults['SCUBA_COPY_SLABS_MB'] = '64'
+        $Defaults['SCUBA_WC_KEEP'] = '16'
         return
     }
     if (($RamMb -gt 0 -and $RamMb -le 32768) -or $Options['pipeline_hold'] -eq 'drawn') {
-        $Defaults['SUSPECT_KEEP_LASTING_PIPELINES'] = '0'
+        $Defaults['SCUBA_KEEP_LASTING_PIPELINES'] = '0'
     }
     if ($RamMb -ge 22528 -and $RamMb -le 32768) {
-        $Defaults['SUSPECT_INFLATE_CACHE_MB'] = '192'
+        $Defaults['SCUBA_INFLATE_CACHE_MB'] = '192'
     }
 }
 
 function Get-MemoryModeSummary($Options) {
     $mode = if ($Options['low_memory'] -eq 'on') { 'Low RAM' } else { 'Auto' }
-    $names = @('SUSPECT_PREWARM_TIER', 'SUSPECT_KEEP_DRAWN_PIPELINES', 'SUSPECT_KEEP_LASTING_PIPELINES', 'SUSPECT_SHED_DXIL',
-        'SUSPECT_INFLATE_CACHE_MB', 'SUSPECT_TEX_UPLOAD_BOUND_MB', 'SUSPECT_COPY_SLABS_MB', 'SUSPECT_WC_KEEP', 'MIMALLOC_PURGE_DELAY')
+    $names = @('SCUBA_PREWARM_TIER', 'SCUBA_KEEP_DRAWN_PIPELINES', 'SCUBA_KEEP_LASTING_PIPELINES', 'SCUBA_SHED_DXIL',
+        'SCUBA_INFLATE_CACHE_MB', 'SCUBA_TEX_UPLOAD_BOUND_MB', 'SCUBA_COPY_SLABS_MB', 'SCUBA_WC_KEEP', 'MIMALLOC_PURGE_DELAY')
     $values = foreach ($name in $names) {
         $value = [Environment]::GetEnvironmentVariable($name)
         "$name=$(if ($value) { $value } else { 'engine default' })"
@@ -923,7 +923,7 @@ $XessSha = '88B8A373F30E33F3558A77A93E634F11B8132FC3047EA1A8EDEEAD32B8471990'
 function Get-Xess {
     $dir = Join-Path $bin 'xess'
     if ((Test-Path (Join-Path $dir 'libxess_fg.dll')) -and (Test-Path (Join-Path $dir 'libxell.dll'))) { return $true }
-    $tmp = Join-Path $env:TEMP "suspect-xess-$(Get-Random)"
+    $tmp = Join-Path $env:TEMP "scuba-xess-$(Get-Random)"
     try {
         New-Item -ItemType Directory -Force $tmp, $dir | Out-Null
         $zip = Join-Path $tmp 'xess.zip'
@@ -946,13 +946,13 @@ $xess = $opt['xess_fg'] -ne 'off' -and (Get-Xess)
 # The output size. "monitor": the primary monitor's own size, in real pixels (not scaled by Windows' text size).
 $resolution = $opt['resolution']
 if ($resolution -eq 'monitor' -and $onLinux) {
-    # linux/run.sh measures the screen (xrandr / wlr-randr) into SUSPECT_LINUX_SCREEN.
-    $resolution = if ($env:SUSPECT_LINUX_SCREEN -match '^\d+x\d+$') { $env:SUSPECT_LINUX_SCREEN } else { 'default' }
+    # linux/run.sh measures the screen (xrandr / wlr-randr) into SCUBA_LINUX_SCREEN.
+    $resolution = if ($env:SCUBA_LINUX_SCREEN -match '^\d+x\d+$') { $env:SCUBA_LINUX_SCREEN } else { 'default' }
     Write-Host "resolution: $resolution (the screen, as linux/run.sh measured it)"
 } elseif ($resolution -eq 'monitor') {
     try {
-        Add-Type -Namespace SuspectLaunch -Name Dpi -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();'
-        [void][SuspectLaunch.Dpi]::SetProcessDPIAware()
+        Add-Type -Namespace ScubaLaunch -Name Dpi -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();'
+        [void][ScubaLaunch.Dpi]::SetProcessDPIAware()
         Add-Type -AssemblyName System.Windows.Forms
         # The monitor chosen in the launcher (Display tab), else the primary one.
         $screen = [System.Windows.Forms.Screen]::PrimaryScreen
@@ -996,129 +996,129 @@ if ($resolution -in $listed) {
 # Preserve explicit runtime overrides across the shell reset. Diagnostics also
 # keeps its timing, device-removed data and shader names switches.
 $runtimeDefaults = [ordered]@{
-    SUSPECT_RT_OWN_COMPACTION = '1'
-    SUSPECT_TABLE_MEMO = '1'
-    SUSPECT_BUDGET_ZERO_AT_CLOSE = '1'
-    SUSPECT_DEEP_BARRIERS = '0'
-    SUSPECT_DISCARD_ZERO = 'auto'
-    SUSPECT_GUEST_LARGE_PAGES = 'auto'
-    SUSPECT_PLANE_MAIN_HEAP = '1'
-    SUSPECT_W4_GUEST_READ_FAST = '1'
-    SUSPECT_W4_STAGE_ELIDE = '1'
-    SUSPECT_W4_PLACED_SRV_CACHE = '1'
-    SUSPECT_COPY_MEMO = '0'
-    SUSPECT_SENDPREP = '0'
-    SUSPECT_PACKFILE_CACHE = '1'
-    SUSPECT_CARD_CLOCK = '0'
-    SUSPECT_XMEM_LAZY_COMMIT = '1'
-    SUSPECT_DEFERRED_DRAIN = '1'
-    SUSPECT_PREWARM_TIER = 'full'
-    SUSPECT_KEEP_DRAWN_PIPELINES = '1'
-    SUSPECT_KEEP_LASTING_PIPELINES = '1'
-    SUSPECT_SHADER_DENSE_USER_DATA = '1'
+    SCUBA_RT_OWN_COMPACTION = '1'
+    SCUBA_TABLE_MEMO = '1'
+    SCUBA_BUDGET_ZERO_AT_CLOSE = '1'
+    SCUBA_DEEP_BARRIERS = '0'
+    SCUBA_DISCARD_ZERO = 'auto'
+    SCUBA_GUEST_LARGE_PAGES = 'auto'
+    SCUBA_PLANE_MAIN_HEAP = '1'
+    SCUBA_W4_GUEST_READ_FAST = '1'
+    SCUBA_W4_STAGE_ELIDE = '1'
+    SCUBA_W4_PLACED_SRV_CACHE = '1'
+    SCUBA_COPY_MEMO = '0'
+    SCUBA_SENDPREP = '0'
+    SCUBA_PACKFILE_CACHE = '1'
+    SCUBA_CARD_CLOCK = '0'
+    SCUBA_XMEM_LAZY_COMMIT = '1'
+    SCUBA_DEFERRED_DRAIN = '1'
+    SCUBA_PREWARM_TIER = 'full'
+    SCUBA_KEEP_DRAWN_PIPELINES = '1'
+    SCUBA_KEEP_LASTING_PIPELINES = '1'
+    SCUBA_SHADER_DENSE_USER_DATA = '1'
     # Rust finds the optional JSON beside the game and enables compiled-in tuning when unset.
-    SUSPECT_SHADER_TUNE_JSON = $null
-    SUSPECT_S3_FAST_CLEAR = '1'
-    SUSPECT_V2_DESC_FAST = '1'
-    SUSPECT_V2_BIND_DEDUP = '1'
-    SUSPECT_V2_NARROW_RT_BARRIERS = '1'
-    SUSPECT_V2_ALLOC_RECYCLE = '1'
-    SUSPECT_JOINWAKE_5DF640 = '1'
-    SUSPECT_JOIN_WAKE = '1'
-    SUSPECT_MAIN_PRIO = '1'
-    SUSPECT_SMT_POLICY = 'prio'
-    SUSPECT_SUBRENDER_UNLOCK_WAKE = '1'
-    SUSPECT_BOOST_CAP = '1'
-    SUSPECT_PHASE_AWARE_SPIN = '1'
-    SUSPECT_SYSDEP_EXACT_WAKE = '1'
-    SUSPECT_SYSDEP_LINKED_RECHECK = '1'
-    SUSPECT_FIX_BOUND_SPLIT_RENDER_RES = '0'
-    SUSPECT_BUFFER_SEQ_ISOLATE = '1'
-    SUSPECT_TEXEVENTS_OURS_ASYNC = '1'
-    SUSPECT_MIPS_FAST_EMPTY_DRAIN = '1'
-    SUSPECT_GPU_UNTILE_SW4KB = '0'
-    SUSPECT_HOST_BOUNDED_REAP = '1'
-    SUSPECT_REGIONS_SEQLOCK = '1'
-    SUSPECT_WCDEMAND_FAST = '1'
-    SUSPECT_HOST_OFFLOCK_PREP = '0'
-    SUSPECT_SUBMIT_PHASE_CLOCKS = '0'
-    SUSPECT_RECOMP_TUPDATE_OPT = '0'
-    SUSPECT_TUPDATE_JOB_TRACE = '0'
-    SUSPECT_SLOW_SUBMIT_MS = $null
-    SUSPECT_CS_SPIN_FLOOR = $null
-    SUSPECT_SUBRENDER_WORKERS = $null
-    SUSPECT_RECORDER_WORKERS = $null
-    SUSPECT_SUBRENDER_CAP = $null
-    SUSPECT_DSTORAGE_FAST_EMPTY_PROBE = '1'
-    SUSPECT_DSTORAGE_SKIP_EMPTY_WAKE = '1'
-    SUSPECT_DRAW_BORROW_FED = '1'
-    SUSPECT_READONLY_EXTENT_CACHE = '0'
-    SUSPECT_DSTORAGE_LOW_IO_PRIO = '1'
-    SUSPECT_NATIVE_FENCE_WAIT = '0'
-    SUSPECT_FILL_AT_CLOSE = '0'
-    SUSPECT_PSO_IDLE_HYDRATE = '1'
-    SUSPECT_LIGHTING_SPLIT_4WAY = $null
-    SUSPECT_INFLATE_CACHE_MB = $null
-    SUSPECT_SHED_DXIL = $null
-    SUSPECT_TEX_UPLOAD_BOUND_MB = $null
-    SUSPECT_COPY_SLABS_MB = $null
-    SUSPECT_WC_KEEP = $null
-    SUSPECT_ASYNC_RESIDENT = $null
-    SUSPECT_RAM_TRIM = $null
-    SUSPECT_STACKS_AT_KILL = $null
-    SUSPECT_TITLE_WATCHDOG = $null
-    SUSPECT_FIXUP_MISS_REPORT = $null
+    SCUBA_SHADER_TUNE_JSON = $null
+    SCUBA_S3_FAST_CLEAR = '1'
+    SCUBA_V2_DESC_FAST = '1'
+    SCUBA_V2_BIND_DEDUP = '1'
+    SCUBA_V2_NARROW_RT_BARRIERS = '1'
+    SCUBA_V2_ALLOC_RECYCLE = '1'
+    SCUBA_JOINWAKE_5DF640 = '1'
+    SCUBA_JOIN_WAKE = '1'
+    SCUBA_MAIN_PRIO = '1'
+    SCUBA_SMT_POLICY = 'prio'
+    SCUBA_SUBRENDER_UNLOCK_WAKE = '1'
+    SCUBA_BOOST_CAP = '1'
+    SCUBA_PHASE_AWARE_SPIN = '1'
+    SCUBA_SYSDEP_EXACT_WAKE = '1'
+    SCUBA_SYSDEP_LINKED_RECHECK = '1'
+    SCUBA_FIX_BOUND_SPLIT_RENDER_RES = '0'
+    SCUBA_BUFFER_SEQ_ISOLATE = '1'
+    SCUBA_TEXEVENTS_OURS_ASYNC = '1'
+    SCUBA_MIPS_FAST_EMPTY_DRAIN = '1'
+    SCUBA_GPU_UNTILE_SW4KB = '0'
+    SCUBA_HOST_BOUNDED_REAP = '1'
+    SCUBA_REGIONS_SEQLOCK = '1'
+    SCUBA_WCDEMAND_FAST = '1'
+    SCUBA_HOST_OFFLOCK_PREP = '0'
+    SCUBA_SUBMIT_PHASE_CLOCKS = '0'
+    SCUBA_RECOMP_TUPDATE_OPT = '0'
+    SCUBA_TUPDATE_JOB_TRACE = '0'
+    SCUBA_SLOW_SUBMIT_MS = $null
+    SCUBA_CS_SPIN_FLOOR = $null
+    SCUBA_SUBRENDER_WORKERS = $null
+    SCUBA_RECORDER_WORKERS = $null
+    SCUBA_SUBRENDER_CAP = $null
+    SCUBA_DSTORAGE_FAST_EMPTY_PROBE = '1'
+    SCUBA_DSTORAGE_SKIP_EMPTY_WAKE = '1'
+    SCUBA_DRAW_BORROW_FED = '1'
+    SCUBA_READONLY_EXTENT_CACHE = '0'
+    SCUBA_DSTORAGE_LOW_IO_PRIO = '1'
+    SCUBA_NATIVE_FENCE_WAIT = '0'
+    SCUBA_FILL_AT_CLOSE = '0'
+    SCUBA_PSO_IDLE_HYDRATE = '1'
+    SCUBA_LIGHTING_SPLIT_4WAY = $null
+    SCUBA_INFLATE_CACHE_MB = $null
+    SCUBA_SHED_DXIL = $null
+    SCUBA_TEX_UPLOAD_BOUND_MB = $null
+    SCUBA_COPY_SLABS_MB = $null
+    SCUBA_WC_KEEP = $null
+    SCUBA_ASYNC_RESIDENT = $null
+    SCUBA_RAM_TRIM = $null
+    SCUBA_STACKS_AT_KILL = $null
+    SCUBA_TITLE_WATCHDOG = $null
+    SCUBA_FIXUP_MISS_REPORT = $null
 }
 $hostRamMb = Get-HostRamMb $OverrideRamMb $onLinux
 Apply-MemoryRuntimeDefaults $runtimeDefaults $opt $hostRamMb
 $keptForDiag = @{}
 if ($Build -eq 'diag') {
     # (and the pass recorder's: record-run.cmd)
-    # (SUSPECT_RT_SUN_ABOVE_LOW: the launcher's denoiser recording lets the ray-traced sun shadows above Low.)
-    $names = @('SUSPECT_GPU_TIMING', 'SUSPECT_GPU_TIMING_TOP', 'SUSPECT_D3D12_DRED', 'SUSPECT_SHADER_NAMES', 'SUSPECT_RT_SUN_ABOVE_LOW', 'SUSPECT_RT_LOCAL_SHADOWS_ABOVE_RETAIL', 'SUSPECT_SOFT_SHADOWS_ABOVE_LOW', 'SUSPECT_CAPTURE', 'SUSPECT_DUMP_TARGETS', 'SUSPECT_CAPTURE_FRAMES') + @(Get-ChildItem env:SUSPECT_RECORD* | ForEach-Object Name)
+    # (SCUBA_RT_SUN_ABOVE_LOW: the launcher's denoiser recording lets the ray-traced sun shadows above Low.)
+    $names = @('SCUBA_GPU_TIMING', 'SCUBA_GPU_TIMING_TOP', 'SCUBA_D3D12_DRED', 'SCUBA_SHADER_NAMES', 'SCUBA_RT_SUN_ABOVE_LOW', 'SCUBA_RT_LOCAL_SHADOWS_ABOVE_RETAIL', 'SCUBA_SOFT_SHADOWS_ABOVE_LOW', 'SCUBA_CAPTURE', 'SCUBA_DUMP_TARGETS', 'SCUBA_CAPTURE_FRAMES') + @(Get-ChildItem env:SCUBA_RECORD* | ForEach-Object Name)
     foreach ($k in $names) {
         $v = [Environment]::GetEnvironmentVariable($k)
         if ($v) { $keptForDiag[$k] = $v }
     }
 }
-$presetCacheDir = [string]$env:SUSPECT_CACHE_DIR
-$coresFromShell = $env:SUSPECT_CORES
-Get-ChildItem env:SUSPECT_* | Where-Object {
+$presetCacheDir = [string]$env:SCUBA_CACHE_DIR
+$coresFromShell = $env:SCUBA_CORES
+Get-ChildItem env:SCUBA_* | Where-Object {
     $_.Name -notin $runtimeDefaults.Keys -and $_.Name -notin @(
-        'SUSPECT_HDR_VIGNETTE', 'SUSPECT_CONTROLS', 'SUSPECT_OWNED', 'SUSPECT_FRAME_PACING', 'SUSPECT_FRAME_PACING_FPS', 'SUSPECT_FRAME_CAP', 'SUSPECT_CORES',
-        'SUSPECT_MIXED_INPUT', 'SUSPECT_DOF', 'SUSPECT_SKIP_PIPELINES', 'SUSPECT_RECOMP', 'SUSPECT_TTAS_SPINFIX', 'SUSPECT_TTAS_SPIN_CAP', 'SUSPECT_TEXTURE_BIAS', 'SUSPECT_HDR_SHOTS', 'SUSPECT_HDR',
-        'SUSPECT_HDR_AUTO', 'SUSPECT_HDR_PAPER_WHITE', 'SUSPECT_HDR_MAX_NITS', 'SUSPECT_HDR_TONEMAP',
-        'SUSPECT_MFG_UNLOCKER', 'SUSPECT_MFG_UNLOCKER_DLL', 'SUSPECT_FRAME_GENERATOR', 'SUSPECT_FG_BACKEND', 'SUSPECT_FG_CAMERA',
-        'SUSPECT_RESOLUTION', 'SUSPECT_DLSS_RR_SCALE',
-        'SUSPECT_AUDIO_LOGICAL_CAP', 'SUSPECT_AUDIO_MIXER_DEMOTE', 'SUSPECT_AUDIO_PACER_HIRES', 'SUSPECT_AUDIO_PRIO',
-        'SUSPECT_AUDIO_SPATIAL_PCM', 'SUSPECT_AUDIO_TIMING', 'SUSPECT_AUDIO_TELEMETRY', 'SUSPECT_PAD_PARTIAL_TRIGGER',
-        'SUSPECT_SHADER_REPLACE',
-        'SUSPECT_RR_DENOISER', 'SUSPECT_DLSS_JITTER_32', 'SUSPECT_SECONDARY_MIP_BIAS', 'SUSPECT_ALLOW_TREE_TESSELLATION',
-        'SUSPECT_BIND_PLAN', 'SUSPECT_FRAME_RING_PAGES', 'SUSPECT_FRAME_RING_PAGE_KB', 'SUSPECT_DSP_SILENCE_SKIP',
-        'SUSPECT_DSP_FAST', 'SUSPECT_SAFECOPY_VEX128',
-        'SUSPECT_DESC_BATCH_32', 'SUSPECT_CONST_RAW_SRV_CACHE', 'SUSPECT_PLACED_WORDS_FAST', 'SUSPECT_DSTORAGE_ZLIB_PERSIST',
-        'SUSPECT_ASYNC_PRELUDE_SPLIT', 'SUSPECT_DSTORAGE_ZLIB_CAP_MB', 'SUSPECT_KEEP_MIN_FREE_MB', 'SUSPECT_DESC_WAIT_ON_ADDR',
-        'SUSPECT_RT_NVAPI_NATIVE', 'SUSPECT_RT_NVAPI_ELIDE_COPIES', 'SUSPECT_RR_RT_BLEND',
-        'SUSPECT_DXCACHE_PROBE', 'SUSPECT_OWNED_SLAB', 'SUSPECT_BATCH_REMAKE', 'SUSPECT_PLACED_BUFFER_FAST',
-        'SUSPECT_STORE_PROVENANCE', 'SUSPECT_TUPDATE_HLE', 'SUSPECT_SYSDEP_WAIT_MODE', 'SUSPECT_SYSDEP_SPIN_ITERS', 'SUSPECT_ACHIEVEMENTS', 'SUSPECT_OPT_FENCE_WAIT',
-        'SUSPECT_DSTORAGE_STAGING_MB', 'SUSPECT_TABLE_REUSE_V3', 'SUSPECT_ASYNC_GAMESAVE',
-        'SUSPECT_CARD_SUBHEAPS', 'SUSPECT_OWNED_SLAB_BUDGET', 'SUSPECT_TEXEVENT_THREADS', 'SUSPECT_REBAR_UPLOADED',
-        'SUSPECT_BIND_SPARE_TRIM',
-        'SUSPECT_RR_HIT_FILTER', 'SUSPECT_RR_HIT_SOURCE', 'SUSPECT_DLSS_RR_MASK', 'SUSPECT_RR_SANITIZE_COLOR',
-        'SUSPECT_RR_PRESET', 'SUSPECT_DLSS_RR_PRESET', 'SUSPECT_RR_CAMERA_RH', 'SUSPECT_AIM_VIGNETTE', 'SUSPECT_WEATHER_FIX', 'SUSPECT_WEATHER', 'SUSPECT_WEATHER_VARIANCE', 'SUSPECT_RAIN_FIX',
-        'SUSPECT_ALLOW_LOW_NV_HEAP', 'SUSPECT_SKIP_NV_PROFILE_PROMPT', 'SUSPECT_PIPELINE_CACHE_DIR', 'SUSPECT_SHADER_CERT'
+        'SCUBA_HDR_VIGNETTE', 'SCUBA_CONTROLS', 'SCUBA_OWNED', 'SCUBA_FRAME_PACING', 'SCUBA_FRAME_PACING_FPS', 'SCUBA_FRAME_CAP', 'SCUBA_CORES',
+        'SCUBA_MIXED_INPUT', 'SCUBA_DOF', 'SCUBA_SKIP_PIPELINES', 'SCUBA_RECOMP', 'SCUBA_TTAS_SPINFIX', 'SCUBA_TTAS_SPIN_CAP', 'SCUBA_TEXTURE_BIAS', 'SCUBA_HDR_SHOTS', 'SCUBA_HDR',
+        'SCUBA_HDR_AUTO', 'SCUBA_HDR_PAPER_WHITE', 'SCUBA_HDR_MAX_NITS', 'SCUBA_HDR_TONEMAP',
+        'SCUBA_MFG_UNLOCKER', 'SCUBA_MFG_UNLOCKER_DLL', 'SCUBA_FRAME_GENERATOR', 'SCUBA_FG_BACKEND', 'SCUBA_FG_CAMERA',
+        'SCUBA_RESOLUTION', 'SCUBA_DLSS_RR_SCALE',
+        'SCUBA_AUDIO_LOGICAL_CAP', 'SCUBA_AUDIO_MIXER_DEMOTE', 'SCUBA_AUDIO_PACER_HIRES', 'SCUBA_AUDIO_PRIO',
+        'SCUBA_AUDIO_SPATIAL_PCM', 'SCUBA_AUDIO_TIMING', 'SCUBA_AUDIO_TELEMETRY', 'SCUBA_PAD_PARTIAL_TRIGGER',
+        'SCUBA_SHADER_REPLACE',
+        'SCUBA_RR_DENOISER', 'SCUBA_DLSS_JITTER_32', 'SCUBA_SECONDARY_MIP_BIAS', 'SCUBA_ALLOW_TREE_TESSELLATION',
+        'SCUBA_BIND_PLAN', 'SCUBA_FRAME_RING_PAGES', 'SCUBA_FRAME_RING_PAGE_KB', 'SCUBA_DSP_SILENCE_SKIP',
+        'SCUBA_DSP_FAST', 'SCUBA_SAFECOPY_VEX128',
+        'SCUBA_DESC_BATCH_32', 'SCUBA_CONST_RAW_SRV_CACHE', 'SCUBA_PLACED_WORDS_FAST', 'SCUBA_DSTORAGE_ZLIB_PERSIST',
+        'SCUBA_ASYNC_PRELUDE_SPLIT', 'SCUBA_DSTORAGE_ZLIB_CAP_MB', 'SCUBA_KEEP_MIN_FREE_MB', 'SCUBA_DESC_WAIT_ON_ADDR',
+        'SCUBA_RT_NVAPI_NATIVE', 'SCUBA_RT_NVAPI_ELIDE_COPIES', 'SCUBA_RR_RT_BLEND',
+        'SCUBA_DXCACHE_PROBE', 'SCUBA_OWNED_SLAB', 'SCUBA_BATCH_REMAKE', 'SCUBA_PLACED_BUFFER_FAST',
+        'SCUBA_STORE_PROVENANCE', 'SCUBA_TUPDATE_HLE', 'SCUBA_SYSDEP_WAIT_MODE', 'SCUBA_SYSDEP_SPIN_ITERS', 'SCUBA_ACHIEVEMENTS', 'SCUBA_OPT_FENCE_WAIT',
+        'SCUBA_DSTORAGE_STAGING_MB', 'SCUBA_TABLE_REUSE_V3', 'SCUBA_ASYNC_GAMESAVE',
+        'SCUBA_CARD_SUBHEAPS', 'SCUBA_OWNED_SLAB_BUDGET', 'SCUBA_TEXEVENT_THREADS', 'SCUBA_REBAR_UPLOADED',
+        'SCUBA_BIND_SPARE_TRIM',
+        'SCUBA_RR_HIT_FILTER', 'SCUBA_RR_HIT_SOURCE', 'SCUBA_DLSS_RR_MASK', 'SCUBA_RR_SANITIZE_COLOR',
+        'SCUBA_RR_PRESET', 'SCUBA_DLSS_RR_PRESET', 'SCUBA_RR_CAMERA_RH', 'SCUBA_AIM_VIGNETTE', 'SCUBA_WEATHER_FIX', 'SCUBA_WEATHER', 'SCUBA_WEATHER_VARIANCE', 'SCUBA_RAIN_FIX',
+        'SCUBA_ALLOW_LOW_NV_HEAP', 'SCUBA_SKIP_NV_PROFILE_PROMPT', 'SCUBA_PIPELINE_CACHE_DIR', 'SCUBA_SHADER_CERT'
     )
 } | ForEach-Object { Remove-Item "env:$($_.Name)" }
 foreach ($k in $keptForDiag.Keys) { Set-Item -LiteralPath "env:$k" -Value $keptForDiag[$k]; Write-Host "diagnostics: $k = $($keptForDiag[$k]) (from the shell)" }
 # Keep a preset cache directory, otherwise select the shared v0.6.0 cache or this install's fallback.
-$env:SUSPECT_CACHE_DIR = Join-Path $here 'cache-v06'
-if ($presetCacheDir) { $env:SUSPECT_CACHE_DIR = $presetCacheDir }
+$env:SCUBA_CACHE_DIR = Join-Path $here 'cache-v06'
+if ($presetCacheDir) { $env:SCUBA_CACHE_DIR = $presetCacheDir }
 if (Test-Path -LiteralPath (Join-Path $bin 'tracks.ps1')) {
     try {
         . (Join-Path $bin 'tracks.ps1')
         $cacheDir, $cacheWhy = Get-SharedCache $here $presetCacheDir
         if (-not $presetCacheDir) { $cacheDir, $cacheWhy = Select-RunCache (Join-Path $here 'cache-v06') $cacheDir $cacheWhy }
-        $env:SUSPECT_CACHE_DIR = $cacheDir
+        $env:SCUBA_CACHE_DIR = $cacheDir
         Write-Host "shader cache: $cacheWhy"
         # Pipeline lists asked for once (cache\pipelines\seed-from.txt: another install's cache\pipelines folder):
         # its creations of earlier runs taken over where this one has fewer (Copy-PipelineLists), then forgotten.
@@ -1130,35 +1130,35 @@ if (Test-Path -LiteralPath (Join-Path $bin 'tracks.ps1')) {
         }
     } catch { Write-Host "shader cache: its own (tracks not read: $($_.Exception.Message))" }
 }
-$env:SUSPECT_DATA_DIR = Join-Path $dataRoot 'data'
-$env:SUSPECT_DLSS_PATH = Join-Path $bin 'dlss'
-$env:SUSPECT_FSR_PATH = Join-Path $bin 'fsr'
-$env:SUSPECT_SDL_PATH = $bin
+$env:SCUBA_DATA_DIR = Join-Path $dataRoot 'data'
+$env:SCUBA_DLSS_PATH = Join-Path $bin 'dlss'
+$env:SCUBA_FSR_PATH = Join-Path $bin 'fsr'
+$env:SCUBA_SDL_PATH = $bin
 $slDir = Join-Path $bin 'streamline'
-if (Test-Path -LiteralPath (Join-Path $slDir 'sl.interposer.dll') -PathType Leaf) { $env:SUSPECT_STREAMLINE_DIR = $slDir }
+if (Test-Path -LiteralPath (Join-Path $slDir 'sl.interposer.dll') -PathType Leaf) { $env:SCUBA_STREAMLINE_DIR = $slDir }
 
 # Runtime defaults
 # env.ini takes precedence.
-# SUSPECT_GFX_UNIFIED_ROOT, SUSPECT_GFX_STATIC_SAMPLER_ROOT, SUSPECT_GFX_ULDC_S3, SUSPECT_CS_S23_SINGLE_BANK,
-# SUSPECT_CS_SINGLE_ROOT, SUSPECT_FLM3, SUSPECT_SHADER_D2 and SUSPECT_W32_PRESSURE_HOIST use the engine ON defaults.
-# The engine also defaults SUSPECT_SMT_POLICY to prio and SUSPECT_HEAPFEED_FAST_COPY to 0.
-$env:SUSPECT_DXCACHE_WS_TRIM = 'once'
-$env:SUSPECT_DXCACHE_MAX_AGE_S = '95'
-$env:SUSPECT_REPLACE_SIG_GUARD = '1'
-$env:SUSPECT_PROMO_FAST_USE_AT = '1'
-$env:SUSPECT_DESC_READ_YIELD = '1'
-# SUSPECT_TTAS_SPIN_CAP defaults in the engine (1024 AMD/non-hybrid, 512 Intel hybrid/12th+ gen).
+# SCUBA_GFX_UNIFIED_ROOT, SCUBA_GFX_STATIC_SAMPLER_ROOT, SCUBA_GFX_ULDC_S3, SCUBA_CS_S23_SINGLE_BANK,
+# SCUBA_CS_SINGLE_ROOT, SCUBA_FLM3, SCUBA_SHADER_D2 and SCUBA_W32_PRESSURE_HOIST use the engine ON defaults.
+# The engine also defaults SCUBA_SMT_POLICY to prio and SCUBA_HEAPFEED_FAST_COPY to 0.
+$env:SCUBA_DXCACHE_WS_TRIM = 'once'
+$env:SCUBA_DXCACHE_MAX_AGE_S = '95'
+$env:SCUBA_REPLACE_SIG_GUARD = '1'
+$env:SCUBA_PROMO_FAST_USE_AT = '1'
+$env:SCUBA_DESC_READ_YIELD = '1'
+# SCUBA_TTAS_SPIN_CAP defaults in the engine (1024 AMD/non-hybrid, 512 Intel hybrid/12th+ gen).
 Apply-AdapterRuntimeDefaults $runtimeDefaults $primaryAdapter
-$mainPrioFromShell = [bool]$env:SUSPECT_MAIN_PRIO
+$mainPrioFromShell = [bool]$env:SCUBA_MAIN_PRIO
 foreach ($key in $runtimeDefaults.Keys) {
     if ($null -ne $runtimeDefaults[$key] -and -not [Environment]::GetEnvironmentVariable($key)) {
         Set-Item -LiteralPath "env:$key" -Value $runtimeDefaults[$key]
     }
 }
-$env:SUSPECT_SWAPCHAIN_BUFFERS = '3'
-$env:SUSPECT_HELD_LATELY_64 = '1'
-$env:SUSPECT_SINGLE_READ_STAND = '1'
-$env:SUSPECT_XMA_SIMD = '1'
+$env:SCUBA_SWAPCHAIN_BUFFERS = '3'
+$env:SCUBA_HELD_LATELY_64 = '1'
+$env:SCUBA_SINGLE_READ_STAND = '1'
+$env:SCUBA_XMA_SIMD = '1'
 # Subrender worker scaling: on hybrid CPUs, size from physical P-cores / P-LPs so
 # HIGHEST-priority recording workers do not spill onto slower E-cores or LP-E cores:
 # <=6P -> 5, 8P no-HT (Arrow Lake 265/275HX/285K) -> 6, >=8P with HT (16+ P-LPs) -> 8.
@@ -1222,11 +1222,11 @@ function Get-GameFrameGenSettings([string]$SettingsPath) {
     [pscustomobject]@{ FrameGeneration = $fg; FrameGenerator = $gen }
 }
 function Get-ChosenFrameGenerator([string]$SettingsPath) {
-    $named = ([string]$env:SUSPECT_FRAME_GENERATOR).Trim()
+    $named = ([string]$env:SCUBA_FRAME_GENERATOR).Trim()
     if ($named) { return $named }
     (Get-GameFrameGenSettings $SettingsPath).FrameGenerator
 }
-# Shared-mode WASAPI audio buffer floor (SUSPECT_AUDIO_DEVICE_MS).
+# Shared-mode WASAPI audio buffer floor (SCUBA_AUDIO_DEVICE_MS).
 function Resolve-AudioDeviceMs([string]$setting) {
     if (-not $setting) { return '' }
     switch ($setting.Trim().ToLowerInvariant()) {
@@ -1247,35 +1247,35 @@ function Resolve-AudioDeviceMs([string]$setting) {
 }
 $logicalCpus = if ($OverrideLogicalProcessors -gt 0) { $OverrideLogicalProcessors } else { [Environment]::ProcessorCount }
 $audioDeviceMs = Resolve-AudioDeviceMs $opt['audio_buffer']
-if ($audioDeviceMs -and -not $env:SUSPECT_AUDIO_DEVICE_MS) { $env:SUSPECT_AUDIO_DEVICE_MS = $audioDeviceMs }
-if ($opt['audio_priority'] -eq 'off' -and -not $env:SUSPECT_AUDIO_PRIORITY) { $env:SUSPECT_AUDIO_PRIORITY = '0' }
-$env:SUSPECT_INPLACE = '0'
-$env:SUSPECT_HEAP_AHEAD = '0'
+if ($audioDeviceMs -and -not $env:SCUBA_AUDIO_DEVICE_MS) { $env:SCUBA_AUDIO_DEVICE_MS = $audioDeviceMs }
+if ($opt['audio_priority'] -eq 'off' -and -not $env:SCUBA_AUDIO_PRIORITY) { $env:SCUBA_AUDIO_PRIORITY = '0' }
+$env:SCUBA_INPLACE = '0'
+$env:SCUBA_HEAP_AHEAD = '0'
 # Deliberate default: Mode-1 detour bridge regressed +0.39 ms on 8-worker builds and
-# SUSPECT_RECOMP_TABLES conflicts with descriptor_tables hooks (docs/rea-cpu-handoff.md).
-# Preserve pre-set shell SUSPECT_RECOMP and env.ini overrides for power users.
-if (-not $env:SUSPECT_RECOMP) { $env:SUSPECT_RECOMP = '0' }
+# SCUBA_RECOMP_TABLES conflicts with descriptor_tables hooks (docs/rea-cpu-handoff.md).
+# Preserve pre-set shell SCUBA_RECOMP and env.ini overrides for power users.
+if (-not $env:SCUBA_RECOMP) { $env:SCUBA_RECOMP = '0' }
 
 # Frontier visual stack defaults (DLSS reactive/transparency mask on, 16x AF, auto mip bias, weather & hair shadows on)
-$env:SUSPECT_ANISO_16 = $(if ($opt['aniso_16'] -eq 'off') { '0' } else { '1' })
+$env:SCUBA_ANISO_16 = $(if ($opt['aniso_16'] -eq 'off') { '0' } else { '1' })
 if ($opt['depth_of_field'] -eq 'off') {
-    if (-not $env:SUSPECT_DOF) { $env:SUSPECT_DOF = '0' }
+    if (-not $env:SCUBA_DOF) { $env:SCUBA_DOF = '0' }
 }
 if ($opt['vignette'] -eq 'off') {
-    $env:SUSPECT_VIGNETTE = '0'
-    if (-not $env:SUSPECT_HDR_VIGNETTE) { $env:SUSPECT_HDR_VIGNETTE = '0' }
+    $env:SCUBA_VIGNETTE = '0'
+    if (-not $env:SCUBA_HDR_VIGNETTE) { $env:SCUBA_HDR_VIGNETTE = '0' }
 }
 if ($opt['aim_vignette'] -eq 'off') {
-    if (-not $env:SUSPECT_AIM_VIGNETTE) { $env:SUSPECT_AIM_VIGNETTE = '0' }
+    if (-not $env:SCUBA_AIM_VIGNETTE) { $env:SCUBA_AIM_VIGNETTE = '0' }
 }
 if ($opt['weather_fix'] -eq 'off') {
-    if (-not $env:SUSPECT_WEATHER_FIX) { $env:SUSPECT_WEATHER_FIX = '0' }
+    if (-not $env:SCUBA_WEATHER_FIX) { $env:SCUBA_WEATHER_FIX = '0' }
 }
 if ($opt['rain_fix'] -eq 'off') {
-    if (-not $env:SUSPECT_RAIN_FIX) { $env:SUSPECT_RAIN_FIX = '0' }
+    if (-not $env:SCUBA_RAIN_FIX) { $env:SCUBA_RAIN_FIX = '0' }
 }
-$env:SUSPECT_HAIR_TILE_SHADOWS = $(if ($opt['hair_tile_shadows'] -eq 'off') { '0' } else { '1' })
-if (-not $env:SUSPECT_TEXTURE_BIAS) { $env:SUSPECT_TEXTURE_BIAS = 'auto' }
+$env:SCUBA_HAIR_TILE_SHADOWS = $(if ($opt['hair_tile_shadows'] -eq 'off') { '0' } else { '1' })
+if (-not $env:SCUBA_TEXTURE_BIAS) { $env:SCUBA_TEXTURE_BIAS = 'auto' }
 
 
 # Streaming pool 12G: fails closed ('0') when VRAM is undetected (0 MB) or <11000 MB (<=8-10 GB cards)
@@ -1287,29 +1287,29 @@ function Resolve-StreamPool12G([bool]$isSeriesS, [string]$setting, [int64]$vramM
     return '0'
 }
 # $gpuVramMb already detected via Get-DetectedVramMb above.
-$env:SUSPECT_STREAM_POOL_12G = Resolve-StreamPool12G ([bool]$SeriesS) $opt['stream_pool_12g'] $gpuVramMb
-if ($opt['wave_lanes'] -ne 'default') { $env:SUSPECT_HOST_MAX_WAVE = $opt['wave_lanes'] }
-# Keyboard/mouse controls are read directly by the engine from controls.ini; kbm_controls = on forces SUSPECT_CONTROLS=mnk.
+$env:SCUBA_STREAM_POOL_12G = Resolve-StreamPool12G ([bool]$SeriesS) $opt['stream_pool_12g'] $gpuVramMb
+if ($opt['wave_lanes'] -ne 'default') { $env:SCUBA_HOST_MAX_WAVE = $opt['wave_lanes'] }
+# Keyboard/mouse controls are read directly by the engine from controls.ini; kbm_controls = on forces SCUBA_CONTROLS=mnk.
 function Set-DisplayAndInputEnvironment($Options) {
-    if ($Options['kbm_controls'] -eq 'on' -and -not $env:SUSPECT_CONTROLS) { $env:SUSPECT_CONTROLS = 'mnk' }
-    # Leave SUSPECT_MIXED_INPUT unset at default ('on') so the F10 Mixed input toggle stays mutable and persists.
-    if ($Options['mixed_input'] -eq 'off' -and -not $env:SUSPECT_MIXED_INPUT) { $env:SUSPECT_MIXED_INPUT = '0' }
-    if ($Options['vsync'] -eq 'on') { $env:SUSPECT_VSYNC = '1' }
-    elseif ($Options['vsync'] -eq 'off') { $env:SUSPECT_VSYNC = '0' }
-    if ($Options['no_tearing'] -eq 'on') { $env:SUSPECT_NO_TEARING = '1' }
-    elseif ($Options['no_tearing'] -eq 'off') { $env:SUSPECT_NO_TEARING = '0' }
-    if ($Options['background_fps'] -in @('off', '0')) { $env:SUSPECT_UNFOCUSED_FPS = '0' }
-    elseif ($Options['background_fps'] -and $Options['background_fps'] -ne 'default') { $env:SUSPECT_UNFOCUSED_FPS = $Options['background_fps'] }
+    if ($Options['kbm_controls'] -eq 'on' -and -not $env:SCUBA_CONTROLS) { $env:SCUBA_CONTROLS = 'mnk' }
+    # Leave SCUBA_MIXED_INPUT unset at default ('on') so the F10 Mixed input toggle stays mutable and persists.
+    if ($Options['mixed_input'] -eq 'off' -and -not $env:SCUBA_MIXED_INPUT) { $env:SCUBA_MIXED_INPUT = '0' }
+    if ($Options['vsync'] -eq 'on') { $env:SCUBA_VSYNC = '1' }
+    elseif ($Options['vsync'] -eq 'off') { $env:SCUBA_VSYNC = '0' }
+    if ($Options['no_tearing'] -eq 'on') { $env:SCUBA_NO_TEARING = '1' }
+    elseif ($Options['no_tearing'] -eq 'off') { $env:SCUBA_NO_TEARING = '0' }
+    if ($Options['background_fps'] -in @('off', '0')) { $env:SCUBA_UNFOCUSED_FPS = '0' }
+    elseif ($Options['background_fps'] -and $Options['background_fps'] -ne 'default') { $env:SCUBA_UNFOCUSED_FPS = $Options['background_fps'] }
 }
 function Set-FramePacingEnvironment($Options) {
     $mode = [string]$Options['frame_pacing']
     if ($mode -eq 'smooth') {
-        if (-not $env:SUSPECT_FRAME_PACING) { $env:SUSPECT_FRAME_PACING = 'smooth' }
+        if (-not $env:SCUBA_FRAME_PACING) { $env:SCUBA_FRAME_PACING = 'smooth' }
     } elseif ($mode -eq 'static') {
-        if (-not $env:SUSPECT_FRAME_PACING) { $env:SUSPECT_FRAME_PACING = 'static' }
+        if (-not $env:SCUBA_FRAME_PACING) { $env:SCUBA_FRAME_PACING = 'static' }
         $fps = [string]$Options['pacing_fps']
-        if ($fps -and $fps -ne 'auto' -and $fps -match '^[1-9][0-9]{1,2}(\.[0-9]+)?$' -and -not $env:SUSPECT_FRAME_PACING_FPS) {
-            $env:SUSPECT_FRAME_PACING_FPS = $fps
+        if ($fps -and $fps -ne 'auto' -and $fps -match '^[1-9][0-9]{1,2}(\.[0-9]+)?$' -and -not $env:SCUBA_FRAME_PACING_FPS) {
+            $env:SCUBA_FRAME_PACING_FPS = $fps
         }
     }
 }
@@ -1335,90 +1335,90 @@ function Resolve-OwnedAddons($Options) {
     return ($ids -join ',')
 }
 function Set-OwnedAddonsEnvironment($Options) {
-    if ($env:SUSPECT_OWNED) { return }
+    if ($env:SCUBA_OWNED) { return }
     $owned = Resolve-OwnedAddons $Options
-    if ($owned) { $env:SUSPECT_OWNED = $owned }
+    if ($owned) { $env:SCUBA_OWNED = $owned }
 }
 Set-OwnedAddonsEnvironment $opt
-if ($opt['gpu_debug'] -eq 'on') { $env:SUSPECT_D3D12_DRED = '1' }
-if ($opt['pipeline_wait'] -ne 'full') { $env:SUSPECT_PIPELINE_WAIT_MS = $opt['pipeline_wait'] }
-if ($opt['cpu_cores'] -ne 'fast') { $env:SUSPECT_CORES = $opt['cpu_cores'] }
-if ($opt['compile_threads'] -ne 'default') { $env:SUSPECT_PRELOAD_THREADS = $opt['compile_threads'] }
-if ($opt['leave_out'] -ne 'none') { $env:SUSPECT_LEAVE_OUT = $opt['leave_out'] }
-if ($opt['shader_loop_limit'] -ne 'default') { $env:SUSPECT_SHADER_LOOP_LIMIT = $opt['shader_loop_limit'] }
-if ($opt['tiled_shadows'] -ne 'default') { $env:SUSPECT_TILED_SHADOWS = $opt['tiled_shadows'] }
-if (-not $env:SUSPECT_SHADER_REPLACE) {
+if ($opt['gpu_debug'] -eq 'on') { $env:SCUBA_D3D12_DRED = '1' }
+if ($opt['pipeline_wait'] -ne 'full') { $env:SCUBA_PIPELINE_WAIT_MS = $opt['pipeline_wait'] }
+if ($opt['cpu_cores'] -ne 'fast') { $env:SCUBA_CORES = $opt['cpu_cores'] }
+if ($opt['compile_threads'] -ne 'default') { $env:SCUBA_PRELOAD_THREADS = $opt['compile_threads'] }
+if ($opt['leave_out'] -ne 'none') { $env:SCUBA_LEAVE_OUT = $opt['leave_out'] }
+if ($opt['shader_loop_limit'] -ne 'default') { $env:SCUBA_SHADER_LOOP_LIMIT = $opt['shader_loop_limit'] }
+if ($opt['tiled_shadows'] -ne 'default') { $env:SCUBA_TILED_SHADOWS = $opt['tiled_shadows'] }
+if (-not $env:SCUBA_SHADER_REPLACE) {
     $srBin = Join-Path $bin 'shader-replace'
     if ($opt['shadow_forms'] -eq 'alt') {
         $altSet = Join-Path $PSScriptRoot 'shader-replace-alt'
-        if (Test-Path -LiteralPath $altSet) { $env:SUSPECT_SHADER_REPLACE = $altSet } else { Write-Warning "shadow_forms = alt: no $altSet; translated shaders are used"; $env:SUSPECT_SHADER_REPLACE = 'off' }
+        if (Test-Path -LiteralPath $altSet) { $env:SCUBA_SHADER_REPLACE = $altSet } else { Write-Warning "shadow_forms = alt: no $altSet; translated shaders are used"; $env:SCUBA_SHADER_REPLACE = 'off' }
     } elseif ($opt['shader_replace'] -eq 'on' -and (Test-Path -LiteralPath $srBin)) {
-        $env:SUSPECT_SHADER_REPLACE = $srBin
+        $env:SCUBA_SHADER_REPLACE = $srBin
     } elseif ($opt['shader_replace'] -eq 'auto' -and (Get-ChildItem -LiteralPath $srBin -Filter '*.dxil' -File -ErrorAction SilentlyContinue | Select-Object -First 1)) {
-        $env:SUSPECT_SHADER_REPLACE = $srBin
+        $env:SCUBA_SHADER_REPLACE = $srBin
     } else {
-        $env:SUSPECT_SHADER_REPLACE = 'off'
+        $env:SCUBA_SHADER_REPLACE = 'off'
     }
 }
-$env:SUSPECT_FG_TARGET = $opt['fg_target']
-if (-not $env:SUSPECT_FG_CAMERA -and $opt['fg_camera'] -ne 'projection') { $env:SUSPECT_FG_CAMERA = $opt['fg_camera'] }
-$env:SUSPECT_FG_MIN_FPS = $opt['fg_min_fps']
-if ($opt['fg_hudless'] -eq 'off') { $env:SUSPECT_FG_HUDLESS = '0' } elseif ($opt['fg_hudless'] -eq 'on') { $env:SUSPECT_FG_HUDLESS = '1' }
-if ($opt['amd_leave_out'] -ne 'default') { $env:SUSPECT_AMD_LEAVE_OUT = $opt['amd_leave_out'] }
-if ($opt['no_live_quads'] -ne 'default') { $env:SUSPECT_NO_LIVE_QUADS = $opt['no_live_quads'] }
-if ($xess) { $env:SUSPECT_XESS_FG = $opt['xess_fg']; $env:SUSPECT_XESS_PATH = Join-Path $bin 'xess' }
-if ($opt['heap_first_lane'] -eq 'on') { $env:SUSPECT_HEAP_FIRST_LANE = '1' }
-if ($opt['heap_first_lane'] -eq 'off') { $env:SUSPECT_HEAP_FIRST_LANE = '0' }
-if ($opt['byte_views'] -eq 'off') { $env:SUSPECT_BYTE_VIEWS = '0' }
+$env:SCUBA_FG_TARGET = $opt['fg_target']
+if (-not $env:SCUBA_FG_CAMERA -and $opt['fg_camera'] -ne 'projection') { $env:SCUBA_FG_CAMERA = $opt['fg_camera'] }
+$env:SCUBA_FG_MIN_FPS = $opt['fg_min_fps']
+if ($opt['fg_hudless'] -eq 'off') { $env:SCUBA_FG_HUDLESS = '0' } elseif ($opt['fg_hudless'] -eq 'on') { $env:SCUBA_FG_HUDLESS = '1' }
+if ($opt['amd_leave_out'] -ne 'default') { $env:SCUBA_AMD_LEAVE_OUT = $opt['amd_leave_out'] }
+if ($opt['no_live_quads'] -ne 'default') { $env:SCUBA_NO_LIVE_QUADS = $opt['no_live_quads'] }
+if ($xess) { $env:SCUBA_XESS_FG = $opt['xess_fg']; $env:SCUBA_XESS_PATH = Join-Path $bin 'xess' }
+if ($opt['heap_first_lane'] -eq 'on') { $env:SCUBA_HEAP_FIRST_LANE = '1' }
+if ($opt['heap_first_lane'] -eq 'off') { $env:SCUBA_HEAP_FIRST_LANE = '0' }
+if ($opt['byte_views'] -eq 'off') { $env:SCUBA_BYTE_VIEWS = '0' }
 
-if ($resolution -ne 'default' -and -not $env:SUSPECT_RESOLUTION) { $env:SUSPECT_RESOLUTION = $resolution }
+if ($resolution -ne 'default' -and -not $env:SCUBA_RESOLUTION) { $env:SCUBA_RESOLUTION = $resolution }
 $displayMode = Get-LaunchDisplayMode $gameIniPath $opt
-if ($displayMode) { $env:SUSPECT_DISPLAY_MODE = $displayMode }
-if ($opt['prompts'] -ne 'auto') { $env:SUSPECT_PROMPTS = $opt['prompts'] }
+if ($displayMode) { $env:SCUBA_DISPLAY_MODE = $displayMode }
+if ($opt['prompts'] -ne 'auto') { $env:SCUBA_PROMPTS = $opt['prompts'] }
 # The most the screen is given (below the monitor's refresh), and DLSS frame generation's dynamic target.
 # View distance: the world's object detail distance scale (1.00 the game's); F10's Object detail distance overrides it.
-$env:SUSPECT_LOD_SCALE_DEFAULT = $opt['view_distance']
+$env:SCUBA_LOD_SCALE_DEFAULT = $opt['view_distance']
 # Movie skip switches (C-GDev Bink skip).
 switch ($opt['movies']) {
-    'intro' { $env:SUSPECT_SKIP_INTRO = '1' }
-    'once' { $env:SUSPECT_SKIP_BINK = '1' }
-    'all' { $env:SUSPECT_SKIP_BINK = 'all' }
+    'intro' { $env:SCUBA_SKIP_INTRO = '1' }
+    'once' { $env:SCUBA_SKIP_BINK = '1' }
+    'all' { $env:SCUBA_SKIP_BINK = 'all' }
 }
-if ($opt['decoders'] -eq 'old') { $env:SUSPECT_INFLATE = 'zlib' }
+if ($opt['decoders'] -eq 'old') { $env:SCUBA_INFLATE = 'zlib' }
 # bandaid: NVAPI's CPU-visible card memory where D3D12 has no GPU upload heaps (RTX 20, Windows 10).
-if ($opt['nvapi_cvv'] -eq 'on') { $env:SUSPECT_CVV = '1' }
+if ($opt['nvapi_cvv'] -eq 'on') { $env:SCUBA_CVV = '1' }
 # RT Ultra: auto (Crisp), crisp, max, raw, rr, or off (leave unset at default 'off' so F10 stays unlocked).
-if ($opt['rt_ultra'] -ne 'off' -and -not $env:SUSPECT_RT_ULTRA) { $env:SUSPECT_RT_ULTRA = $opt['rt_ultra'] }
-if ($opt['rt_gi_ultra'] -eq 'on' -and -not $env:SUSPECT_RT_GI_ULTRA) { $env:SUSPECT_RT_GI_ULTRA = '1' }
-$env:SUSPECT_RT_Q3_PROBES = $opt['rt_q3_probes']
+if ($opt['rt_ultra'] -ne 'off' -and -not $env:SCUBA_RT_ULTRA) { $env:SCUBA_RT_ULTRA = $opt['rt_ultra'] }
+if ($opt['rt_gi_ultra'] -eq 'on' -and -not $env:SCUBA_RT_GI_ULTRA) { $env:SCUBA_RT_GI_ULTRA = '1' }
+$env:SCUBA_RT_Q3_PROBES = $opt['rt_q3_probes']
 # Experimental RT (Q2+ / full-res Q3): strictly opt-in ('off' by default); explicit 'default' lets rtultra.rs auto-enable on >8 GB NVIDIA and stay OFF on <=8 GB.
-$env:SUSPECT_RT_EXPERIMENTAL = $(if ($SeriesS -and $opt['rt_experimental'] -eq 'default') { 'off' } else { $opt['rt_experimental'] })
+$env:SCUBA_RT_EXPERIMENTAL = $(if ($SeriesS -and $opt['rt_experimental'] -eq 'default') { 'off' } else { $opt['rt_experimental'] })
 
 $curUpscaler = ''
 try {
     $uRow = (Read-GameSettings $gameIniPath) | Where-Object { $_.Key -eq 'upscaler' } | Select-Object -First 1
     if ($uRow) { $curUpscaler = $uRow.Value.Trim().ToLowerInvariant() }
 } catch { }
-if ($curUpscaler -eq 'dlss-rr') { $env:SUSPECT_RR_HIT_DISTANCE = '1' }
-if ($opt['rr_rt_blend'] -eq 'off' -and -not $env:SUSPECT_RR_RT_BLEND) { $env:SUSPECT_RR_RT_BLEND = 'off' }
+if ($curUpscaler -eq 'dlss-rr') { $env:SCUBA_RR_HIT_DISTANCE = '1' }
+if ($opt['rr_rt_blend'] -eq 'off' -and -not $env:SCUBA_RR_RT_BLEND) { $env:SCUBA_RR_RT_BLEND = 'off' }
 if ($opt['rr_raw'] -eq 'on') {
-    if (-not $env:SUSPECT_RR_RAW) { $env:SUSPECT_RR_RAW = '1' }
-    if ($curUpscaler -eq 'dlss-rr' -and -not $env:SUSPECT_RR_RAW_TITLE) { $env:SUSPECT_RR_RAW_TITLE = 'beer' }
+    if (-not $env:SCUBA_RR_RAW) { $env:SCUBA_RR_RAW = '1' }
+    if ($curUpscaler -eq 'dlss-rr' -and -not $env:SCUBA_RR_RAW_TITLE) { $env:SCUBA_RR_RAW_TITLE = 'beer' }
 }
-# Screen surfaces kept in video memory first (WDDM priorities; default: cards over 12 GB, crates\suspect-gpu\src\residency.rs).
-if ($opt['vram_priority'] -ne 'default' -and -not $env:SUSPECT_RESIDENCY_PRIORITY) { $env:SUSPECT_RESIDENCY_PRIORITY = $(if ($opt['vram_priority'] -eq 'on') { '1' } else { '0' }) }
+# Screen surfaces kept in video memory first (WDDM priorities; default: cards over 12 GB, crates\scuba-gpu\src\residency.rs).
+if ($opt['vram_priority'] -ne 'default' -and -not $env:SCUBA_RESIDENCY_PRIORITY) { $env:SCUBA_RESIDENCY_PRIORITY = $(if ($opt['vram_priority'] -eq 'on') { '1' } else { '0' }) }
 function Set-ControllerAndMfgEnvironment($Options) {
-    if ($Options['ds_triggers'] -eq 'off') { $env:SUSPECT_DS_TRIGGERS = '0' }
-    if ($Options['ds_haptics'] -eq 'off') { $env:SUSPECT_DS_HAPTICS = '0' }
-    $env:SUSPECT_HAPTICS_GAIN_DB = $Options['ds_haptics_gain']
-    $env:SUSPECT_DS_TRIGGER_STRENGTH = $Options['ds_trigger_strength']
-    if ($Options['ds_trigger_rumble'] -eq 'wall') { $env:SUSPECT_DS_TRIGGER_RUMBLE = 'wall' }
-    if ($Options['ds_lightbar'] -ne 'game') { $env:SUSPECT_DS_LIGHTBAR = $Options['ds_lightbar'] }
-    if ($Options['ds_speaker'] -eq 'off') { $env:SUSPECT_DS_SPEAKER = '0' }
-    if ($Options['ds_speaker_gain'] -and $Options['ds_speaker_gain'] -ne '0') { $env:SUSPECT_DS_SPEAKER_GAIN_DB = $Options['ds_speaker_gain'] }
-    if ($Options['ds_police_radio'] -eq 'off') { $env:SUSPECT_DS_POLICE_RADIO = '0' }
-    if ($Options['mfg_unlocker'] -eq 'on') { $env:SUSPECT_MFG_UNLOCKER = '1' }
-    elseif ($Options['mfg_unlocker'] -eq 'off') { $env:SUSPECT_MFG_UNLOCKER = '0' }
+    if ($Options['ds_triggers'] -eq 'off') { $env:SCUBA_DS_TRIGGERS = '0' }
+    if ($Options['ds_haptics'] -eq 'off') { $env:SCUBA_DS_HAPTICS = '0' }
+    $env:SCUBA_HAPTICS_GAIN_DB = $Options['ds_haptics_gain']
+    $env:SCUBA_DS_TRIGGER_STRENGTH = $Options['ds_trigger_strength']
+    if ($Options['ds_trigger_rumble'] -eq 'wall') { $env:SCUBA_DS_TRIGGER_RUMBLE = 'wall' }
+    if ($Options['ds_lightbar'] -ne 'game') { $env:SCUBA_DS_LIGHTBAR = $Options['ds_lightbar'] }
+    if ($Options['ds_speaker'] -eq 'off') { $env:SCUBA_DS_SPEAKER = '0' }
+    if ($Options['ds_speaker_gain'] -and $Options['ds_speaker_gain'] -ne '0') { $env:SCUBA_DS_SPEAKER_GAIN_DB = $Options['ds_speaker_gain'] }
+    if ($Options['ds_police_radio'] -eq 'off') { $env:SCUBA_DS_POLICE_RADIO = '0' }
+    if ($Options['mfg_unlocker'] -eq 'on') { $env:SCUBA_MFG_UNLOCKER = '1' }
+    elseif ($Options['mfg_unlocker'] -eq 'off') { $env:SCUBA_MFG_UNLOCKER = '0' }
 }
 Set-ControllerAndMfgEnvironment $opt
 $warp = if ($fromIni.Contains('frame_warp')) {
@@ -1429,23 +1429,23 @@ $warp = if ($fromIni.Contains('frame_warp')) {
     $opt['reflex2']
 }
 if ($warp -ne 'off') {
-    $env:SUSPECT_FRAME_WARP = 'on'
-    $env:SUSPECT_FRAME_WARP_BACKEND = $warp
+    $env:SCUBA_FRAME_WARP = 'on'
+    $env:SCUBA_FRAME_WARP_BACKEND = $warp
 }
-if ($opt['cull_first'] -eq 'off') { $env:SUSPECT_CULL_FIRST = '0' }
-if ($opt['opt_fast_heap_tables'] -eq 'off') { $env:SUSPECT_FAST_HEAP_TABLES = '0' }
-if ($opt['opt_copy_batch'] -eq 'off') { $env:SUSPECT_OPT_COPY_BATCH = '0' }
+if ($opt['cull_first'] -eq 'off') { $env:SCUBA_CULL_FIRST = '0' }
+if ($opt['opt_fast_heap_tables'] -eq 'off') { $env:SCUBA_FAST_HEAP_TABLES = '0' }
+if ($opt['opt_copy_batch'] -eq 'off') { $env:SCUBA_OPT_COPY_BATCH = '0' }
 # From bandaid (dasidk/bandaid): submissions batched, the heap feed's copies read in place, mesh pipelines warmed.
-# From bandaid: the game's list calls written down on its threads and translated by suspect's own (SUSPECT_DEFER),
-# replayed with the state's lock held over runs (SUSPECT_REPLAY=lean).
+# From bandaid: the game's list calls written down on its threads and translated by scuba's own (SCUBA_DEFER),
+# replayed with the state's lock held over runs (SCUBA_REPLAY=lean).
 # From bandaid: the runtime's background shader recompiles off, and up to 256 MB of the arena's freed pages kept.
 # From bandaid: viewports, scissors, targets and the like not sent again when the card's list has them.
-if ($opt['opt_view_mirror'] -eq 'off') { $env:SUSPECT_OPT_VIEW_MIRROR = '0' }
-if ($opt['opt_list_reuse'] -eq 'off') { $env:SUSPECT_OPT_LIST_REUSE = '0' }
-if ($opt['opt_release_held'] -eq 'off') { $env:SUSPECT_OPT_RELEASE_HELD = '0' }
-if ($opt['kept_textures'] -ne 'default') { $env:SUSPECT_KEPT_MIPS_MB = $opt['kept_textures'] }
-if ($opt['ui_half'] -eq 'off' -and -not $env:SUSPECT_UI_HALF) { $env:SUSPECT_UI_HALF = '0' }
-if ($opt['dlss_preset'] -and $opt['dlss_preset'] -ne 'default' -and -not $env:SUSPECT_DLSS_PRESET) { $env:SUSPECT_DLSS_PRESET = $opt['dlss_preset'] }
+if ($opt['opt_view_mirror'] -eq 'off') { $env:SCUBA_OPT_VIEW_MIRROR = '0' }
+if ($opt['opt_list_reuse'] -eq 'off') { $env:SCUBA_OPT_LIST_REUSE = '0' }
+if ($opt['opt_release_held'] -eq 'off') { $env:SCUBA_OPT_RELEASE_HELD = '0' }
+if ($opt['kept_textures'] -ne 'default') { $env:SCUBA_KEPT_MIPS_MB = $opt['kept_textures'] }
+if ($opt['ui_half'] -eq 'off' -and -not $env:SCUBA_UI_HALF) { $env:SCUBA_UI_HALF = '0' }
+if ($opt['dlss_preset'] -and $opt['dlss_preset'] -ne 'default' -and -not $env:SCUBA_DLSS_PRESET) { $env:SCUBA_DLSS_PRESET = $opt['dlss_preset'] }
 
 $miPurge = Resolve-MimallocPurgeDelay $hostRamMb ([string]$env:MIMALLOC_PURGE_DELAY) ($opt['low_memory'] -eq 'on')
 if ($miPurge) { $env:MIMALLOC_PURGE_DELAY = $miPurge }
@@ -1454,109 +1454,109 @@ if ($miPurge) { $env:MIMALLOC_PURGE_DELAY = $miPurge }
 $cacheFreeGb = $OverrideFreeDiskGb
 if ($cacheFreeGb -lt 0 -and -not $onLinux) {
     try {
-        $cacheRoot = [IO.Path]::GetPathRoot([IO.Path]::GetFullPath($env:SUSPECT_CACHE_DIR))
+        $cacheRoot = [IO.Path]::GetPathRoot([IO.Path]::GetFullPath($env:SCUBA_CACHE_DIR))
         if ($cacheRoot) {
             $di = [IO.DriveInfo]::new($cacheRoot)
             $cacheFreeGb = [double]$di.AvailableFreeSpace / 1GB
         }
     } catch { $cacheFreeGb = -1 }
 }
-$dsCacheGb = Resolve-DstorageCacheGb $cacheFreeGb ([string]$env:SUSPECT_DSTORAGE_CACHE_GB)
-if ($dsCacheGb) { $env:SUSPECT_DSTORAGE_CACHE_GB = $dsCacheGb }
+$dsCacheGb = Resolve-DstorageCacheGb $cacheFreeGb ([string]$env:SCUBA_DSTORAGE_CACHE_GB)
+if ($dsCacheGb) { $env:SCUBA_DSTORAGE_CACHE_GB = $dsCacheGb }
 
-# Select defaults after tool and env.ini overrides so the guard sees the same MFG request as victory-suspect.exe.
+# Select defaults after tool and env.ini overrides so the guard sees the same MFG request as scuba-engine.exe.
 function Set-FrameGenerationEnvironment($Options, [string]$SettingsPath, [string]$BinDir, [string]$GpuName, [bool]$XessOn, $EnvironmentOverrides) {
     $fg = Get-GameFrameGenSettings $SettingsPath
-    $multiplier = if ($env:SUSPECT_FRAME_GENERATION) { $env:SUSPECT_FRAME_GENERATION } else { $fg.FrameGeneration }
+    $multiplier = if ($env:SCUBA_FRAME_GENERATION) { $env:SCUBA_FRAME_GENERATION } else { $fg.FrameGeneration }
     $menuMfg = Get-MenuMfgUnlocker $SettingsPath
-    $warpOn = ([string]$env:SUSPECT_FRAME_WARP).Trim() -in @('1', 'on', 'true', 'native', 'ngx')
+    $warpOn = ([string]$env:SCUBA_FRAME_WARP).Trim() -in @('1', 'on', 'true', 'native', 'ngx')
     $hasDropIn = Test-MfgUnlockerDll $BinDir
-    if ($Options['mfg_unlocker'] -eq 'auto' -and -not $env:SUSPECT_MFG_UNLOCKER -and
-        -not $EnvironmentOverrides.Contains('SUSPECT_MFG_UNLOCKER') -and -not $menuMfg) {
+    if ($Options['mfg_unlocker'] -eq 'auto' -and -not $env:SCUBA_MFG_UNLOCKER -and
+        -not $EnvironmentOverrides.Contains('SCUBA_MFG_UNLOCKER') -and -not $menuMfg) {
         $generator = Get-ChosenFrameGenerator $SettingsPath
-        $backend = ([string]$env:SUSPECT_FG_BACKEND).Trim()
+        $backend = ([string]$env:SCUBA_FG_BACKEND).Trim()
         if ($hasDropIn -and $GpuName -notmatch 'GeForce RTX\s*50\d\d' -and
             $fg.FrameGeneration -match '^[2-6]x$' -and ([string]$multiplier).Trim() -match '^[2-6]x$' -and
             $generator -in '', 'default', 'auto', 'dlss' -and
             $backend -in '', 'auto', 'default', 'streamline', 'sl', 'dlss_streamline' -and
             -not $warpOn -and -not $XessOn -and
-            (Test-Streamline $BinDir $env:SUSPECT_STREAMLINE_DIR $env:SUSPECT_DLSS_PATH)) {
-            $env:SUSPECT_MFG_UNLOCKER = '1'
+            (Test-Streamline $BinDir $env:SCUBA_STREAMLINE_DIR $env:SCUBA_DLSS_PATH)) {
+            $env:SCUBA_MFG_UNLOCKER = '1'
         } elseif (-not $hasDropIn -and $generator -ne 'skodar' -and
             ([string]$multiplier).Trim() -match '^[3-6]x$' -and $GpuName -match 'GeForce RTX\s+40\d\d') {
-            $env:SUSPECT_MFG_UNLOCKER = '1'
+            $env:SCUBA_MFG_UNLOCKER = '1'
         }
     }
-    $mfgSwitch = if ($env:SUSPECT_MFG_UNLOCKER) { [string]$env:SUSPECT_MFG_UNLOCKER } elseif ($hasDropIn) { $menuMfg } else { '' }
-    $mfgRequested = $mfgSwitch.Trim() -in @('1', 'true', 'on') -or [bool]$env:SUSPECT_MFG_UNLOCKER_DLL
+    $mfgSwitch = if ($env:SCUBA_MFG_UNLOCKER) { [string]$env:SCUBA_MFG_UNLOCKER } elseif ($hasDropIn) { $menuMfg } else { '' }
+    $mfgRequested = $mfgSwitch.Trim() -in @('1', 'true', 'on') -or [bool]$env:SCUBA_MFG_UNLOCKER_DLL
     if ($mfgRequested) {
-        $mfgDll = Find-MfgUnlockerDll $BinDir $env:SUSPECT_MFG_UNLOCKER_DLL
+        $mfgDll = Find-MfgUnlockerDll $BinDir $env:SCUBA_MFG_UNLOCKER_DLL
         $mfgConflict = Get-MfgUnlockerConflict $BinDir $mfgDll
         if ($mfgConflict) { Write-Warning $mfgConflict -WarningAction Continue }
     }
-    if (-not $env:SUSPECT_FRAME_GENERATOR -and -not $EnvironmentOverrides.Contains('SUSPECT_FRAME_GENERATOR')) {
+    if (-not $env:SCUBA_FRAME_GENERATOR -and -not $EnvironmentOverrides.Contains('SCUBA_FRAME_GENERATOR')) {
         $mfgUnlocked = $mfgRequested -or
             ($Options['dlss_unlocked'] -ne 'off' -and (Test-Path -LiteralPath (Join-Path $BinDir 'dlss-unlocked') -PathType Container))
         $guarded = Resolve-FrameGeneratorGuard $GpuName $multiplier $fg.FrameGenerator '' $mfgUnlocked
         if ($guarded) {
-            $env:SUSPECT_FRAME_GENERATOR = $guarded
-            Write-Host "Frame generation guard: $GpuName at $multiplier -> SUSPECT_FRAME_GENERATOR=$guarded"
+            $env:SCUBA_FRAME_GENERATOR = $guarded
+            Write-Host "Frame generation guard: $GpuName at $multiplier -> SCUBA_FRAME_GENERATOR=$guarded"
         }
     }
-    if ($warpOn -and $XessOn -and -not $EnvironmentOverrides.Contains('SUSPECT_XESS_FG')) {
-        $env:SUSPECT_XESS_FG = 'off'
+    if ($warpOn -and $XessOn -and -not $EnvironmentOverrides.Contains('SCUBA_XESS_FG')) {
+        $env:SCUBA_XESS_FG = 'off'
     }
-    if ($env:SUSPECT_FG_BACKEND -or $EnvironmentOverrides.Contains('SUSPECT_FG_BACKEND')) { return }
-    $generator = ([string]$env:SUSPECT_FRAME_GENERATOR).Trim()
+    if ($env:SCUBA_FG_BACKEND -or $EnvironmentOverrides.Contains('SCUBA_FG_BACKEND')) { return }
+    $generator = ([string]$env:SCUBA_FRAME_GENERATOR).Trim()
     if (-not $generator) { $generator = $fg.FrameGenerator }
     if ($warpOn) {
-        $env:SUSPECT_FG_BACKEND = 'native'
+        $env:SCUBA_FG_BACKEND = 'native'
     } elseif ($generator -eq 'skodar') {
         # Skodar initializes its own Streamline backend. Stop the MFG DLL loader from also
         # selecting regular Streamline, while preserving its missing-runtime check.
-        if ($mfgRequested -and (Test-Streamline $BinDir $env:SUSPECT_STREAMLINE_DIR $env:SUSPECT_DLSS_PATH)) {
-            $env:SUSPECT_FG_BACKEND = 'native'
+        if ($mfgRequested -and (Test-Streamline $BinDir $env:SCUBA_STREAMLINE_DIR $env:SCUBA_DLSS_PATH)) {
+            $env:SCUBA_FG_BACKEND = 'native'
         }
     } elseif ($Options['streamline'] -eq 'on' -and -not $XessOn -and ([string]$multiplier).Trim() -notin @('', 'off', '0')) {
-        $env:SUSPECT_FG_BACKEND = 'streamline'
+        $env:SCUBA_FG_BACKEND = 'streamline'
     }
 }
 # F11 in play: a screenshot (in HDR a .jxr and an SDR .png) in the install's screenshots folder,
 # and an .lhdr capture in hdrcalibration for the launcher's HDR calibration (hdrshot.rs gates on HDR active).
-$env:SUSPECT_SCREENSHOTS = Join-Path $here 'screenshots'
-if (-not $env:SUSPECT_HDR_SHOTS) { $env:SUSPECT_HDR_SHOTS = Join-Path $here 'hdrcalibration' }
+$env:SCUBA_SCREENSHOTS = Join-Path $here 'screenshots'
+if (-not $env:SCUBA_HDR_SHOTS) { $env:SCUBA_HDR_SHOTS = Join-Path $here 'hdrcalibration' }
 # HDR10: the game's HDR mode and its HDR menu show only with it (Windows' HDR must be on too).
 function Set-HdrEnvironment($Options) {
-    if (-not $env:SUSPECT_HDR -and $Options['hdr'] -eq 'on') { $env:SUSPECT_HDR = '1' }
-    if (([string]$env:SUSPECT_HDR).Trim() -notin @('1', 'true', 'on')) { return }
+    if (-not $env:SCUBA_HDR -and $Options['hdr'] -eq 'on') { $env:SCUBA_HDR = '1' }
+    if (([string]$env:SCUBA_HDR).Trim() -notin @('1', 'true', 'on')) { return }
     # Windows HDR switched on for the game and off after it, unless asked to leave it as it is.
-    if (-not $env:SUSPECT_HDR_AUTO -and $Options['hdr_auto'] -eq 'off') { $env:SUSPECT_HDR_AUTO = '0' }
-    if (-not $env:SUSPECT_HDR_PAPER_WHITE) { $env:SUSPECT_HDR_PAPER_WHITE = $Options['hdr_paper_white'] }
-    if (-not $env:SUSPECT_HDR_MAX_NITS -and $Options['hdr_max_nits'] -ne 'display') { $env:SUSPECT_HDR_MAX_NITS = $Options['hdr_max_nits'] }
-    if (-not $env:SUSPECT_HDR_TONEMAP) { $env:SUSPECT_HDR_TONEMAP = $Options['hdr_tonemap'] }
+    if (-not $env:SCUBA_HDR_AUTO -and $Options['hdr_auto'] -eq 'off') { $env:SCUBA_HDR_AUTO = '0' }
+    if (-not $env:SCUBA_HDR_PAPER_WHITE) { $env:SCUBA_HDR_PAPER_WHITE = $Options['hdr_paper_white'] }
+    if (-not $env:SCUBA_HDR_MAX_NITS -and $Options['hdr_max_nits'] -ne 'display') { $env:SCUBA_HDR_MAX_NITS = $Options['hdr_max_nits'] }
+    if (-not $env:SCUBA_HDR_TONEMAP) { $env:SCUBA_HDR_TONEMAP = $Options['hdr_tonemap'] }
 }
 function Set-DlssNrEnvironment([hashtable]$Options, [string]$BinDir) {
-    if ($Options['dlss_nr'] -eq 'on' -and -not $env:SUSPECT_DLSS_NR) { $env:SUSPECT_DLSS_NR = '1' }
-    if (([string]$env:SUSPECT_DLSS_NR).Trim().ToLowerInvariant() -notin @('1', 'on', 'true', 'yes')) { return }
+    if ($Options['dlss_nr'] -eq 'on' -and -not $env:SCUBA_DLSS_NR) { $env:SCUBA_DLSS_NR = '1' }
+    if (([string]$env:SCUBA_DLSS_NR).Trim().ToLowerInvariant() -notin @('1', 'on', 'true', 'yes')) { return }
     $build = if ($Options['dlss_nr_build'] -eq 'fp16') { 'fp16' } else { 'standard' }
-    if (-not $env:SUSPECT_DLSS_NR_BUILD) { $env:SUSPECT_DLSS_NR_BUILD = $build }
-    if (-not $env:SUSPECT_DLSS_NR_INTENSITY) { $env:SUSPECT_DLSS_NR_INTENSITY = $Options['dlss_nr_intensity'] }
-    if (-not $env:SUSPECT_DLSS_NR_STRUCTURE) { $env:SUSPECT_DLSS_NR_STRUCTURE = $Options['dlss_nr_structure'] }
-    if (-not $env:SUSPECT_DLSS_NR_TONE) { $env:SUSPECT_DLSS_NR_TONE = $Options['dlss_nr_tone'] }
-    if (-not $env:SUSPECT_DLSS_NR_SKIN) { $env:SUSPECT_DLSS_NR_SKIN = $Options['dlss_nr_skin'] }
-    if (-not $env:SUSPECT_DLSS_NR_MODEL) {
-        $env:SUSPECT_DLSS_NR_MODEL = switch ($Options['dlss_nr_model']) { 'a' { '0' } 'b' { '1' } default { '2' } }
+    if (-not $env:SCUBA_DLSS_NR_BUILD) { $env:SCUBA_DLSS_NR_BUILD = $build }
+    if (-not $env:SCUBA_DLSS_NR_INTENSITY) { $env:SCUBA_DLSS_NR_INTENSITY = $Options['dlss_nr_intensity'] }
+    if (-not $env:SCUBA_DLSS_NR_STRUCTURE) { $env:SCUBA_DLSS_NR_STRUCTURE = $Options['dlss_nr_structure'] }
+    if (-not $env:SCUBA_DLSS_NR_TONE) { $env:SCUBA_DLSS_NR_TONE = $Options['dlss_nr_tone'] }
+    if (-not $env:SCUBA_DLSS_NR_SKIN) { $env:SCUBA_DLSS_NR_SKIN = $Options['dlss_nr_skin'] }
+    if (-not $env:SCUBA_DLSS_NR_MODEL) {
+        $env:SCUBA_DLSS_NR_MODEL = switch ($Options['dlss_nr_model']) { 'a' { '0' } 'b' { '1' } default { '2' } }
     }
-    if (-not $env:SUSPECT_DLSS_NR_PRESET) { $env:SUSPECT_DLSS_NR_PRESET = $Options['dlss_nr_network'] }
-    if (-not $env:SUSPECT_DLSS_NR_AUTOMASK) { $env:SUSPECT_DLSS_NR_AUTOMASK = if ($Options['dlss_nr_automask'] -eq 'off') { '0' } else { '1' } }
-    if ($BinDir -and -not $env:SUSPECT_DLSS_NR_PATH) {
+    if (-not $env:SCUBA_DLSS_NR_PRESET) { $env:SCUBA_DLSS_NR_PRESET = $Options['dlss_nr_network'] }
+    if (-not $env:SCUBA_DLSS_NR_AUTOMASK) { $env:SCUBA_DLSS_NR_AUTOMASK = if ($Options['dlss_nr_automask'] -eq 'off') { '0' } else { '1' } }
+    if ($BinDir -and -not $env:SCUBA_DLSS_NR_PATH) {
         $buildDir = Join-Path (Join-Path $BinDir 'dlssnr') $build
         $flatDir = Join-Path $BinDir 'dlssnr'
         $dlssDir = Join-Path $BinDir 'dlss'
         if (Test-Path -LiteralPath (Join-Path $buildDir 'nvngx_dlssnr.dll')) {
-            $env:SUSPECT_DLSS_NR_PATH = $buildDir
+            $env:SCUBA_DLSS_NR_PATH = $buildDir
         } elseif (Test-Path -LiteralPath (Join-Path $flatDir 'nvngx_dlssnr.dll')) {
-            $env:SUSPECT_DLSS_NR_PATH = $flatDir
+            $env:SCUBA_DLSS_NR_PATH = $flatDir
         } elseif (-not (Test-Path -LiteralPath (Join-Path $dlssDir 'nvngx_dlssnr.dll'))) {
             Write-Warning "DLSS 5 neural rendering is on, but nvngx_dlssnr.dll was not found in bin\dlssnr\$build or bin\dlss; the game will fall back cleanly."
         }
@@ -1566,7 +1566,7 @@ function Set-DlssNrEnvironment([hashtable]$Options, [string]$BinDir) {
 $environmentOverrides = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 if ($ToolEnv) {
     foreach ($line in Get-Content -LiteralPath $ToolEnv) {
-        if ($line -cmatch '^\s*(SUSPECT_[A-Z0-9_]+)\s*=(.*)$') {
+        if ($line -cmatch '^\s*(SCUBA_[A-Z0-9_]+)\s*=(.*)$') {
             Set-Item "env:$($Matches[1])" $Matches[2].Trim()
             [void]$environmentOverrides.Add($Matches[1])
         }
@@ -1574,7 +1574,7 @@ if ($ToolEnv) {
 }
 
 $logs = Join-Path $here 'logs'
-New-Item -ItemType Directory -Force $env:SUSPECT_CACHE_DIR, $env:SUSPECT_DATA_DIR, $logs | Out-Null
+New-Item -ItemType Directory -Force $env:SCUBA_CACHE_DIR, $env:SCUBA_DATA_DIR, $logs | Out-Null
 $log = Join-Path $logs "$LogName.log"
 # The two runs before this one are kept: play-1.log (the last) and play-2.log. A tool's log is written anew.
 if ($LogName -ne 'play') { foreach ($f in $log, "$log.err") { if (Test-Path -LiteralPath $f) { Remove-Item -LiteralPath $f -Force } } }
@@ -1590,7 +1590,7 @@ if ($onLinux) {
         $sys = @(
             "graphics: " + ((& lspci 2>$null | Select-String -Pattern 'VGA|3D|Display') -join '; ')
             "cpu:      " + ((Get-Content /proc/cpuinfo | Select-String -Pattern '^model name' | Select-Object -First 1) -replace '^model name\s*:\s*', '')
-            "linux:    " + (& uname -sr) + ", runner $env:SUSPECT_LINUX_RUNNER, Proton $env:PROTONPATH"
+            "linux:    " + (& uname -sr) + ", runner $env:SCUBA_LINUX_RUNNER, Proton $env:PROTONPATH"
             "console:  Xbox Series $(if ($SeriesS) { 'S' } else { 'X' })"
             "options:  " + (($opt.Keys | Sort-Object | ForEach-Object { "$_=$($opt[$_])" }) -join ' ')
         )
@@ -1630,15 +1630,15 @@ if ($onLinux) {
 } catch { } }
 Set-Location -LiteralPath $here
 
-# The timing run (the diagnostics build with SUSPECT_GPU_TIMING, timing-run.cmd): each list is timed only on the
+# The timing run (the diagnostics build with SCUBA_GPU_TIMING, timing-run.cmd): each list is timed only on the
 # path that sends a submission's lists one at a time, so the paths that send them otherwise are left out for it:
 # sent as prepared, batched, deferred. (Their speed is not what a timing run measures.)
 function Test-GpuTimingEnabled([string]$Value) {
     if ([string]::IsNullOrWhiteSpace($Value)) { return $false }
     return $Value.Trim().ToLowerInvariant() -notin @('0', 'off', 'false', 'no')
 }
-if ($Build -eq 'diag' -and (Test-GpuTimingEnabled $env:SUSPECT_GPU_TIMING)) {
-    Remove-Item env:SUSPECT_EXEC_BATCH, env:SUSPECT_EXEC_HELP -ErrorAction SilentlyContinue
+if ($Build -eq 'diag' -and (Test-GpuTimingEnabled $env:SCUBA_GPU_TIMING)) {
+    Remove-Item env:SCUBA_EXEC_BATCH, env:SCUBA_EXEC_HELP -ErrorAction SilentlyContinue
     Write-Host 'timing run: lists sent one at a time'
 }
 # env.ini (the launcher's Diagnostics tab): NAME = value lines set last, so one there wins over the
@@ -1667,42 +1667,42 @@ function Add-SkipPipelines([string]$Current, [string[]]$Hashes) {
 
 
 function Clear-ReportMainPrio([string]$EnvIni, [bool]$FromShell, $Overrides = $null) {
-    if (($null -ne $Overrides -and $Overrides.Contains('SUSPECT_MAIN_PRIO')) -or $FromShell -or
-        ([string]$env:SUSPECT_JOIN_WAKE).Trim() -cne 'report' -or (Get-EnvIniValue $EnvIni 'SUSPECT_MAIN_PRIO')) { return }
-    Remove-Item -LiteralPath 'env:SUSPECT_MAIN_PRIO' -ErrorAction SilentlyContinue
-    Write-Host 'join wake report: SUSPECT_MAIN_PRIO left unset, so the title-main priority is only observed'
+    if (($null -ne $Overrides -and $Overrides.Contains('SCUBA_MAIN_PRIO')) -or $FromShell -or
+        ([string]$env:SCUBA_JOIN_WAKE).Trim() -cne 'report' -or (Get-EnvIniValue $EnvIni 'SCUBA_MAIN_PRIO')) { return }
+    Remove-Item -LiteralPath 'env:SCUBA_MAIN_PRIO' -ErrorAction SilentlyContinue
+    Write-Host 'join wake report: SCUBA_MAIN_PRIO left unset, so the title-main priority is only observed'
 }
 
 Set-EnvIni (Join-Path $here 'env.ini') $environmentOverrides
 Set-HdrEnvironment $opt
 Set-DlssNrEnvironment $opt $bin
-if ($opt['launcher_heatwave'] -eq 'off' -and -not ($environmentOverrides.Contains('SUSPECT_SKIP_PIPELINES') -and -not $env:SUSPECT_SKIP_PIPELINES)) {
-    $env:SUSPECT_SKIP_PIPELINES = Add-SkipPipelines $env:SUSPECT_SKIP_PIPELINES @('0ae87df57872cddb', 'a9f81cb27f8acf70', '731a39171b568298')
+if ($opt['launcher_heatwave'] -eq 'off' -and -not ($environmentOverrides.Contains('SCUBA_SKIP_PIPELINES') -and -not $env:SCUBA_SKIP_PIPELINES)) {
+    $env:SCUBA_SKIP_PIPELINES = Add-SkipPipelines $env:SCUBA_SKIP_PIPELINES @('0ae87df57872cddb', 'a9f81cb27f8acf70', '731a39171b568298')
 }
 # Preserve the explicit recorder count or alias before supplying the CPU-based default.
-if (-not $env:SUSPECT_SUBRENDER_WORKERS -and -not $env:SUSPECT_RECORDER_WORKERS -and
-    -not $environmentOverrides.Contains('SUSPECT_SUBRENDER_WORKERS')) {
+if (-not $env:SCUBA_SUBRENDER_WORKERS -and -not $env:SCUBA_RECORDER_WORKERS -and
+    -not $environmentOverrides.Contains('SCUBA_SUBRENDER_WORKERS')) {
     $cpuTopo = if (-not $onLinux -and $OverrideLogicalProcessors -le 0) { Get-ProcessorTopologySummary } else { $null }
     if ($null -ne $cpuTopo) {
-        $env:SUSPECT_SUBRENDER_WORKERS = Resolve-SubrenderWorkers $logicalCpus $opt['threads_auto'] $cpuTopo.PCores $cpuTopo.PLps $cpuTopo.IsHybrid
+        $env:SCUBA_SUBRENDER_WORKERS = Resolve-SubrenderWorkers $logicalCpus $opt['threads_auto'] $cpuTopo.PCores $cpuTopo.PLps $cpuTopo.IsHybrid
     } else {
-        $env:SUSPECT_SUBRENDER_WORKERS = Resolve-SubrenderWorkers $logicalCpus $opt['threads_auto']
+        $env:SCUBA_SUBRENDER_WORKERS = Resolve-SubrenderWorkers $logicalCpus $opt['threads_auto']
     }
 }
-# When cpu_cores is at its default ('fast') and neither shell nor env.ini set SUSPECT_CORES,
-# leave SUSPECT_CORES unset so the Rust engine applies its unified default across all launch paths:
+# When cpu_cores is at its default ('fast') and neither shell nor env.ini set SCUBA_CORES,
+# leave SCUBA_CORES unset so the Rust engine applies its unified default across all launch paths:
 # soft no-lpe on 3-tier Core Ultra (LP-E > 0), free on 2-tier Intel hybrids, and fast on AMD/non-hybrid.
 if (-not $tool) {
-    try { Seed-GameSettings $gameIniPath ([ordered]@{}) -SeedRrMode -RrUpscalerOverride ([string]$env:SUSPECT_UPSCALER).Trim() }
+    try { Seed-GameSettings $gameIniPath ([ordered]@{}) -SeedRrMode -RrUpscalerOverride ([string]$env:SCUBA_UPSCALER).Trim() }
     catch { Write-Verbose "Could not seed RR mode ($($_.Exception.Message))" }
 }
 Clear-ReportMainPrio (Join-Path $here 'env.ini') $mainPrioFromShell $environmentOverrides
 Write-Host (Get-MemoryModeSummary $opt)
 $primaryGpuName = if ($primaryAdapter) { [string]$primaryAdapter.Name } else { '' }
 Set-FrameGenerationEnvironment $opt $gameIniPath $bin $primaryGpuName ([bool]$xess) $environmentOverrides
-if (-not $tool -and -not $onLinux -and $env:SUSPECT_D3D_BG_WORK -ne '1') {
-    $multiplier = if ($env:SUSPECT_FRAME_GENERATION) { $env:SUSPECT_FRAME_GENERATION } else { (Get-GameFrameGenSettings $gameIniPath).FrameGeneration }
-    $developerModeNotice = Get-DeveloperModeNotice (Test-FrameGenerationEnabled $multiplier $env:SUSPECT_XESS_FG)
+if (-not $tool -and -not $onLinux -and $env:SCUBA_D3D_BG_WORK -ne '1') {
+    $multiplier = if ($env:SCUBA_FRAME_GENERATION) { $env:SCUBA_FRAME_GENERATION } else { (Get-GameFrameGenSettings $gameIniPath).FrameGeneration }
+    $developerModeNotice = Get-DeveloperModeNotice (Test-FrameGenerationEnabled $multiplier $env:SCUBA_XESS_FG)
     if ($developerModeNotice) { Write-Warning "$developerModeNotice Open ms-settings:developers." -WarningAction Continue }
 }
 
@@ -1710,8 +1710,8 @@ if (-not $tool -and -not $onLinux -and $env:SUSPECT_D3D_BG_WORK -ne '1') {
 # $CaptureDir, a run of $CaptureFrames frames in a row each time a file named `now` appears there.
 if ($CaptureDir) {
     New-Item -ItemType Directory -Force $CaptureDir | Out-Null
-    $env:SUSPECT_CAPTURE = $CaptureDir
-    $env:SUSPECT_CAPTURE_FRAMES = [string]$CaptureFrames
+    $env:SCUBA_CAPTURE = $CaptureDir
+    $env:SCUBA_CAPTURE_FRAMES = [string]$CaptureFrames
     Write-Host "capture: F12 saves $CaptureFrames frames in a row into $CaptureDir"
 }
 
@@ -1742,7 +1742,7 @@ Write-Host "log:  $log"
 # prompt automatically. If declined or failed, show an unmistakable 3-choice guard (Retry Admin / Acknowledge Risk &
 # Continue Anyway / Cancel with the exact dynamic manual PowerShell command) instead of silently launching broken.
 if ($presetCacheDir -and -not $tool -and -not $onLinux) {
-    Write-Host 'NVIDIA shader heap: not checked (SUSPECT_CACHE_DIR set before the launch: the driver profile is left as it is)'
+    Write-Host 'NVIDIA shader heap: not checked (SCUBA_CACHE_DIR set before the launch: the driver profile is left as it is)'
 } elseif (-not $tool -and -not $onLinux) {
     $heapCancelled = $false
     try {
@@ -1753,21 +1753,21 @@ if ($presetCacheDir -and -not $tool -and -not $onLinux) {
                 $null = Invoke-ShaderHeapMissingGuard -ExePath $exe -HaveMb $heapHave -WantMb $heapWant
             } elseif ($heapHave -lt $heapWant) {
                 Write-Host "NVIDIA shader heap: $(if ($heapHave) { "$heapHave MiB" } else { 'the driver''s 512 MiB' }), below the required $heapWant MiB for $(Split-Path -Leaf $exe): asking Windows for administrator rights to set it"
-                $runCacheDir = $env:SUSPECT_CACHE_DIR
-                Remove-Item env:SUSPECT_CACHE_DIR -ErrorAction SilentlyContinue
-                try { $heapSet = Set-ShaderHeap -Yes -ExePath $exe } finally { $env:SUSPECT_CACHE_DIR = $runCacheDir }
+                $runCacheDir = $env:SCUBA_CACHE_DIR
+                Remove-Item env:SCUBA_CACHE_DIR -ErrorAction SilentlyContinue
+                try { $heapSet = Set-ShaderHeap -Yes -ExePath $exe } finally { $env:SCUBA_CACHE_DIR = $runCacheDir }
                 if ($heapSet) {
                     Write-Host "NVIDIA shader heap: set to $heapWant MiB"
                 } else {
                     $heapDecision = Invoke-ShaderHeapMissingGuard -ExePath $exe -HaveMb $heapHave -WantMb $heapWant -RetryAction {
-                        $savedCacheDir = $env:SUSPECT_CACHE_DIR
-                        Remove-Item env:SUSPECT_CACHE_DIR -ErrorAction SilentlyContinue
-                        try { Set-ShaderHeap -Yes -ExePath $exe } finally { $env:SUSPECT_CACHE_DIR = $savedCacheDir }
+                        $savedCacheDir = $env:SCUBA_CACHE_DIR
+                        Remove-Item env:SCUBA_CACHE_DIR -ErrorAction SilentlyContinue
+                        try { Set-ShaderHeap -Yes -ExePath $exe } finally { $env:SCUBA_CACHE_DIR = $savedCacheDir }
                     }
                     if ($heapDecision -eq 'Applied') {
                         Write-Host "NVIDIA shader heap: set to $heapWant MiB"
                     } elseif ($heapDecision -eq 'ContinueAnyway') {
-                        $env:SUSPECT_ALLOW_LOW_NV_HEAP = '1'
+                        $env:SCUBA_ALLOW_LOW_NV_HEAP = '1'
                     } elseif ($heapDecision -eq 'Cancel') {
                         $heapCancelled = $true
                     }
@@ -1789,7 +1789,7 @@ if (-not $tool -and -not $onLinux -and $opt['precompile'] -eq 'on') {
                 }
             } catch { }
         }
-        $pcArgs = Resolve-PrecompileArgs $env:SUSPECT_CACHE_DIR $pcTier $pcTitleDir
+        $pcArgs = Resolve-PrecompileArgs $env:SCUBA_CACHE_DIR $pcTier $pcTitleDir
         Write-Host "precompile: checking/warming pipelines ($pcTier)"
         $pcProc = Start-Process -FilePath $exe -ArgumentList $pcArgs -NoNewWindow -Wait -PassThru
         if ($pcProc.ExitCode -ne 0) {
@@ -1805,22 +1805,22 @@ if (-not $tool -and -not $onLinux -and $opt['precompile'] -eq 'on') {
 # ends the process with no line of ours): appended to the log below when the run ends badly.
 $inflight = Join-Path $logs 'pipelines-in-flight.txt'
 Write-StartState 'game'
-Write-Host "suspect: $exe"
+Write-Host "scuba: $exe"
 if ($onLinux) {
-    # victory-suspect.exe runs in Wine: every SUSPECT_ path and the game's path as Wine sees them (Z: is /).
+    # scuba-engine.exe runs in Wine: every SCUBA_ path and the game's path as Wine sees them (Z: is /).
     $wine = { param($p) if ($p -is [string] -and $p.StartsWith('/')) { 'Z:' + $p.Replace('/', '\') } else { $p } }
-    foreach ($v in Get-ChildItem env: | Where-Object { $_.Name -like 'SUSPECT_*' -and $_.Name -ne 'SUSPECT_LINUX_RUNNER' -and $_.Value.StartsWith('/') }) {
+    foreach ($v in Get-ChildItem env: | Where-Object { $_.Name -like 'SCUBA_*' -and $_.Name -ne 'SCUBA_LINUX_RUNNER' -and $_.Value.StartsWith('/') }) {
         Set-Item -LiteralPath "env:$($v.Name)" -Value (& $wine $v.Value)
     }
     $args_ = @($args_ | ForEach-Object { if ($_ -like '"/*"') { '"' + (& $wine $_.Trim('"')) + '"' } else { $_ } })
     # Set by linux/run.sh; a launcher started another way (a shortcut, pwsh by hand) comes without it: umu-run as
     # PATH or the usual places have it.
-    if (-not $env:SUSPECT_LINUX_RUNNER) {
+    if (-not $env:SCUBA_LINUX_RUNNER) {
         $umu = Get-Command umu-run -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
-        $env:SUSPECT_LINUX_RUNNER = if ($umu) { $umu.Source } else { @('/usr/bin/umu-run', '/usr/local/bin/umu-run', "$HOME/.local/bin/umu-run") | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1 }
-        if ($env:SUSPECT_LINUX_RUNNER) { Write-Host "Linux: SUSPECT_LINUX_RUNNER not set (not started through linux/run.sh): $env:SUSPECT_LINUX_RUNNER" }
+        $env:SCUBA_LINUX_RUNNER = if ($umu) { $umu.Source } else { @('/usr/bin/umu-run', '/usr/local/bin/umu-run', "$HOME/.local/bin/umu-run") | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1 }
+        if ($env:SCUBA_LINUX_RUNNER) { Write-Host "Linux: SCUBA_LINUX_RUNNER not set (not started through linux/run.sh): $env:SCUBA_LINUX_RUNNER" }
     }
-    if (-not $env:SUSPECT_LINUX_RUNNER) { throw 'no SUSPECT_LINUX_RUNNER and no umu-run found: start the game with linux/run.sh, or set it in env.ini' }
+    if (-not $env:SCUBA_LINUX_RUNNER) { throw 'no SCUBA_LINUX_RUNNER and no umu-run found: start the game with linux/run.sh, or set it in env.ini' }
     # DLSS Unlocked (DLSSG for SM86) under Proton: NVIDIA's API and CUDA passed through, as its own Linux
     # notes ask (its frame generation backend runs CUDA kernels). Set where it is asked for or installed.
     $dlssUnlocked = ($opt['dlss_unlocked'] -ne 'off') -and (($opt['dlss_unlocked'] -ne 'auto') -or (Test-Path -LiteralPath (Join-Path $bin 'dlss-unlocked')))
@@ -1829,13 +1829,13 @@ if ($onLinux) {
         if (-not $env:PROTON_NVIDIA_NVCUDA) { $env:PROTON_NVIDIA_NVCUDA = '1' }
         Write-Host 'Linux: DLSS Unlocked: PROTON_ENABLE_NVAPI=1 PROTON_NVIDIA_NVCUDA=1'
     }
-    $p = Start-Process -FilePath $env:SUSPECT_LINUX_RUNNER -ArgumentList (@("`"$exe`"") + $args_) -NoNewWindow -PassThru `
+    $p = Start-Process -FilePath $env:SCUBA_LINUX_RUNNER -ArgumentList (@("`"$exe`"") + $args_) -NoNewWindow -PassThru `
         -RedirectStandardOutput $log -RedirectStandardError "$log.err"
 } else {
-# Xbox Game Bar: victory-suspect.exe remembered as a game (its "Remember this is a game", which Windows keeps per
+# Xbox Game Bar: scuba-engine.exe remembered as a game (its "Remember this is a game", which Windows keeps per
 # program path, so each version folder needs it): an entry in HKCU\System\GameConfigStore\Children as Game Bar
-# writes one (Type 1, Flags 17, Parent the program's name sealed for this user). SUSPECT_GAMEBAR=0 leaves it.
-if (-not $tool -and $env:SUSPECT_GAMEBAR -ne '0') {
+# writes one (Type 1, Flags 17, Parent the program's name sealed for this user). SCUBA_GAMEBAR=0 leaves it.
+if (-not $tool -and $env:SCUBA_GAMEBAR -ne '0') {
     try {
         $gbRoot = 'HKCU:\System\GameConfigStore\Children'
         $gbKnown = @(Get-ChildItem $gbRoot -ErrorAction SilentlyContinue | Where-Object { (Get-ItemProperty -LiteralPath $_.PSPath -ErrorAction SilentlyContinue).MatchedExeFullPath -eq $exe })
@@ -1861,20 +1861,20 @@ $null = $p.Handle
 $p.WaitForExit()
 Get-Content -LiteralPath "$log.err" | Add-Content -LiteralPath $log
 Remove-Item -LiteralPath "$log.err"
-# victory-suspect.exe checks CPUID and OS state before starting the title; also catch STATUS_ILLEGAL_INSTRUCTION (0xC000001D) from any binary.
+# scuba-engine.exe checks CPUID and OS state before starting the title; also catch STATUS_ILLEGAL_INSTRUCTION (0xC000001D) from any binary.
 if ($p.ExitCode -eq 0x4E4F4350 -or $p.ExitCode -eq -1073741795 -or $p.ExitCode -eq 0xC000001D) {
     $exeLeaf = ($exe -split '[/\\]')[-1]
-    if ($exeLeaf.Equals('victory-suspect-znver5.exe', [StringComparison]::OrdinalIgnoreCase)) {
+    if ($exeLeaf.Equals('scuba-engine-znver5.exe', [StringComparison]::OrdinalIgnoreCase)) {
         if ($p.ExitCode -eq 0x4E4F4350) {
-            Write-Host 'This Zen 5 binary requires CPU features unavailable on this processor. See logs\play.log, or use bin\victory-suspect.exe (x86-64-v3) / set SUSPECT_CPU_VARIANT = x86-64-v3 in env.ini.'
+            Write-Host 'This Zen 5 binary requires CPU features unavailable on this processor. See logs\play.log, or use bin\scuba-engine.exe (x86-64-v3) / set SCUBA_CPU_VARIANT = x86-64-v3 in env.ini.'
         } else {
-            Write-Host "Exit 0xC000001D (STATUS_ILLEGAL_INSTRUCTION) in ${exeLeaf}: if it exited immediately on startup, this CPU may lack required Zen 5 features; use bin\victory-suspect.exe (x86-64-v3) or set SUSPECT_CPU_VARIANT = x86-64-v3 in env.ini. If this happened after launch, the title hit an illegal-instruction trap. Check logs\play.log and data\<title_id>\crashes.log."
+            Write-Host "Exit 0xC000001D (STATUS_ILLEGAL_INSTRUCTION) in ${exeLeaf}: if it exited immediately on startup, this CPU may lack required Zen 5 features; use bin\scuba-engine.exe (x86-64-v3) or set SCUBA_CPU_VARIANT = x86-64-v3 in env.ini. If this happened after launch, the title hit an illegal-instruction trap. Check logs\play.log and data\<title_id>\crashes.log."
         }
-    } elseif ($exeLeaf.Equals('victory-suspect-alderlake.exe', [StringComparison]::OrdinalIgnoreCase)) {
+    } elseif ($exeLeaf.Equals('scuba-engine-alderlake.exe', [StringComparison]::OrdinalIgnoreCase)) {
         if ($p.ExitCode -eq 0x4E4F4350) {
-            Write-Host 'This Intel hybrid (alderlake) binary requires CPU features unavailable on this processor. See logs\play.log, or use bin\victory-suspect.exe (x86-64-v3) / set SUSPECT_CPU_VARIANT = x86-64-v3 in env.ini.'
+            Write-Host 'This Intel hybrid (alderlake) binary requires CPU features unavailable on this processor. See logs\play.log, or use bin\scuba-engine.exe (x86-64-v3) / set SCUBA_CPU_VARIANT = x86-64-v3 in env.ini.'
         } else {
-            Write-Host "Exit 0xC000001D (STATUS_ILLEGAL_INSTRUCTION) in ${exeLeaf}: if it exited immediately on startup, this CPU may lack required Intel hybrid features; use bin\victory-suspect.exe (x86-64-v3) or set SUSPECT_CPU_VARIANT = x86-64-v3 in env.ini. If this happened after launch, the title hit an illegal-instruction trap. Check logs\play.log and data\<title_id>\crashes.log."
+            Write-Host "Exit 0xC000001D (STATUS_ILLEGAL_INSTRUCTION) in ${exeLeaf}: if it exited immediately on startup, this CPU may lack required Intel hybrid features; use bin\scuba-engine.exe (x86-64-v3) or set SCUBA_CPU_VARIANT = x86-64-v3 in env.ini. If this happened after launch, the title hit an illegal-instruction trap. Check logs\play.log and data\<title_id>\crashes.log."
         }
     } elseif ($p.ExitCode -eq 0x4E4F4350) {
         Write-Host 'This x86-64-v3 binary requires CPU features (AVX2/FMA/BMI2/F16C) unavailable on this processor. See the startup error in logs\play.log.'
@@ -1887,7 +1887,7 @@ if ($p.ExitCode -ne 0 -and (Test-Path -LiteralPath $inflight)) {
     if ($held -and $held -notmatch '(?m)^none$') {
         Add-Content $log ''
         Add-Content $log $held
-        Add-Content $log 'suspect: one of the pipelines above was being compiled when the game ended. Their shader hashes can go in the launcher''s Diagnostics > Shaders left out (one at a time to find it); send this log.'
+        Add-Content $log 'scuba: one of the pipelines above was being compiled when the game ended. Their shader hashes can go in the launcher''s Diagnostics > Shaders left out (one at a time to find it); send this log.'
         Write-Host 'The game ended while pipelines were being made: they are named at the end of logs\play.log.'
     }
 }

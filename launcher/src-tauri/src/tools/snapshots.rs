@@ -10,7 +10,7 @@ use crate::settings;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::path::PathBuf;
-use suspect_settings_core::toml::{UnifiedDoc, UnifiedValue};
+use scuba_settings_core::toml::{UnifiedDoc, UnifiedValue};
 
 /// Why a copy was made: the player asked ("own"), or before this change.
 pub const KINDS: [&str; 3] = ["own", "restore", "settings"];
@@ -178,7 +178,7 @@ mod tests {
     fn should_copy_and_put_back_the_file_byte_for_byte() {
         let s = Scratch::new("snapshots");
         assert_eq!(make(&s.0, "own", "x").unwrap_err(), "no_settings");
-        let first = "# my notes\n[graphics]\nupscaler = \"dlss\"\n\n[suspect]\nmonitor = \"compact\"\n";
+        let first = "# my notes\n[graphics]\nupscaler = \"dlss\"\n\n[scuba]\nmonitor = \"compact\"\n";
         put(&s.0, first);
         let kept = make(&s.0, "own", " before the trip\n ").unwrap();
         assert_eq!(kept.note, "before the trip");
@@ -186,7 +186,7 @@ mod tests {
         put(&s.0, second);
         let listed = list(&s.0);
         let d = |key: &str, now: &str, then: &str| Difference { key: key.into(), now: now.into(), then: then.into() };
-        assert_eq!(listed[0].differs, [d("display.hdr", "true", ""), d("graphics.upscaler", "fsr", "dlss"), d("suspect.monitor", "", "compact")]);
+        assert_eq!(listed[0].differs, [d("display.hdr", "true", ""), d("graphics.upscaler", "fsr", "dlss"), d("scuba.monitor", "", "compact")]);
         restore(&s.0, &kept.id).unwrap();
         assert_eq!(now(&s.0), first, "the player's comments too");
         // What was there before the restore is the newest copy: the same way back.

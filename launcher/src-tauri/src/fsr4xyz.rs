@@ -6,7 +6,7 @@ use std::fs::{self, File, OpenOptions};
 use std::io;
 use std::path::{Path, PathBuf};
 
-pub const ENV: &str = "SUSPECT_FSR_PATH";
+pub const ENV: &str = "SCUBA_FSR_PATH";
 pub const MODEL: &str = "0dd77d9c78d1ef9bc330cf4697ab3ffe24bc1aa7850e4130263dc922107fbd75";
 const FILES: [(&str, &str); 3] = [
     ("fsr-int8", "amd_fidelityfx_upscaler_dx12.dll"),
@@ -167,7 +167,7 @@ mod tests {
         fs::write(root.join("fsr").join(FILES[0].1), b"original").unwrap();
         let mut start = Start { root, ..Start::default() };
         start.env.insert(ENV.into(), start.root.join("fsr").display().to_string());
-        start.env.insert("SUSPECT_DLSS_PATH".into(), "unchanged".into());
+        start.env.insert("SCUBA_DLSS_PATH".into(), "unchanged".into());
         (start, hashes)
     }
 
@@ -193,7 +193,7 @@ mod tests {
         assert_ne!(prepare_key(&normal), prepare_key(&active));
         assert_eq!(prepare_key(&original), prepare_key(&active));
         assert_eq!(active.settings, original.settings);
-        assert_eq!(active.env["SUSPECT_DLSS_PATH"], "unchanged");
+        assert_eq!(active.env["SCUBA_DLSS_PATH"], "unchanged");
         assert_eq!(fs::read_dir(&folder).unwrap().count(), 3);
         for (_, name) in FILES { assert_eq!(fs::read(folder.join(name)).unwrap(), name.as_bytes()); }
         #[cfg(windows)]

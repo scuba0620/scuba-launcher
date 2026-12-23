@@ -37,8 +37,8 @@ impl Runtime {
             return false;
         }
         let version = r.version.strip_prefix('v').unwrap_or(&r.version);
-        file == format!("VIctory-Suspect-Runtime-{version}.zip")
-            || file == format!("VIctory-Suspect-Runtime-{}.zip", self.sha256[..16].to_ascii_lowercase())
+        file == format!("Scuba-Private-Runtime-{version}.zip")
+            || file == format!("Scuba-Private-Runtime-{}.zip", self.sha256[..16].to_ascii_lowercase())
     }
 
     fn verifies(&self, dir: &Path) -> bool {
@@ -262,7 +262,7 @@ mod tests {
         let entries = FILES.map(|name| (name, name.as_bytes()));
         let libs = zip_of(&entries);
         let rt = Runtime {
-            url: format!("{RELEASES}v1.2.0/VIctory-Suspect-Runtime-1.2.0.zip"),
+            url: format!("{RELEASES}v1.2.0/Scuba-Private-Runtime-1.2.0.zip"),
             size: libs.len() as u64,
             sha256: hash(&libs),
             files: entries.iter().map(|(n,v)| (n.to_string(), hash(v))).collect(),
@@ -270,7 +270,7 @@ mod tests {
         let r = Release {
             tag: "v1.2.0".into(),
             version: "1.2.0".into(),
-            url: format!("{RELEASES}v1.2.0/VIctory-Suspect-Engine-1.2.0.zip"),
+            url: format!("{RELEASES}v1.2.0/Scuba-Private-Engine-1.2.0.zip"),
             size: core.len() as u64, sha256: hash(&core), exe_sha256: hash(b"engine"),
             runtime: Some(rt), ..Default::default()
         };
@@ -290,7 +290,7 @@ mod tests {
         fs::create_dir_all(&here).unwrap();
         assert_eq!(take_beside(h, &here, &r), None);
         // Another file under that name is not used.
-        let file = here.join("VIctory-Suspect-Engine-1.2.0.zip");
+        let file = here.join("Scuba-Private-Engine-1.2.0.zip");
         fs::write(&file, vec![0; r.size as usize]).unwrap();
         assert_eq!(take_beside(h, &here, &r), None);
         assert!(!h.downloads().join(format!("{}.bin", r.sha256)).exists());

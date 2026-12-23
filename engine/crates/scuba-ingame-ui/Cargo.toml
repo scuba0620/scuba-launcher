@@ -1,0 +1,12 @@
+[package]
+name = "scuba-ingame-ui"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+scuba-settings-core.workspace = true
+scuba-ui.workspace = true
+
+[dev-dependencies]
+scuba-ui = { workspace = true, features = ["soft"] }

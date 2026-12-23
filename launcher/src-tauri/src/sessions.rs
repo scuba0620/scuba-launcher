@@ -195,12 +195,12 @@ mod tests {
     #[test]
     fn should_name_an_earlier_menu_by_what_it_was() {
         let s = Scratch::new("sessions-menu");
-        for mods in ["3", "SUSPECT Menu", "SUSPECT Menu + 1", "Older Menu", "Older Menu + 2"] {
+        for mods in ["3", "SCUBA Menu", "SCUBA Menu + 1", "Older Menu", "Older Menu + 2"] {
             let settings = BTreeMap::from([("mods".to_string(), mods.to_string())]);
             add(&s.0, Session { settings, ..session(1, 30.0) }).unwrap();
         }
         let now: Vec<String> = load(&s.0).iter().map(|s| s.settings["mods"].clone()).collect();
-        assert_eq!(now, ["3", "SUSPECT Menu", "SUSPECT Menu + 1", "Mod menu", "Mod menu + 2"]);
+        assert_eq!(now, ["3", "SCUBA Menu", "SCUBA Menu + 1", "Mod menu", "Mod menu + 2"]);
     }
 
     #[test]

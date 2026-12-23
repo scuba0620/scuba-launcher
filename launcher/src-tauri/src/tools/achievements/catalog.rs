@@ -121,7 +121,7 @@ mod tests {
 
     #[test]
     fn should_be_the_engines_list() {
-        let engine = include_str!("../../../../../engine/crates/suspect-hle/src/achievements/catalog.rs");
+        let engine = include_str!("../../../../../engine/crates/scuba-hle/src/achievements/catalog.rs");
         let theirs: Vec<String> = engine
             .lines()
             .map(str::trim)

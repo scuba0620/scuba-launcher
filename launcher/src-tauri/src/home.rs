@@ -11,13 +11,13 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 pub const FOLDER: &str = "ScubaPrivate";
-pub const ENGINE_EXE: &str = "victory-suspect.exe";
+pub const ENGINE_EXE: &str = "scuba-engine.exe";
 /// The same engine built for AMD's Zen 5 alone, beside the other in the packages that have it.
-pub const ENGINE_ZEN5: &str = "victory-suspect-znver5.exe";
+pub const ENGINE_ZEN5: &str = "scuba-engine-znver5.exe";
 pub const GAME_EXE: &str = "game_scarlett_master.exe";
-pub const CACHE_FOLDER: &str = "suspect-cache";
+pub const CACHE_FOLDER: &str = "scuba-cache";
 /// The engines after 2.0.0-beta (`cachesize.rs`).
-pub const TOML_CACHE_FOLDER: &str = "suspect-cache-2";
+pub const TOML_CACHE_FOLDER: &str = "scuba-cache-2";
 
 #[derive(Clone, Debug)]
 pub struct Home {
@@ -243,7 +243,7 @@ impl Config {
 
 /// Rounds of new defaults given once to a saved file of an earlier launcher:
 /// 1 (v1.0.1): the mod menu on, which v1.0.0 wrote down as off for everyone.
-/// 2 (v1.1): the engine switches the player chose, under their new names (`SUSPECT_*`), with
+/// 2 (v1.1): the engine switches the player chose, under their new names (`SCUBA_*`), with
 /// the values chosen.
 /// 3 (v2.0.0): the switch was about another menu until now. Off stays off, except for a player
 /// who has VISE's in an engine: it would go with the first start.
@@ -287,7 +287,7 @@ pub(crate) mod scratch {
     pub struct Scratch(pub Home);
     impl Scratch {
         pub fn new(name: &str) -> Scratch {
-            let root = std::env::temp_dir().join(format!("victory-suspect-{name}-{}", std::process::id()));
+            let root = std::env::temp_dir().join(format!("scuba-engine-{name}-{}", std::process::id()));
             let _ = std::fs::remove_dir_all(&root);
             std::fs::create_dir_all(&root).unwrap();
             Scratch(Home { root })
@@ -368,7 +368,7 @@ mod tests {
         let file = r#"{"defaults_round": 1, "experiments": {"OLDER_DSTORAGE_WORKERS": "4", "OLDER_NV_HOLD_FREED_VIEWS": "1"}}"#;
         std::fs::write(s.0.config_file(), file).unwrap();
         let c = Config::load(&s.0);
-        let want: BTreeMap<String, String> = [("SUSPECT_DSTORAGE_WORKERS", "4"), ("SUSPECT_NV_HOLD_FREED_VIEWS", "1")]
+        let want: BTreeMap<String, String> = [("SCUBA_DSTORAGE_WORKERS", "4"), ("SCUBA_NV_HOLD_FREED_VIEWS", "1")]
             .into_iter()
             .map(|(k, v)| (k.to_string(), v.to_string()))
             .collect();

@@ -18,7 +18,7 @@ async function open(query) {
   const context = vm.createContext({ document, console, URLSearchParams, structuredClone, setTimeout, clearTimeout, CSS: { escape: (s) => s }, navigator: { language: 'es' }, location: { search: query }, localStorage: { getItem: () => null, setItem() {} }, Image: class { decode() { return Promise.resolve(); } } });
   context.window = context;
   context.addEventListener = () => {};
-  context.SuspectMotion = { capture() {}, mount() {} };
+  context.ScubaMotion = { capture() {}, mount() {} };
   context.PREVIEW_OPTIONS = rows;
   for (const id of ['nav', 'main', 'toasts', 'modal', 'vs-settings', 'tb-version', 'music-key', 'music-box', 'splash', 'splash-text', 'btn-min', 'btn-max', 'btn-close']) {
     const el = new Element_('div');
@@ -36,14 +36,14 @@ async function open(query) {
   const { app } = context;
   app.S.musicInit = true;
   await app.reload();
-  return { ...app, app, missing, document, words, locales: context.SUSPECT_LOCALES, calls: context.PREVIEW_CALLS, main: document.getElementById('main'), use: (lang) => { context.PREVIEW_LANG = lang; app.applyLanguage(lang); } };
+  return { ...app, app, missing, document, words, locales: context.SCUBA_LOCALES, calls: context.PREVIEW_CALLS, main: document.getElementById('main'), use: (lang) => { context.PREVIEW_LANG = lang; app.applyLanguage(lang); } };
 }
 const drawn = (main) => main.querySelectorAll('[data-option]').map((el) => el.getAttribute('data-option'));
 
 // ---- every option is reached ----
 
 const later = await open('?later&menu&bad&updates');
-assert.equal(later.S.boot.settings_file, 'suspect.toml');
+assert.equal(later.S.boot.settings_file, 'scuba.toml');
 later.S.raw = true;
 const place = new Map();
 for (const page of later.ORDER) {
@@ -78,7 +78,7 @@ for (const r of rows) {
   }
 }
 for (const [id] of Object.entries(later.OPTION_TEXT)) assert.ok(rows.some((r) => r.id === id), `${id} is no option any more`);
-const resolver = text('../../engine/crates/suspect-settings-core/src/pipeline.rs').split('#[cfg(test)]')[0];
+const resolver = text('../../engine/crates/scuba-settings-core/src/pipeline.rs').split('#[cfg(test)]')[0];
 const reasons = [...resolver.matchAll(/^\s*(?:Some\(|\(?.*, Some\(|return FeatureTruth::blocked\(requested, )?"([A-Z][^"]{20,})"/gm)].map((m) => m[1]);
 assert.ok(reasons.length > 20, 'the reasons of the resolver were not found');
 for (const r of reasons) assert.ok(later.REASON_TEXT[r], `the reason "${r}" lacks its text in ui/options.js`);
@@ -157,7 +157,7 @@ for (const query of ['?later&menu&rich&updates&stable', '?later&files&card=50&nr
     const w = await mods(query);
     assert.equal(w.state(), state, query);
     assert.equal(!!w.put(), offered, query);
-    assert.deepEqual(w.main.querySelectorAll('h2').map((t) => t.textContent), ['SUSPECT Menu', ...['cm_title', 'clean_title', 'mo_title', 'mm_credits'].map((k) => words[k][0])], query);
+    assert.deepEqual(w.main.querySelectorAll('h2').map((t) => t.textContent), ['SCUBA Menu', ...['cm_title', 'clean_title', 'mo_title', 'mm_credits'].map((k) => words[k][0])], query);
     assert.equal(w.main.querySelectorAll('button').some((b) => b.textContent === words.mm_licences[0]), query.includes('&vise'), `${query}: its licences once they are there`);
   }
   // The button puts it there now; the switch is only noted, for the next start.
@@ -226,7 +226,7 @@ const button = (label) => later.main.querySelectorAll('button').find((b) => b.te
   const spanish = later.main.querySelector('#o-find');
   spanish.value = 'nivel de NEGRO hdr';
   await spanish.fire('input');
-  assert.deepEqual(later.main.querySelectorAll('.o-line').filter((l) => !l.hidden).map((l) => l.getAttribute('data-option')), ['suspect.game_hdr_black_level']);
+  assert.deepEqual(later.main.querySelectorAll('.o-line').filter((l) => !l.hidden).map((l) => l.getAttribute('data-option')), ['scuba.game_hdr_black_level']);
   spanish.value = 'videos';
   await spanish.fire('input');
   assert.ok(later.main.querySelectorAll('.o-line').filter((l) => !l.hidden).some((l) => l.getAttribute('data-option') === 'graphics.movies'), 'with or without accents');

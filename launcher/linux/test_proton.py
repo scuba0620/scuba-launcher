@@ -20,13 +20,13 @@ class Profile(unittest.TestCase):
         self.assertEqual(old["WINEDLLOVERRIDES"], "x,d3dcompiler_47=b")
         self.assertEqual(profile(env, compiler=True), env)
         self.assertNotIn("DXVK_HDR", env)
-        self.assertNotIn("SUSPECT_ALLOW_TREE_TESSELLATION", env)
+        self.assertNotIn("SCUBA_ALLOW_TREE_TESSELLATION", env)
 
     def test_hdr_modes(self):
         self.assertEqual(profile({}, wayland=True)["PROTON_ENABLE_WAYLAND"], "1")
         self.assertNotIn("PROTON_ENABLE_HDR", profile({}, wayland=True))
         env = profile({}, legacy_hdr=True, trees=True)
-        for key in ["PROTON_ENABLE_WAYLAND", "PROTON_ENABLE_HDR", "DXVK_HDR", "SUSPECT_ALLOW_TREE_TESSELLATION"]:
+        for key in ["PROTON_ENABLE_WAYLAND", "PROTON_ENABLE_HDR", "DXVK_HDR", "SCUBA_ALLOW_TREE_TESSELLATION"]:
             self.assertEqual(env[key], "1")
 
     def test_exact_pins(self):
@@ -36,7 +36,7 @@ class Profile(unittest.TestCase):
     def test_install_fails_closed(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            (root / "victory-suspect.exe").touch()
+            (root / "scuba-engine.exe").touch()
             sdk = root / "sdk.zip"
             pins = [("a", "dlss/a", 1, hashlib.sha256(b"a").hexdigest()),
                     ("b", "streamline/b", 1, hashlib.sha256(b"b").hexdigest())]

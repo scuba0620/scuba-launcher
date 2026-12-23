@@ -195,13 +195,13 @@ mod tests {
     /// The engine's list of output sizes has the title's own five, and every size of its table has a shape.
     #[test]
     fn should_know_the_sizes_the_title_lists() {
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../engine/crates/suspect-game/src/settings.rs");
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../engine/crates/scuba-game/src/settings.rs");
         let engine = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
         for (w, h) in TITLE_SIZES {
             assert!(engine.contains(&format!("c(\"{w}x{h}\", size({w}, {h}))")), "{w}x{h}");
         }
-        let def = suspect_settings_core::registry::setting(suspect_settings_core::registry::SettingId::Resolution);
-        let suspect_settings_core::registry::Kind::Enum(sizes) = def.kind else { panic!("not a list") };
+        let def = scuba_settings_core::registry::setting(scuba_settings_core::registry::SettingId::Resolution);
+        let scuba_settings_core::registry::Kind::Enum(sizes) = def.kind else { panic!("not a list") };
         assert!(sizes.iter().filter_map(|c| size_of(c.text)).all(|s| ["16:9", "16:10", "21:9", "32:9"].contains(&aspect(s).as_str())));
     }
 }

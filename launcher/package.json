@@ -1,8 +1,8 @@
 {
-  "name": "victory-suspect-launcher",
+  "name": "scuba-engine-launcher",
   "private": true,
   "version": "2.0.1",
-  "description": "VIctory Suspect launcher, NVIDIA edition: install, configure, start and measure the VIctory Suspect engine.",
+  "description": "Scuba Private launcher, NVIDIA edition: install, configure, start and measure the Scuba Private engine.",
   "license": "GPL-3.0-or-later",
   "scripts": {
     "tauri": "tauri",

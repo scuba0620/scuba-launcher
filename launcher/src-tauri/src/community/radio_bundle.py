@@ -29,4 +29,4 @@ with zipfile.ZipFile(sys.argv[2]) as archive:
     end = start + node.compress_size
     if (start, upstream.index(ours[start:end]), end-start) != (2857218, 2861295, 39896374):
         raise ValueError("Shared runtime layout changed")
-Path(__file__).with_name("radio-suspect.dat").write_bytes(ours[:start] + ours[end:])
+Path(__file__).with_name("radio-scuba.dat").write_bytes(ours[:start] + ours[end:])

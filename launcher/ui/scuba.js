@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Scuba Private's own parts of the window: the sidebar, the first page with the dive profile, the DLSS 5 color
-// fix and bringing things over from VIctory Suspect. English only.
+// fix and bringing things over from Scuba Private. English only.
 'use strict';
 
-/** This program's own version; S.boot.version is that of the VIctory Suspect release it is made from. */
+/** This program's own version; S.boot.version is that of the Scuba Private release it is made from. */
 const SCUBA = '1.1';
 
 const SIDE = [
@@ -88,7 +88,7 @@ function divePanel(session, curve) {
 
 // ---- the first page ----
 
-const HOME_OPTIONS = ['graphics.dlss_nr', 'suspect.neural_rendering_scale', 'graphics.fg_multiplier', 'graphics.upscaler_mode', 'graphics.hdr', 'display.hdr'];
+const HOME_OPTIONS = ['graphics.dlss_nr', 'scuba.neural_rendering_scale', 'graphics.fg_multiplier', 'graphics.upscaler_mode', 'graphics.hdr', 'display.hdr'];
 /** One option in a single line; it saves at once, as everywhere else. */
 function homeLine(row) {
   const control = optionControl(row, row.value, (word) => setOption(row, word), true);
@@ -142,17 +142,17 @@ function livePanel() {
     s.live && !s.live_engine && h('p', { class: 'note warn-t' }, 'The engine you have chosen cannot do this. Run "Build engine.bat" once, then it is chosen for you.'));
 }
 
-/** Everything of a VIctory Suspect install, copied; only while there is nothing here yet. */
+/** Everything of a Scuba Private install, copied; only while there is nothing here yet. */
 function bringPanel() {
   const s = S.scuba;
   if (!s?.can_bring || S.down) return null;
   const shaders = h('input', { type: 'checkbox', class: 'switch', checked: true, 'aria-label': 'Copy the shader cache too' });
-  return h('section', { class: 'bring' }, h('h2', null, 'Copy your Victory Suspect setup'),
-    h('p', { class: 'note' }, `Copies your saves, settings, mods${s.bring_engine ? `, NVIDIA files and engine ${s.bring_engine}` : ''} (${bytes(s.bring_bytes)}). Victory Suspect stays exactly as it is, and the two are separate from then on.`),
+  return h('section', { class: 'bring' }, h('h2', null, 'Copy your Scuba Private setup'),
+    h('p', { class: 'note' }, `Copies your saves, settings, mods${s.bring_engine ? `, NVIDIA files and engine ${s.bring_engine}` : ''} (${bytes(s.bring_bytes)}). Scuba Private stays exactly as it is, and the two are separate from then on.`),
     s.bring_shaders > 0 && h('label', { class: 'g-row' }, h('span', null, `Shader cache too, ${bytes(s.bring_shaders)}: skips the long first start`), shaders),
     h('div', { class: 'row-flex' }, btn('Copy everything', async () => {
       S.copying = true;
-      S.down = { what: 'VIctory Suspect', done: 0, total: s.bring_bytes };
+      S.down = { what: 'Scuba Private', done: 0, total: s.bring_bytes };
       draw();
       const done = await attempt('scuba_bring', { shaders: shaders.checked && s.bring_shaders > 0 });
       S.down = null;
@@ -160,7 +160,7 @@ function bringPanel() {
       await reload();
       await refreshChecks();
       await draw();
-      if (done !== undefined) toast('Copied. Everything here is now separate from Victory Suspect.');
+      if (done !== undefined) toast('Copied. Everything here is now separate from Scuba Private.');
     }, 'primary')));
 }
 function homePage(b, session, curve, notices) {

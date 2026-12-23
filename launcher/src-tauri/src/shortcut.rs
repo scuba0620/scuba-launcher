@@ -148,7 +148,7 @@ mod tests {
     fn fixture(name: &str) -> (Scratch, PathBuf, PathBuf) {
         let s = Scratch::new(name);
         let desktop = s.0.root.join("Escritorio de prueba");
-        let exe = s.0.root.join("Juegos ñ").join("VIctory-Suspect-Launcher.exe");
+        let exe = s.0.root.join("Juegos ñ").join("Scuba-Private-Launcher.exe");
         std::fs::create_dir_all(&desktop).unwrap();
         std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
         std::fs::write(&exe, "x").unwrap();
@@ -157,7 +157,7 @@ mod tests {
 
     #[test]
     fn the_command_quotes_the_launcher_and_asks_for_play() {
-        assert_eq!(command(Path::new(r"D:\Juegos\VIctory Suspect\VIctory-Suspect-Launcher.exe")), r#""D:\Juegos\VIctory Suspect\VIctory-Suspect-Launcher.exe" --play"#);
+        assert_eq!(command(Path::new(r"D:\Juegos\Scuba Private\Scuba-Private-Launcher.exe")), r#""D:\Juegos\Scuba Private\Scuba-Private-Launcher.exe" --play"#);
     }
 
     #[test]

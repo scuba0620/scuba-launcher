@@ -15,7 +15,7 @@ python3 launcher/linux/proton.py --preview
 Prefix your working command with the helper. For instance, in Steam launch options use the absolute path and leave the command placeholder intact.
 
 ```text
-python3 "/full/path/to/Suspect/launcher/linux/proton.py" -- %command%
+python3 "/full/path/to/Scuba/launcher/linux/proton.py" -- %command%
 ```
 
 This sets `PROTON_ENABLE_NVAPI=1` and requests `DXVK_NVAPI_DRS_SETTINGS=0x001ABC0F=0x80000000`. The latter reports a 2 GiB shader heap setting through [DXVK-NVAPI](https://github.com/jp7677/dxvk-nvapi#configuration) instead of the 512 MiB value reported on the affected setup. It does not reserve 2 GiB or guarantee that the host driver changes its allocation. Other DRS overrides are retained.
@@ -44,7 +44,7 @@ Then add `--native-compiler` before the helper's `--` separator. This sets `WINE
 
 - On compatible [GE-Proton](https://github.com/GloriousEggroll/proton-ge-custom) versions try `--wayland` first. Use an HDR-capable monitor and compositor. Current builds can detect HDR automatically.
 - For older setups the reported `--legacy-hdr` profile sets `PROTON_ENABLE_WAYLAND=1`, `PROTON_ENABLE_HDR=1` and `DXVK_HDR=1`. Remove it if whites clip or the screen looks faded.
-- To test trees, choose Tree tessellation in F10 and add `--trees` to allow it with `SUSPECT_ALLOW_TREE_TESSELLATION=1`. In suspect.toml the current option is `tree_tessellation = true` under `[graphics]`. Older settings called it `tree_tessellation_enabled = on`. Restart after changing it. It can cause foliage flicker and increase GPU load. Keep it off when diagnosing shadows.
+- To test trees, choose Tree tessellation in F10 and add `--trees` to allow it with `SCUBA_ALLOW_TREE_TESSELLATION=1`. In scuba.toml the current option is `tree_tessellation = true` under `[graphics]`. Older settings called it `tree_tessellation_enabled = on`. Restart after changing it. It can cause foliage flicker and increase GPU load. Keep it off when diagnosing shadows.
 
 ## Frame generation and Wine
 

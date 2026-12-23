@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What Scuba Private adds to VIctory Suspect's launcher: the DLSS 5 color fix (an add-on this program carries and
-//! puts in its own `mods` folder), and bringing a player's games, settings and files over from a VIctory Suspect
+//! What Scuba Private adds to Scuba Private's launcher: the DLSS 5 color fix (an add-on this program carries and
+//! puts in its own `mods` folder), and bringing a player's games, settings and files over from a Scuba Private
 //! install, which is only read.
 
 use crate::home::{self, Config, Home};
@@ -14,7 +14,7 @@ const FIX_LOG: &str = "scuba-dlss5.log";
 const DLL: &[u8] = include_bytes!("../addon/scuba-dlss5.dll");
 const INI: &[u8] = include_bytes!("../addon/scuba-dlss5.ini");
 /// The folder of the original, beside ours.
-const SUSPECT: &str = "VIctorySuspect";
+const SCUBA: &str = "ScubaPrivate2";
 
 /// Puts the color fix in `mods`, or takes it out. Its settings file stays: the player may have changed it.
 pub fn settle_fix(home: &Home, on: bool) -> Result<(), String> {
@@ -42,8 +42,8 @@ pub fn settle_fix(home: &Home, on: bool) -> Result<(), String> {
 /// place and does not hook it where another already has: its commands and the settings it restores then never run
 /// ("6820 commands bound, hook failed" in its log). Without the engine's hook a bug report has no position in it.
 pub fn variables(cfg: &Config) -> impl Iterator<Item = (String, String)> {
-    let live = cfg.live_switches.then_some(("SUSPECT_LIVE_SWITCHES", "1"));
-    [("SUSPECT_NO_SPAWN_SPOT_HOOK", "1")].into_iter().chain(live).map(|(name, value)| (name.to_string(), value.to_string()))
+    let live = cfg.live_switches.then_some(("SCUBA_LIVE_SWITCHES", "1"));
+    [("SCUBA_NO_SPAWN_SPOT_HOOK", "1")].into_iter().chain(live).map(|(name, value)| (name.to_string(), value.to_string()))
 }
 
 /// The mark in the tag of an engine `scripts/scuba-engine.ps1` built from `engine/`.
@@ -74,8 +74,8 @@ fn fix_said(home: &Home) -> &'static str {
 }
 
 /// The original's folder, when it has something to bring.
-fn suspect() -> Option<Home> {
-    let root = home::local_app_data().ok()?.join(SUSPECT);
+fn scuba() -> Option<Home> {
+    let root = home::local_app_data().ok()?.join(SCUBA);
     (root.join("versions").is_dir() || root.join("data").is_dir()).then_some(Home { root })
 }
 
@@ -86,7 +86,7 @@ pub struct State {
     pub live: bool,
     pub live_engine: bool,
     pub fix_said: &'static str,
-    /// A VIctory Suspect install is there and nothing of a player's is here yet.
+    /// A Scuba Private install is there and nothing of a player's is here yet.
     pub can_bring: bool,
     pub bring_engine: String,
     pub bring_bytes: u64,
@@ -94,12 +94,12 @@ pub struct State {
 }
 
 fn fresh(home: &Home) -> bool {
-    engine::installed(home).is_empty() && !home.data().join("suspect.toml").exists()
+    engine::installed(home).is_empty() && !home.data().join("scuba.toml").exists()
 }
 
 pub fn state(home: &Home, cfg: &Config) -> State {
     let mut s = State { fix: cfg.dlss5_fix, live: cfg.live_switches, live_engine: engine::chosen(home, cfg).is_some_and(|i| i.tag.contains(BUILT)), fix_said: fix_said(home), can_bring: false, bring_engine: String::new(), bring_bytes: 0, bring_shaders: 0 };
-    if let Some(from) = suspect().filter(|_| fresh(home)) {
+    if let Some(from) = scuba().filter(|_| fresh(home)) {
         let (files, tag) = plan(&from, home, false);
         s.can_bring = !files.is_empty();
         s.bring_engine = tag;
@@ -148,9 +148,9 @@ fn plan(from: &Home, to: &Home, shaders: bool) -> (Vec<(PathBuf, PathBuf, u64)>,
     (files, tag)
 }
 
-/// Copies a VIctory Suspect install into ours. The original is only read, and nothing here is written over.
+/// Copies a Scuba Private install into ours. The original is only read, and nothing here is written over.
 pub fn bring(home: &Home, shaders: bool, say: &dyn Fn(u64, u64)) -> Result<(), String> {
-    bring_from(&suspect().ok_or("bring_none")?, home, shaders, say)
+    bring_from(&scuba().ok_or("bring_none")?, home, shaders, say)
 }
 
 fn bring_from(from: &Home, home: &Home, shaders: bool, say: &dyn Fn(u64, u64)) -> Result<(), String> {
@@ -172,7 +172,7 @@ fn bring_from(from: &Home, home: &Home, shaders: bool, say: &dyn Fn(u64, u64)) -
             _ => to.to_path_buf(),
         }
     };
-    let settings = home.data().join("suspect.toml");
+    let settings = home.data().join("scuba.toml");
     let mut done = 0;
     let (last, first): (Vec<_>, Vec<_>) = files.into_iter().partition(|f| f.1 == settings);
     for (src, dst, size) in first {
@@ -256,7 +256,7 @@ mod tests {
             for file in [home::ENGINE_EXE, "SDL3.dll", "D3D12/D3D12Core.dll", "msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll"] {
                 std::fs::write(dir.join(file), tag).unwrap();
             }
-            let note = engine::Installed { tag: tag.into(), version: "2.0.1".into(), settings: "suspect.toml".into(), installed, ..engine::Installed::default() };
+            let note = engine::Installed { tag: tag.into(), version: "2.0.1".into(), settings: "scuba.toml".into(), installed, ..engine::Installed::default() };
             engine::note_installed(&dir, &note).unwrap();
         };
         let chosen = || engine::chosen(home, &Config::load(home)).unwrap().tag;
@@ -281,8 +281,8 @@ mod tests {
     #[test]
     fn the_games_hook_is_left_to_the_mods() {
         let vars = |live| variables(&Config { live_switches: live, ..Config::default() }).map(|(name, _)| name).collect::<Vec<_>>();
-        assert_eq!(vars(true), ["SUSPECT_NO_SPAWN_SPOT_HOOK", "SUSPECT_LIVE_SWITCHES"]);
-        assert_eq!(vars(false), ["SUSPECT_NO_SPAWN_SPOT_HOOK"]);
+        assert_eq!(vars(true), ["SCUBA_NO_SPAWN_SPOT_HOOK", "SCUBA_LIVE_SWITCHES"]);
+        assert_eq!(vars(false), ["SCUBA_NO_SPAWN_SPOT_HOOK"]);
     }
 
     #[test]
@@ -290,8 +290,8 @@ mod tests {
         let s = crate::home::scratch::Scratch::new("scuba-plan");
         let from = Home { root: s.0.root.join("theirs") };
         let to = Home { root: s.0.root.join("ours") };
-        for (path, text) in [("data/suspect.toml", "a"), ("data/suspect.toml.running", "b"), ("data/T/saves/x", "ccc"), ("mods/trainer.dll", "d"),
-            ("suspect-cache-2/dstorage/data.bin", "big"), ("suspect-cache-2/pipelines/00", "ee"), ("logs/x.log", "f")] {
+        for (path, text) in [("data/scuba.toml", "a"), ("data/scuba.toml.running", "b"), ("data/T/saves/x", "ccc"), ("mods/trainer.dll", "d"),
+            ("scuba-cache-2/dstorage/data.bin", "big"), ("scuba-cache-2/pipelines/00", "ee"), ("logs/x.log", "f")] {
             let p = from.root.join(path);
             std::fs::create_dir_all(p.parent().unwrap()).unwrap();
             std::fs::write(p, text).unwrap();
@@ -301,36 +301,36 @@ mod tests {
             n.sort();
             n
         };
-        assert_eq!(names(false), ["data/T/saves/x", "data/suspect.toml", "mods/trainer.dll"]);
-        assert_eq!(names(true), ["data/T/saves/x", "data/suspect.toml", "mods/trainer.dll", "suspect-cache-2/pipelines/00"]);
+        assert_eq!(names(false), ["data/T/saves/x", "data/scuba.toml", "mods/trainer.dll"]);
+        assert_eq!(names(true), ["data/T/saves/x", "data/scuba.toml", "mods/trainer.dll", "scuba-cache-2/pipelines/00"]);
         assert!(fresh(&to));
     }
 
     #[test]
-    fn a_suspect_install_is_copied_whole_and_left_as_it_was() {
+    fn a_scuba_install_is_copied_whole_and_left_as_it_was() {
         let s = crate::home::scratch::Scratch::new("scuba-bring");
         let from = Home { root: s.0.root.join("theirs") };
         let to = Home { root: s.0.root.join("ours") };
-        for (path, text) in [("versions/v1.1.0/victory-suspect.exe", "old"), ("versions/v2.0.1/victory-suspect.exe", "engine"), ("versions/v2.0.1/dlssnr/fp8/nvngx_dlssnr.dll", "nr"),
-            ("versions/v2.0.1/suspect-install.json", r#"{"tag":"v2.0.1","version":"2.0.1","source":"signed","exe_sha256":"","installed":1,"settings":"suspect.toml","missing":[]}"#),
-            ("data/suspect.toml", "[graphics]\ndlss_nr = false\n"), ("data/7952987A/saves/a/b", "save"), ("mods/worldsmith.dll", "mod"), ("suspect-cache-2/shaders/x", "shader"),
+        for (path, text) in [("versions/v1.1.0/scuba-engine.exe", "old"), ("versions/v2.0.1/scuba-engine.exe", "engine"), ("versions/v2.0.1/dlssnr/fp8/nvngx_dlssnr.dll", "nr"),
+            ("versions/v2.0.1/scuba-install.json", r#"{"tag":"v2.0.1","version":"2.0.1","source":"signed","exe_sha256":"","installed":1,"settings":"scuba.toml","missing":[]}"#),
+            ("data/scuba.toml", "[graphics]\ndlss_nr = false\n"), ("data/7952987A/saves/a/b", "save"), ("mods/worldsmith.dll", "mod"), ("scuba-cache-2/shaders/x", "shader"),
             ("launcher/config.json", r#"{"game_dir":"F:\\Game","selected":"v1.1.0","backups_dir":"C:\\x"}"#)] {
             let p = from.root.join(path);
             std::fs::create_dir_all(p.parent().unwrap()).unwrap();
             std::fs::write(p, text).unwrap();
         }
-        let mut locked = std::fs::metadata(from.versions().join("v2.0.1/victory-suspect.exe")).unwrap().permissions();
+        let mut locked = std::fs::metadata(from.versions().join("v2.0.1/scuba-engine.exe")).unwrap().permissions();
         locked.set_readonly(true);
-        std::fs::set_permissions(from.versions().join("v2.0.1/victory-suspect.exe"), locked).unwrap();
+        std::fs::set_permissions(from.versions().join("v2.0.1/scuba-engine.exe"), locked).unwrap();
         let mut before = Vec::new();
         walk(&from.root, &from.root, &|_| false, &mut before);
         let last = std::cell::Cell::new((0, 0));
         bring_from(&from, &to, true, &|d, t| last.set((d, t))).unwrap();
         assert!(last.get().0 == last.get().1 && last.get().1 > 0);
         let read = |p: &str| std::fs::read_to_string(to.root.join(p)).unwrap();
-        assert_eq!((read("versions/v2.0.1/victory-suspect.exe"), read("data/7952987A/saves/a/b"), read("mods/worldsmith.dll"), read("suspect-cache-2/shaders/x")), ("engine".into(), "save".into(), "mod".into(), "shader".into()));
+        assert_eq!((read("versions/v2.0.1/scuba-engine.exe"), read("data/7952987A/saves/a/b"), read("mods/worldsmith.dll"), read("scuba-cache-2/shaders/x")), ("engine".into(), "save".into(), "mod".into(), "shader".into()));
         assert!(!to.versions().join("v1.1.0").exists() && !to.downloads().join("bringing").exists());
-        assert!(!std::fs::metadata(to.versions().join("v2.0.1/victory-suspect.exe")).unwrap().permissions().readonly());
+        assert!(!std::fs::metadata(to.versions().join("v2.0.1/scuba-engine.exe")).unwrap().permissions().readonly());
         let cfg = Config::load(&to);
         assert_eq!((cfg.game_dir.as_str(), cfg.selected.as_str(), cfg.backups_dir.as_str(), cfg.dlss5_fix), ("F:\\Game", "v2.0.1", "", true));
         assert_eq!(bring_from(&from, &to, true, &|_, _| ()), Err("bring_not_fresh".into()));

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-r"""Says whether one build or switch is faster than another, from the engine's frame time files (SUSPECT_FRAME_TIMES).
+r"""Says whether one build or switch is faster than another, from the engine's frame time files (SCUBA_FRAME_TIMES).
 
     python scripts\pgo-compare.py noche1                      a session of measure-engine.py, by name or folder
     python scripts\pgo-compare.py --a a1.txt a2.txt --b b1.txt b2.txt [--same s1.txt s2.txt s3.txt s4.txt]

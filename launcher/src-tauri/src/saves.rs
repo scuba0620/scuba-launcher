@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The player's saved games. The runtime keeps them in folders below
-//! `VIctorySuspect\data\<title>\saves\<user>\<service>\<container>~<hash>`; the
+//! `ScubaPrivate2\data\<title>\saves\<user>\<service>\<container>~<hash>`; the
 //! story's containers are named `SARC` and four digits, `Player` is the
 //! profile and `SettingsProfileSettings` the game's own settings.
 //!
@@ -555,7 +555,7 @@ mod tests {
 
     fn scratch(name: &str) -> Places {
         let root = std::env::temp_dir().join(format!(
-            "victory-suspect-saves-{}-{name}",
+            "scuba-engine-saves-{}-{name}",
             std::process::id()
         ));
         let _ = std::fs::remove_dir_all(&root);
@@ -604,7 +604,7 @@ mod tests {
 
     #[test]
     fn should_not_copy_when_there_are_no_saves_yet() {
-        let root = std::env::temp_dir().join(format!("victory-suspect-saves-{}-empty", std::process::id()));
+        let root = std::env::temp_dir().join(format!("scuba-engine-saves-{}-empty", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let p = places(&root);
         assert_eq!(backup_before_version(&p, "v2.2.0", 1).unwrap(), None);

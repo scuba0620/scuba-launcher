@@ -4,7 +4,7 @@
 
 Start at the repository root with a clean Windows checkout. Install the Rust toolchain specified in [rust-toolchain.toml](../engine/rust-toolchain.toml), MSVC with the C++ tools, the Windows SDK with DXC and WebView2.
 
-Run [build-engine.ps1](../scripts/build-engine.ps1) and [build-launcher.ps1](../scripts/build-launcher.ps1) in PowerShell. Outputs go to build/engine and dist/launcher. These developer builds do not include the gameplay training step for the PGO release. See [engine credits](../engine/NOTICE.md), [launcher credits](../launcher/NOTICE.md) and [the VISE patch](../vise/suspect.patch).
+Run [build-engine.ps1](../scripts/build-engine.ps1) and [build-launcher.ps1](../scripts/build-launcher.ps1) in PowerShell. Outputs go to build/engine and dist/launcher. These developer builds do not include the gameplay training step for the PGO release. See [engine credits](../engine/NOTICE.md), [launcher credits](../launcher/NOTICE.md) and [the VISE patch](../vise/scuba.patch).
 
 Alternatively, download the [2.0.1 source archive](https://github.com/DKSus17/Suspect/releases/download/v2.0.1/VIctory-Suspect-v2.0.1-source.zip) and follow its root README. That tree includes the 2.0.1 engine, launcher, build scripts and VISE patch. The previous build instructions below apply to the 1.x tree.
 
@@ -15,7 +15,7 @@ Use Windows x64, PowerShell 7, Git, Visual Studio 2022 Build Tools with Desktop 
 **1.x archive**
 
 
-![VIctory Suspect · Development](media/dev.svg)
+![Scuba Private · Development](media/dev.svg)
 
 [Home](../README.md)  ·  [Guides](README.md)  ·  [Releases](https://github.com/DKSus17/Suspect/releases)
 

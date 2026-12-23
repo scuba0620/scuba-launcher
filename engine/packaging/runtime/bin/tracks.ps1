@@ -1,6 +1,6 @@
 # Multi-track remote downloads are disabled on this package.
 
-$TrackNames = @{ rc = 'suspect experimental'; experimental = 'suspect experimental' }
+$TrackNames = @{ rc = 'scuba experimental'; experimental = 'scuba experimental' }
 $RollbackKeep = 0
 
 function Get-BuildTrack([string]$version) { 'rc' }
@@ -15,9 +15,9 @@ function Get-SuggestedBuildsFolder([string]$root) { $root }
 function New-TrackFolderPath([string]$track, [string]$version, [bool]$ownFolder) { $root }
 function Copy-PlayerFiles([string]$from, [string]$to) { }
 function Get-SharedCache([string]$root, [string]$preset = '', [string]$localAppData = $env:LOCALAPPDATA) {
-    if ($preset) { return @($preset, "SUSPECT_CACHE_DIR set before the launch, kept as it is ($preset)") }
+    if ($preset) { return @($preset, "SCUBA_CACHE_DIR set before the launch, kept as it is ($preset)") }
     if ($localAppData) {
-        $shared = Join-Path (Join-Path $localAppData 'VIctorySuspect') 'cache-v06'
+        $shared = Join-Path (Join-Path $localAppData 'ScubaPrivate2') 'cache-v06'
         try {
             [void][IO.Directory]::CreateDirectory($shared)
             $probe = Join-Path $shared ('.write-test-' + [guid]::NewGuid())
@@ -60,7 +60,7 @@ function Move-LegacyCache([string]$from, [string]$to, $sameDrive = $null, [hasht
     $fromReal = Resolve-RealPath $fromFull
     $toReal = Resolve-RealPath $toFull
     if ($fromReal -eq $toReal) { return }
-    $copiedMark = Join-Path $fromFull '.suspect-copied'
+    $copiedMark = Join-Path $fromFull '.scuba-copied'
     if ((Test-Path -LiteralPath $copiedMark -PathType Leaf) -and ([IO.File]::ReadAllText($copiedMark) -eq $toReal)) { return }
     $scopes = @(Get-PackScopes $fromFull)
     if (-not $scopes.Count -and -not @(Get-MissingCacheItems $fromFull $toFull | Where-Object { $_.From -ne $copiedMark }).Count) { return }
@@ -73,7 +73,7 @@ function Move-LegacyCache([string]$from, [string]$to, $sameDrive = $null, [hasht
     try {
         [void][IO.Directory]::CreateDirectory($toFull)
         try {
-            $lock = [IO.FileStream]::new((Join-Path $toFull '.suspect-migrate.lock'), [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None, 1, [IO.FileOptions]::DeleteOnClose)
+            $lock = [IO.FileStream]::new((Join-Path $toFull '.scuba-migrate.lock'), [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None, 1, [IO.FileOptions]::DeleteOnClose)
         } catch {
             $outcome.Refused = $true
             return "shader cache: another launcher is moving a cache into $toFull, so $fromFull is left for the next launch"

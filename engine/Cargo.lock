@@ -564,6 +564,223 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e1cf6437eb19a8f4a6cc0f7dca544973b0b78843adbfeb3683d1a94a0024a294"
 
 [[package]]
+name = "scuba"
+version = "2.0.1"
+dependencies = [
+ "anyhow",
+ "blake3",
+ "clap",
+ "iced-x86",
+ "memchr",
+ "mimalloc",
+ "scuba-core",
+ "scuba-game",
+ "scuba-gpu",
+ "scuba-hle",
+ "scuba-loader",
+ "scuba-pe",
+ "scuba-pipeline",
+ "scuba-recomp",
+ "scuba-settings-core",
+ "scuba-shader",
+ "scuba-tracy",
+ "scuba-weather",
+ "tracing",
+ "walkdir",
+ "windows-sys",
+]
+
+[[package]]
+name = "scuba-core"
+version = "2.0.1"
+dependencies = [
+ "anyhow",
+ "thiserror",
+ "tracing",
+ "tracing-subscriber",
+ "windows-sys",
+]
+
+[[package]]
+name = "scuba-deflate"
+version = "2.0.1"
+dependencies = [
+ "cc",
+]
+
+[[package]]
+name = "scuba-formats"
+version = "2.0.1"
+
+[[package]]
+name = "scuba-game"
+version = "2.0.1"
+dependencies = [
+ "memchr",
+ "scuba-core",
+ "scuba-formats",
+ "scuba-loader",
+ "thiserror",
+ "tracing",
+ "windows-sys",
+ "zlib-rs",
+]
+
+[[package]]
+name = "scuba-gpu"
+version = "2.0.1"
+dependencies = [
+ "anyhow",
+ "blake3",
+ "cc",
+ "scuba-core",
+ "scuba-formats",
+ "scuba-ingame-ui",
+ "scuba-pipeline",
+ "scuba-shader",
+ "scuba-tracy",
+ "scuba-ui",
+ "scuba-ui-d3d12",
+ "tracing",
+ "unicode-ident",
+ "windows",
+ "windows-sys",
+ "zlib-rs",
+]
+
+[[package]]
+name = "scuba-hle"
+version = "2.0.1"
+dependencies = [
+ "blake3",
+ "loom",
+ "opus-pure",
+ "scuba-core",
+ "scuba-deflate",
+ "scuba-formats",
+ "scuba-game",
+ "scuba-gpu",
+ "scuba-ingame-ui",
+ "scuba-loader",
+ "scuba-pe",
+ "scuba-settings-core",
+ "scuba-tracy",
+ "tracing",
+ "windows",
+ "windows-sys",
+ "zlib-rs",
+]
+
+[[package]]
+name = "scuba-ingame-ui"
+version = "2.0.1"
+dependencies = [
+ "scuba-settings-core",
+ "scuba-ui",
+]
+
+[[package]]
+name = "scuba-loader"
+version = "2.0.1"
+dependencies = [
+ "anyhow",
+ "blake3",
+ "iced-x86",
+ "scuba-core",
+ "scuba-pe",
+ "scuba-tracy",
+ "thiserror",
+ "tracing",
+ "windows-sys",
+]
+
+[[package]]
+name = "scuba-pe"
+version = "2.0.1"
+dependencies = [
+ "object",
+ "thiserror",
+]
+
+[[package]]
+name = "scuba-pipeline"
+version = "2.0.1"
+dependencies = [
+ "anyhow",
+ "blake3",
+ "scuba-core",
+ "scuba-tracy",
+ "tracing",
+ "zlib-rs",
+]
+
+[[package]]
+name = "scuba-recomp"
+version = "2.0.1"
+dependencies = [
+ "blake3",
+ "scuba-loader",
+ "tracing",
+ "windows-sys",
+]
+
+[[package]]
+name = "scuba-settings-core"
+version = "0.1.0"
+
+[[package]]
+name = "scuba-shader"
+version = "2.0.1"
+dependencies = [
+ "blake3",
+ "scuba-tracy",
+ "thiserror",
+ "unicode-ident",
+ "windows",
+ "windows-sys",
+ "zlib-rs",
+]
+
+[[package]]
+name = "scuba-tracy"
+version = "2.0.1"
+dependencies = [
+ "tracy-client",
+ "tracy-client-sys",
+ "windows-sys",
+]
+
+[[package]]
+name = "scuba-ui"
+version = "2.0.1"
+dependencies = [
+ "bytemuck",
+ "fontdue",
+ "png",
+ "sha2",
+]
+
+[[package]]
+name = "scuba-ui-d3d12"
+version = "2.0.1"
+dependencies = [
+ "bytemuck",
+ "scuba-ui",
+ "sha2",
+ "windows",
+]
+
+[[package]]
+name = "scuba-weather"
+version = "2.0.1"
+dependencies = [
+ "cc",
+ "scuba-loader",
+ "tracing",
+ "windows-sys",
+]
+
+[[package]]
 name = "sha2"
 version = "0.10.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -606,223 +823,6 @@ name = "strsim"
 version = "0.11.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7da8b5736845d9f2fcb837ea5d9e2628564b3b043a70948a3f0b778838c5fb4f"
-
-[[package]]
-name = "suspect"
-version = "2.0.1"
-dependencies = [
- "anyhow",
- "blake3",
- "clap",
- "iced-x86",
- "memchr",
- "mimalloc",
- "suspect-core",
- "suspect-game",
- "suspect-gpu",
- "suspect-hle",
- "suspect-loader",
- "suspect-pe",
- "suspect-pipeline",
- "suspect-recomp",
- "suspect-settings-core",
- "suspect-shader",
- "suspect-tracy",
- "suspect-weather",
- "tracing",
- "walkdir",
- "windows-sys",
-]
-
-[[package]]
-name = "suspect-core"
-version = "2.0.1"
-dependencies = [
- "anyhow",
- "thiserror",
- "tracing",
- "tracing-subscriber",
- "windows-sys",
-]
-
-[[package]]
-name = "suspect-deflate"
-version = "2.0.1"
-dependencies = [
- "cc",
-]
-
-[[package]]
-name = "suspect-formats"
-version = "2.0.1"
-
-[[package]]
-name = "suspect-game"
-version = "2.0.1"
-dependencies = [
- "memchr",
- "suspect-core",
- "suspect-formats",
- "suspect-loader",
- "thiserror",
- "tracing",
- "windows-sys",
- "zlib-rs",
-]
-
-[[package]]
-name = "suspect-gpu"
-version = "2.0.1"
-dependencies = [
- "anyhow",
- "blake3",
- "cc",
- "suspect-core",
- "suspect-formats",
- "suspect-ingame-ui",
- "suspect-pipeline",
- "suspect-shader",
- "suspect-tracy",
- "suspect-ui",
- "suspect-ui-d3d12",
- "tracing",
- "unicode-ident",
- "windows",
- "windows-sys",
- "zlib-rs",
-]
-
-[[package]]
-name = "suspect-hle"
-version = "2.0.1"
-dependencies = [
- "blake3",
- "loom",
- "opus-pure",
- "suspect-core",
- "suspect-deflate",
- "suspect-formats",
- "suspect-game",
- "suspect-gpu",
- "suspect-ingame-ui",
- "suspect-loader",
- "suspect-pe",
- "suspect-settings-core",
- "suspect-tracy",
- "tracing",
- "windows",
- "windows-sys",
- "zlib-rs",
-]
-
-[[package]]
-name = "suspect-ingame-ui"
-version = "2.0.1"
-dependencies = [
- "suspect-settings-core",
- "suspect-ui",
-]
-
-[[package]]
-name = "suspect-loader"
-version = "2.0.1"
-dependencies = [
- "anyhow",
- "blake3",
- "iced-x86",
- "suspect-core",
- "suspect-pe",
- "suspect-tracy",
- "thiserror",
- "tracing",
- "windows-sys",
-]
-
-[[package]]
-name = "suspect-pe"
-version = "2.0.1"
-dependencies = [
- "object",
- "thiserror",
-]
-
-[[package]]
-name = "suspect-pipeline"
-version = "2.0.1"
-dependencies = [
- "anyhow",
- "blake3",
- "suspect-core",
- "suspect-tracy",
- "tracing",
- "zlib-rs",
-]
-
-[[package]]
-name = "suspect-recomp"
-version = "2.0.1"
-dependencies = [
- "blake3",
- "suspect-loader",
- "tracing",
- "windows-sys",
-]
-
-[[package]]
-name = "suspect-settings-core"
-version = "0.1.0"
-
-[[package]]
-name = "suspect-shader"
-version = "2.0.1"
-dependencies = [
- "blake3",
- "suspect-tracy",
- "thiserror",
- "unicode-ident",
- "windows",
- "windows-sys",
- "zlib-rs",
-]
-
-[[package]]
-name = "suspect-tracy"
-version = "2.0.1"
-dependencies = [
- "tracy-client",
- "tracy-client-sys",
- "windows-sys",
-]
-
-[[package]]
-name = "suspect-ui"
-version = "2.0.1"
-dependencies = [
- "bytemuck",
- "fontdue",
- "png",
- "sha2",
-]
-
-[[package]]
-name = "suspect-ui-d3d12"
-version = "2.0.1"
-dependencies = [
- "bytemuck",
- "sha2",
- "suspect-ui",
- "windows",
-]
-
-[[package]]
-name = "suspect-weather"
-version = "2.0.1"
-dependencies = [
- "cc",
- "suspect-loader",
- "tracing",
- "windows-sys",
-]
 
 [[package]]
 name = "syn"

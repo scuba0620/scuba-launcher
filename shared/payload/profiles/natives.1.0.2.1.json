@@ -1346,7 +1346,7 @@
     },
     {
       "hash": "0x3020D780C1CFFDD7",
-      "name": "AUDIO::_QUEUE_LAW_REPORT_SUSPECT_VEHICLE",
+      "name": "AUDIO::_QUEUE_LAW_REPORT_SCUBA_VEHICLE",
       "rva": "0x04BF7830"
     },
     {
@@ -8706,7 +8706,7 @@
     },
     {
       "hash": "0x6FD10A05F266475D",
-      "name": "LAW::_ARE_LAW_AWARE_OF_INCIDENT_SUSPECT",
+      "name": "LAW::_ARE_LAW_AWARE_OF_INCIDENT_SCUBA",
       "rva": "0x03E82B70"
     },
     {
@@ -9106,7 +9106,7 @@
     },
     {
       "hash": "0xD9B76CBFB7A7D4EB",
-      "name": "LAW::_IS_SUSPECT_VISIBLE",
+      "name": "LAW::_IS_SCUBA_VISIBLE",
       "rva": "0x04BD2310"
     },
     {

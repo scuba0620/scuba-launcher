@@ -27,7 +27,7 @@ function say(key, ...args) {
   const pair = TEXT[key];
   if (!pair) return key;
   // A number and its unit stay in one line.
-  return (window.SUSPECT_LOCALES?.[lang]?.[key] || pair[lang === 'es' ? 1 : 0]).replace(/\{(\d)\}/g, (_, i) => args[i] ?? '').replace(/(\d) (?=(?:[KMG]B|FPS|ms|Hz)\b)/g, '$1\u00a0');
+  return (window.SCUBA_LOCALES?.[lang]?.[key] || pair[lang === 'es' ? 1 : 0]).replace(/\{(\d)\}/g, (_, i) => args[i] ?? '').replace(/(\d) (?=(?:[KMG]B|FPS|ms|Hz)\b)/g, '$1\u00a0');
 }
 const has = (key) => key in TEXT;
 const locale = () => (lang === 'en' ? 'en-GB' : document.documentElement.lang);
@@ -362,9 +362,9 @@ const toggle = (key, name, sub) => optionRow(say(name), sub && say(sub), h('inpu
 
 const PAGES = {};
 
-const working = () => ['preparing', 'running'].includes(S.engine.state) || S.boot.running === 'suspect';
+const working = () => ['preparing', 'running'].includes(S.engine.state) || S.boot.running === 'scuba';
 /** The game itself is open. Before that its shaders are made, and the launcher's song may go on. */
-const gameOpen = () => S.engine.state === 'running' || (S.engine.state !== 'preparing' && S.boot.running === 'suspect');
+const gameOpen = () => S.engine.state === 'running' || (S.engine.state !== 'preparing' && S.boot.running === 'scuba');
 
 function eta(s) {
   if (s == null) return '';
@@ -439,7 +439,7 @@ function playText() {
   const b = S.boot;
   if (S.engine.state === 'preparing') return say(toml() ? 'play_build' : 'play_first');
   if (working()) return say('play_running');
-  if (S.copying) return 'Copying your setup. Victory Suspect is only read.';
+  if (S.copying) return 'Copying your setup. Scuba Private is only read.';
   if (S.down) return say('downloading', S.down.what);
   if (!b.chosen && (b.updates_configured || b.engine_online)) {
     const release = recommended() || b.engine_online;
@@ -634,7 +634,7 @@ function filesPanel() {
       btn(say('files_zip'), () => addFiles(false), b.chosen ? 'primary' : '', { disabled: !b.chosen }), btn(say('files_folder'), () => addFiles(true), '', { disabled: !b.chosen })));
 }
 
-/** Where Intel's files go: the launcher sets no SUSPECT_XESS_PATH, so the engine looks in `xess\` beside its program. */
+/** Where Intel's files go: the launcher sets no SCUBA_XESS_PATH, so the engine looks in `xess\` beside its program. */
 function xessPanel() {
   const b = S.boot;
   return panel(say('v_xess'), say('xess_note'), b.chosen && h('p', { class: 'path', style: 'margin-bottom:12px' }, `${b.home}\\versions\\${b.chosen}\\xess`),
@@ -699,7 +699,7 @@ const profileSince = (p) => Object.keys(p.set).map((k) => S.boot.experiments.fin
 const chosenVersion = () => S.boot.engines.find((e) => e.tag === S.boot.chosen)?.version;
 // A benchmark side: its profile's switches, and the others empty, so that one the player chose is not in that run.
 const profileSide = (p) => Object.fromEntries(profileKeys().map((k) => [k, p.set[k] || '']));
-const translates = (p) => 'SUSPECT_SHADER_PACK_101' in p.set;
+const translates = (p) => 'SCUBA_SHADER_PACK_101' in p.set;
 
 function profilePanel() {
   const now = profileNow();
@@ -716,7 +716,7 @@ function profilePanel() {
     since && !versionAtLeast(chosenVersion(), since) && h('p', { class: 'note', style: 'margin-top:6px;color:var(--warn)' }, say('pf_old', since)));
 }
 
-/** The comparison of an engine with suspect.toml: one of VIctory Suspect's own options by its variable, which takes
+/** The comparison of an engine with scuba.toml: one of Scuba Private's own options by its variable, which takes
  * the option's own words, two engines, or any other variable of the engine. */
 function benchFormToml() {
   // What F9 shows and the controllers do not change the measure.
@@ -745,7 +745,7 @@ function benchFormToml() {
   return panel(say('bench_new'), null, h('div', { class: 'form' }, field(say('bench_what'), seg('what', [['option', say('bench_w_option')], ['engine', say('bench_w_engine')], ['variable', say('bench_w_variable')]]), true),
     f.what === 'option' && [pick('o', say('bench_option'), rows.map((r) => [r.id, optionName(r)]), () => { f.a = ''; }, true), pick('a', 'A', words), pick('b', 'B', words)],
     f.what === 'engine' && [pick('ea', `${say('engine')} A`, tags.map((v) => [v, v])), pick('eb', `${say('engine')} B`, tags.map((v) => [v, v]))],
-    f.what === 'variable' && [text('x', say('var_name'), 'SUSPECT_…', true), text('xa', 'A', say('bench_without')), text('xb', 'B', say('bench_without'))],
+    f.what === 'variable' && [text('x', say('var_name'), 'SCUBA_…', true), text('xa', 'A', say('bench_without')), text('xb', 'B', say('bench_without'))],
     field(say('bench_order'), seg('order', [['abba', 'ABBA'], ['ab', 'AB']])), field(say('bench_cache'), seg('cache', [['warm', say('bench_warm')], ['cold', say('bench_cold')]])),
     number('skip_s', 'bench_skip', 0, 600), number('length_s', 'bench_length', 30, 1800), number('rounds', 'bench_rounds', 1, 6), text('name', say('bench_name')), text('route', say('bench_route'), say('bench_route_ph'), true)),
   f.cache === 'cold' && h('p', { class: 'note', style: 'margin-bottom:12px' }, say('bench_cold_note')), btn(say('bench_create'), create, 'primary'));
@@ -772,7 +772,7 @@ function benchForm() {
     const B = { name: 'B', set: {}, engine: '' };
     let title = '';
     if (f.what === 'switch') { B.set[f.x] = f.v; title = say(`x_${f.x}`); }
-    if (f.what === 'guard') { A.set.SUSPECT_NV_VRAM_GUARD = '0'; B.set.SUSPECT_NV_VRAM_GUARD = '1'; title = 'VRAM Guard'; }
+    if (f.what === 'guard') { A.set.SCUBA_NV_VRAM_GUARD = '0'; B.set.SCUBA_NV_VRAM_GUARD = '1'; title = 'VRAM Guard'; }
     if (f.what === 'profile' && pa && pb) { A.set = profileSide(pa); B.set = profileSide(pb); title = `${say(`pf_${pa.key}`)} / ${say(`pf_${pb.key}`)}`; }
     if (f.what === 'engine') { A.engine = f.ea || tags[0]?.[0] || ''; B.engine = f.eb || tags[1]?.[0] || ''; title = `${A.engine} / ${B.engine}`; }
     const plan = { name: f.name.trim() || title, route: f.route.trim(), variants: [A, B], order: f.order, cache: f.cache, skip_s: f.skip_s, length_s: f.length_s };
@@ -966,7 +966,7 @@ async function checkUpdates(quiet = false) {
 function downPanel() {
   if (!S.down) return null;
   const { what, done, total } = S.down;
-  const text = S.copying ? 'Copying from Victory Suspect' : say('downloading', what);
+  const text = S.copying ? 'Copying from Scuba Private' : say('downloading', what);
   const pct = total > 0 ? Math.min(100, Math.max(0, done * 100 / total)) : 0;
   return h('div', { id: 'down', class:'vu-progress' },
     h('div', { class:'spread note num' }, h('span', null, text), h('span', null, total > 0 ? bytes(done)+' / '+bytes(total) : bytes(done))),
@@ -1066,7 +1066,7 @@ function updateControls() {
   const b=S.boot;
   return h('section',{class:'panel vu-hub'},
     h('div',{class:'spread'},
-      h('div',null,h('h2',null,say('v_updates')),h('bdi',{class:'note'},'GitHub · DKSus17/Suspect')),
+      h('div',null,h('h2',null,say('v_updates')),h('bdi',{class:'note'},'GitHub · DKSus17/Scuba')),
       b.updates_configured && btn(say(releases.checking ? 'v_checking' : 'v_github'),()=>checkUpdates(), 'primary',
         {id:'vu-check',disabled:releaseBusy()})),
     b.updates_configured && optionRow(say('v_channel'),null,h('div',{class:'seg'},
@@ -1213,7 +1213,7 @@ async function makeZip(dump) {
   }
 }
 
-/** A setting of a session: an option of suspect.toml by its id, or a row of the earlier engines. */
+/** A setting of a session: an option of scuba.toml by its id, or a row of the earlier engines. */
 const settingWord = (key, word) => (OPTION_TEXT[key] ? wordOf(optionById(key) || { id: key }, word) : value(word));
 
 function comparePanel(c, two) {
@@ -1272,7 +1272,7 @@ function menuPanel(tag, status) {
     return problem ? ['warn', say('mm_stuck')] : null;
   };
   const [level, text] = line() || [];
-  return panel('SUSPECT Menu', say('mm_about'),
+  return panel('SCUBA Menu', say('mm_about'),
     optionRow(say('mm_switch'), say('mm_switch_sub'), h('input', { type: 'checkbox', class: 'switch', checked: on, onchange: async (e) => {
       const want = e.target.checked;
       await save((c) => { c.mod_menu = want; });
@@ -1414,7 +1414,7 @@ const foldersPanel = () => panel(say('s_folders'), null, h('p', { class: 'path',
 
 function aboutPanel() {
   const b = S.boot;
-  return panel(say('s_about'), null, ['about_1', 'about_2', 'about_3'].map((k) => h('p', { class: 'sub', style: 'margin-top:8px' }, say(k))), h('p', { class: 'note num', style: 'margin-top:10px' }, `Scuba Private ${SCUBA} (from VIctory Suspect ${b.label || b.version})${b.chosen ? ` · ${say('engine')} ${b.chosen}` : ''}`));
+  return panel(say('s_about'), null, ['about_1', 'about_2', 'about_3'].map((k) => h('p', { class: 'sub', style: 'margin-top:8px' }, say(k))), h('p', { class: 'note num', style: 'margin-top:10px' }, `Scuba Private ${SCUBA} (from Scuba Private ${b.label || b.version})${b.chosen ? ` · ${say('engine')} ${b.chosen}` : ''}`));
 }
 
 PAGES.settings = async () => [head('settings'), h('div', { class: 'stack' }, launcherPanel(), await quickPanel(), addonsPanel(), S.boot.chosen && optionPanels('settings'), foldersPanel(), aboutPanel())];
@@ -1431,7 +1431,7 @@ PAGES.discord = async () => {
 // ---- frame ----
 
 const ORDER = ['play', 'graphics', 'display', 'nvidia', 'performance', 'mods', 'bench', 'pc', 'saves', 'achievements', 'storage', 'versions', 'diag', 'news', 'settings', 'controls', 'overlay', 'options', 'presets', 'discord'];
-/** Pages of what only the engines with suspect.toml have. */
+/** Pages of what only the engines with scuba.toml have. */
 const TOML_ONLY = ['display', 'achievements', 'controls', 'overlay', 'options', 'presets'];
 /** Pages that are the options of an engine: without one there is nothing to choose. */
 const NEEDS_ENGINE = ['graphics', 'nvidia', 'performance'];
@@ -1580,7 +1580,7 @@ function garage(page,parts){
  if(page==='news'){
    const fresh=toml()?[['options',say('nav_options'),say('news_options')],['achievements',say('nav_achievements'),say('news_achievements')],['pc',say('nav_pc'),say('news_pc')]]
      :[['graphics','PS5 Pro',say('pd_ps5-pro')],['nvidia','70%',say('v_70%')],['mods','Spotify Radio & VI Emotes',say('cm_title')]];
-   content.prepend(h('div',{class:'g-news'},h('h2',null,'VIctory Suspect '+String(S.boot.version).replace('-beta',' Beta')),
+   content.prepend(h('div',{class:'g-news'},h('h2',null,'Scuba Private '+String(S.boot.version).replace('-beta',' Beta')),
      ...fresh.map(([p,k,d])=>h('button',{type:'button',onclick:()=>go(p)},icon(p),h('span',null,h('strong',null,k),h('small',null,d)),h('i',{class:'vs-chevron'})))));
  }
  return [h('section',{class:'g-inner'},heading,tabs,content)];
@@ -1719,9 +1719,9 @@ async function draw(top) {
   S.musicLit?.();
   if(page==='play' && !S.musicInit) initMusic();
   if (!top) el.style.animation = 'none';
-  const previous = !top && window.SuspectMotion.capture();
+  const previous = !top && window.ScubaMotion.capture();
   main.replaceChildren(el);
-  window.SuspectMotion.mount(main, previous);
+  window.ScubaMotion.mount(main, previous);
   main.scrollTop = at;
   if(innerAt&&main.querySelector('.g-scroll'))main.querySelector('.g-scroll').scrollTop=innerAt;
   const back = used && main.querySelector(`[data-focus="${CSS.escape(used)}"]`);
@@ -1769,7 +1769,7 @@ async function start() {
   T.event.listen('session', ({ payload }) => { S.open = payload.id; });
   T.event.listen('download', ({ payload }) => {
     // The last word of a copy may come after its end.
-    if (payload.what === 'VIctory Suspect' && !S.copying) return;
+    if (payload.what === 'Scuba Private' && !S.copying) return;
     S.down = payload;
     if ($('down')) $('down').replaceWith(downPanel());
   });

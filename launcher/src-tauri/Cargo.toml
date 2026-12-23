@@ -4,7 +4,7 @@ version = "2.0.1"
 edition = "2021"
 license = "GPL-3.0-or-later"
 description = "Scuba Private"
-authors = ["Suspect"]
+authors = ["Scuba"]
 
 # Its own workspace: not part of the engine's.
 [workspace]
@@ -30,7 +30,7 @@ tokio = { version = "1", features = ["fs", "io-util", "time", "sync"] }
 # Update manifests are signed (Ed25519): the launcher only verifies.
 ed25519-dalek = { version = "2", default-features = false, features = ["std"] }
 # The settings file of the engine: its options, their words and what they give on a card, in the engine's own code.
-suspect-settings-core = { path = "../../engine/crates/suspect-settings-core" }
+scuba-settings-core = { path = "../../engine/crates/scuba-settings-core" }
 
 [target.'cfg(windows)'.dependencies]
 # PC facts (DXGI, D3D12 feature checks, display mode, memory, registry, disk), the engine's process and the large pages right (LSA): Windows' own APIs.

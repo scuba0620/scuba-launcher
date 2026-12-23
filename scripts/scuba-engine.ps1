@@ -13,7 +13,7 @@ function Stop-With($text) { Write-Host ''; Write-Host $text -ForegroundColor Yel
 
 # What the engine runs with (NVIDIA's files and the rest) comes from the official version.
 $from = Join-Path $versions 'v2.0.1'
-if (!(Test-Path -LiteralPath (Join-Path $from 'victory-suspect.exe'))) { Stop-With "The official engine v2.0.1 is not in $versions. Install it in Scuba Private first." }
+if (!(Test-Path -LiteralPath (Join-Path $from 'scuba-engine.exe'))) { Stop-With "The official engine v2.0.1 is not in $versions. Install it in Scuba Private first." }
 
 $rustup = if ($env:RUSTUP_HOME) { $env:RUSTUP_HOME } else { Join-Path $env:USERPROFILE '.rustup' }
 $rust = Join-Path $rustup 'toolchains\1.98.1-x86_64-pc-windows-msvc\bin'
@@ -41,12 +41,12 @@ $started = Get-Date
 Push-Location $engine
 try {
     # cmd joins the two outputs: in Windows PowerShell each line of cargo's would be an error otherwise.
-    cmd /d /c "cargo build --profile $profileName --locked --target x86_64-pc-windows-msvc -p suspect 2>&1" | Tee-Object -FilePath $log
+    cmd /d /c "cargo build --profile $profileName --locked --target x86_64-pc-windows-msvc -p scuba 2>&1" | Tee-Object -FilePath $log
     $code = $LASTEXITCODE
 } finally { Pop-Location }
 if ($code) { Stop-With "The build stopped. What it said is in $log" }
 
-$exe = Join-Path $target "x86_64-pc-windows-msvc\$profileName\victory-suspect.exe"
+$exe = Join-Path $target "x86_64-pc-windows-msvc\$profileName\scuba-engine.exe"
 if (!(Test-Path -LiteralPath $exe)) { Stop-With "The build made no $exe" }
 
 $tag = "v2.0.1-scuba.$(Get-Date -Format 'yyyyMMdd-HHmm')"
@@ -55,19 +55,19 @@ $making = Join-Path $versions "making-$PID"
 Write-Host ''
 Write-Host "Putting it in $to"
 New-Item -ItemType Directory -Force $making | Out-Null
-Get-ChildItem -LiteralPath $from -Force | Where-Object { $_.Name -notin @('logs', 'victory-suspect.exe', 'victory-suspect-znver5.exe', 'suspect-install.json', 'build-info.json', 'SOURCE.txt') } |
+Get-ChildItem -LiteralPath $from -Force | Where-Object { $_.Name -notin @('logs', 'scuba-engine.exe', 'scuba-engine-znver5.exe', 'scuba-install.json', 'build-info.json', 'SOURCE.txt') } |
     ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $making -Recurse -Force }
-Copy-Item -LiteralPath $exe -Destination (Join-Path $making 'victory-suspect.exe')
-$pdb = Join-Path $target "x86_64-pc-windows-msvc\$profileName\victory_suspect.pdb"
-if (Test-Path -LiteralPath $pdb) { Copy-Item -LiteralPath $pdb -Destination (Join-Path $making 'victory-suspect.pdb') }
+Copy-Item -LiteralPath $exe -Destination (Join-Path $making 'scuba-engine.exe')
+$pdb = Join-Path $target "x86_64-pc-windows-msvc\$profileName\scuba_engine.pdb"
+if (Test-Path -LiteralPath $pdb) { Copy-Item -LiteralPath $pdb -Destination (Join-Path $making 'scuba-engine.pdb') }
 
-$sha = (Get-FileHash -LiteralPath (Join-Path $making 'victory-suspect.exe') -Algorithm SHA256).Hash.ToLowerInvariant()
+$sha = (Get-FileHash -LiteralPath (Join-Path $making 'scuba-engine.exe') -Algorithm SHA256).Hash.ToLowerInvariant()
 # The same word for its shaders as the official engine: nothing that makes them is changed, so its cache goes on.
-$official = Get-Content -LiteralPath (Join-Path $from 'suspect-install.json') -Raw | ConvertFrom-Json
+$official = Get-Content -LiteralPath (Join-Path $from 'scuba-install.json') -Raw | ConvertFrom-Json
 $now = [long]([DateTime]::UtcNow - [DateTime]'1970-01-01').TotalSeconds
-$note = [ordered]@{ tag = $tag; version = '2.0.1'; source = 'local'; exe_sha256 = $sha; installed = $now; settings = 'suspect.toml'; shaders = [string]$official.shaders }
-$info = [ordered]@{ project = 'victory-suspect'; version = '2.0.1'; commit = 'scuba-private'; dirty = $false; cpuTarget = 'x86-64-v3'; profile = $profileName; sha256 = $sha; built = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ'); tag = 'scuba'; shaders = [string]$official.shaders }
-[IO.File]::WriteAllText((Join-Path $making 'suspect-install.json'), ($note | ConvertTo-Json))
+$note = [ordered]@{ tag = $tag; version = '2.0.1'; source = 'local'; exe_sha256 = $sha; installed = $now; settings = 'scuba.toml'; shaders = [string]$official.shaders }
+$info = [ordered]@{ project = 'scuba-engine'; version = '2.0.1'; commit = 'scuba-private'; dirty = $false; cpuTarget = 'x86-64-v3'; profile = $profileName; sha256 = $sha; built = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ'); tag = 'scuba'; shaders = [string]$official.shaders }
+[IO.File]::WriteAllText((Join-Path $making 'scuba-install.json'), ($note | ConvertTo-Json))
 [IO.File]::WriteAllText((Join-Path $making 'build-info.json'), ($info | ConvertTo-Json))
 Move-Item -LiteralPath $making -Destination $to
 

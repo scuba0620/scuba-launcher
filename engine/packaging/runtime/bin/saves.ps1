@@ -1,18 +1,18 @@
 # Game saves from other builds (the launcher's Setup tab: Import saves...).
-# Every suspect build keeps the game's saves the same way: <data>\<title_id>\saves\0009000000000001\<config>\
+# Every scuba build keeps the game's saves the same way: <data>\<title_id>\saves\0009000000000001\<config>\
 # <container>~<hash>\v<N>\..., with the game's persistent local storage beside it (<data>\<title_id>\storage).
 # Older builds / forks (including older installations) may also hold legacy un-hashed containers (<container>\.display + blobs),
-# which suspect migrates automatically on load. Known places:
-#   %LOCALAPPDATA%\VIctorySuspect\data           suspect's default data directory
-#   %LOCALAPPDATA%\VIctorySuspect-launcher\launcher.ini   custom launcher custom data_dir, if set (or SUSPECT_LAUNCHER_DIR)
-#   %LOCALAPPDATA%\<other>\data        any other fork that keeps suspect's layout under its own name
+# which scuba migrates automatically on load. Known places:
+#   %LOCALAPPDATA%\ScubaPrivate2\data           scuba's default data directory
+#   %LOCALAPPDATA%\ScubaPrivate2-launcher\launcher.ini   custom launcher custom data_dir, if set (or SCUBA_LAUNCHER_DIR)
+#   %LOCALAPPDATA%\<other>\data        any other fork that keeps scuba's layout under its own name
 #   <install>\data                     packages that keep data beside themselves (portable packages), looked for near this install, on the Desktop, in
 #                                      Downloads and Documents, and beside the game's folder
 #   <this install>\data\<title_id>\save-backups\<time>   the saves an earlier import here replaced
 # An import replaces this install's saves (and storage, when the source has it); what it replaces goes to
 # save-backups first. If this install already has its own game profile settings (SettingsProfileSettings*),
 # those stay this install's; on a fresh install with none yet, the imported SettingsProfileSettings* is kept
-# so the game does not reset initial brightness/minimap setup screens (suspect's settings.ini is never touched).
+# so the game does not reset initial brightness/minimap setup screens (scuba's settings.ini is never touched).
 
 function Get-SaveTitleId([string]$RootDir = '', [string]$GameDir = '') {
     if (Get-Command Get-TitleId -ErrorAction SilentlyContinue) {
@@ -131,7 +131,7 @@ function Get-SaveSlots([string]$saves) {
 
 # Every place on this PC that holds saves, but this install's own: Path (the <data>\<title_id> folder),
 # Build (what it is), Count, Modified; newest first.
-function Find-SuspectSaves([string]$root, [string]$gameDir) {
+function Find-ScubaSaves([string]$root, [string]$gameDir) {
     $SaveTitle = Get-SaveTitleId $root $gameDir; $SaveScid = Get-SaveScid $SaveTitle
     if ($SaveTitle -ne '00000000') { $script:SaveTitle = $SaveTitle; $script:SaveScid = $SaveScid }
     $mine = [IO.Path]::GetFullPath((Join-Path $root "data\$SaveTitle")).TrimEnd('\')
@@ -145,8 +145,8 @@ function Find-SuspectSaves([string]$root, [string]$gameDir) {
     }
     $local = $env:LOCALAPPDATA
     # External launchers may keep data outside the install and default search roots.
-    $customLauncherDir = if ($env:SUSPECT_LAUNCHER_DIR) { $env:SUSPECT_LAUNCHER_DIR }
-        elseif ($local) { Join-Path $local 'suspect-launcher' }
+    $customLauncherDir = if ($env:SCUBA_LAUNCHER_DIR) { $env:SCUBA_LAUNCHER_DIR }
+        elseif ($local) { Join-Path $local 'scuba-launcher' }
     if ($customLauncherDir) {
         try {
             $customLauncherIni = [IO.Path]::Combine($customLauncherDir, 'launcher.ini')
@@ -165,7 +165,7 @@ function Find-SuspectSaves([string]$root, [string]$gameDir) {
         }
     }
     if ($local) {
-        & $add (Join-Path $local "suspect\data\$SaveTitle") 'suspect default folder'
+        & $add (Join-Path $local "scuba\data\$SaveTitle") 'scuba default folder'
         foreach ($d in Get-ChildItem -LiteralPath $local -Directory -ErrorAction SilentlyContinue) {
             $tag = "$($d.Name) (in %LOCALAPPDATA%)"
             & $add (Join-Path $d.FullName "data\$SaveTitle") $tag
@@ -196,9 +196,9 @@ function Find-SuspectSaves([string]$root, [string]$gameDir) {
         foreach ($d in $dirs) {
             $t = Join-Path $d.FullName "data\$SaveTitle"
             if (Test-Path -LiteralPath (Join-Path $t 'saves')) {
-                $what = "suspect package: $($d.Name)"
+                $what = "scuba package: $($d.Name)"
 
-                if (Test-Path -LiteralPath (Join-Path $d.FullName 'bin\launcher.ps1')) { $what = "suspect package: $($d.Name)" }
+                if (Test-Path -LiteralPath (Join-Path $d.FullName 'bin\launcher.ps1')) { $what = "scuba package: $($d.Name)" }
                 & $add $t $what
             }
             # A shared or standalone folder of saves with saves\<user> directly beneath it (including standalone <title_id>
@@ -248,13 +248,13 @@ function Copy-NormalizedSaves([string]$srcSaves, [string]$dstSaves) {
 function Resolve-SaveSource([string]$path, [string]$stage = '') {
     $SaveTitle = Get-SaveTitleId; $SaveScid = Get-SaveScid $SaveTitle
     $getStageTitle = {
-        if (-not $stage) { $stage = Join-Path ([IO.Path]::GetTempPath()) ('suspect-save-stage-' + [guid]::NewGuid().ToString('n')) }
+        if (-not $stage) { $stage = Join-Path ([IO.Path]::GetTempPath()) ('scuba-save-stage-' + [guid]::NewGuid().ToString('n')) }
         Join-Path $stage 'title'
     }
     $from = $path
     if ((Get-Item -LiteralPath $path) -is [IO.FileInfo]) {
         if ([IO.Path]::GetExtension($path) -ine '.zip') { throw "$([IO.Path]::GetFileName($path)): choose a save folder or a .zip" }
-        if (-not $stage) { $stage = Join-Path ([IO.Path]::GetTempPath()) ('suspect-save-stage-' + [guid]::NewGuid().ToString('n')) }
+        if (-not $stage) { $stage = Join-Path ([IO.Path]::GetTempPath()) ('scuba-save-stage-' + [guid]::NewGuid().ToString('n')) }
         $from = Join-Path $stage 'unzipped'
         Expand-Archive -LiteralPath $path -DestinationPath $from -Force
     }
@@ -327,8 +327,8 @@ function Resolve-SaveSource([string]$path, [string]$stage = '') {
 }
 
 # Makes `source` (a <data>\<title_id> folder) this install's saves; returns what it did, a line each.
-function Import-SuspectSaves([string]$root, [string]$source) {
-    if (@(Get-CimInstance Win32_Process -Filter "Name='victory-suspect.exe' OR Name='victory-suspect-znver5.exe' OR Name='victory-suspect-alderlake.exe' OR Name='victory-suspect-diag.exe' OR Name='suspect-bench.exe'" -ErrorAction SilentlyContinue | Where-Object { [string]$_.CommandLine -notmatch '\bhdr-view\b' }).Count) { throw 'the game is running: close it, then import' }
+function Import-ScubaSaves([string]$root, [string]$source) {
+    if (@(Get-CimInstance Win32_Process -Filter "Name='scuba-engine.exe' OR Name='scuba-engine-znver5.exe' OR Name='scuba-engine-alderlake.exe' OR Name='scuba-engine-diag.exe' OR Name='scuba-bench.exe'" -ErrorAction SilentlyContinue | Where-Object { [string]$_.CommandLine -notmatch '\bhdr-view\b' }).Count) { throw 'the game is running: close it, then import' }
     $SaveTitle = Get-SaveTitleId $root; $SaveScid = Get-SaveScid $SaveTitle
     if ($SaveTitle -ne '00000000') { $script:SaveTitle = $SaveTitle; $script:SaveScid = $SaveScid }
     if (-not (Get-SaveSummary (Join-Path $source 'saves'))) { throw "no game saves in $source" }
@@ -362,7 +362,7 @@ function Import-SuspectSaves([string]$root, [string]$source) {
     }
     # Preserve this install's own SettingsProfileSettings* ONLY if it already had one;
     # on a fresh install with none yet, keep the imported SettingsProfileSettings* so the game
-    # does not reset initial brightness/minimap setup screens (suspect's settings.ini is never touched).
+    # does not reset initial brightness/minimap setup screens (scuba's settings.ini is never touched).
     $saves = Join-Path $mine 'saves'
     $old = Join-Path $backup 'saves'
     $localSettings = if (Test-Path -LiteralPath $old) {
@@ -395,8 +395,8 @@ function Import-SuspectSaves([string]$root, [string]$source) {
 # place of the same slot here, the rest of this install's saves kept. This install's saves go to save-backups
 # first. On a fresh install with no profile/settings containers yet, copies missing SettingsProfileSettings*,
 # Player*, and storage from the source so imported slots are detected on first launch without resetting setup.
-function Import-SuspectSaveSlots([string]$root, [string]$source, [string[]]$paths) {
-    if (@(Get-CimInstance Win32_Process -Filter "Name='victory-suspect.exe' OR Name='victory-suspect-znver5.exe' OR Name='victory-suspect-alderlake.exe' OR Name='victory-suspect-diag.exe' OR Name='suspect-bench.exe'" -ErrorAction SilentlyContinue | Where-Object { [string]$_.CommandLine -notmatch '\bhdr-view\b' }).Count) { throw 'the game is running: close it, then import' }
+function Import-ScubaSaveSlots([string]$root, [string]$source, [string[]]$paths) {
+    if (@(Get-CimInstance Win32_Process -Filter "Name='scuba-engine.exe' OR Name='scuba-engine-znver5.exe' OR Name='scuba-engine-alderlake.exe' OR Name='scuba-engine-diag.exe' OR Name='scuba-bench.exe'" -ErrorAction SilentlyContinue | Where-Object { [string]$_.CommandLine -notmatch '\bhdr-view\b' }).Count) { throw 'the game is running: close it, then import' }
     $SaveTitle = Get-SaveTitleId $root; $SaveScid = Get-SaveScid $SaveTitle
     if ($SaveTitle -ne '00000000') { $script:SaveTitle = $SaveTitle; $script:SaveScid = $SaveScid }
     $from = Join-Path $source 'saves'

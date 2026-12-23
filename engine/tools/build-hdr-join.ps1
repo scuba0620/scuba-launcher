@@ -9,7 +9,7 @@ if ($LASTEXITCODE -ne 0 -or -not $version.Contains($pinned)) {
     throw "DXC $pinned required. Found $version"
 }
 
-$tmp = Join-Path ([IO.Path]::GetTempPath()) ("suspect-hdr-join-" + [Guid]::NewGuid())
+$tmp = Join-Path ([IO.Path]::GetTempPath()) ("scuba-hdr-join-" + [Guid]::NewGuid())
 New-Item -ItemType Directory $tmp | Out-Null
 Push-Location (Join-Path $root 'shaders/hdr')
 try {
@@ -29,7 +29,7 @@ try {
     }
     if (!$body -or $body -cmatch ' fast ') { throw 'Missing function or unexpected fast-math flags' }
     $lines = @("; dxc $pinned | -T ps_6_0 -E main -HV 2021 -O3 -Gis") + $resources + $body
-    $out = Join-Path $root 'crates/suspect-shader/src/emit/join/hdr_join.ll'
+    $out = Join-Path $root 'crates/scuba-shader/src/emit/join/hdr_join.ll'
     [IO.File]::WriteAllText($out, (($lines -join [char]10) + [char]10))
 }
 finally {

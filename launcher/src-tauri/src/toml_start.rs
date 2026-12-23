@@ -19,8 +19,8 @@ use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::{Child, ExitStatus};
-use suspect_settings_core::pipeline::{EffectivePipeline, FgBackend};
-use suspect_settings_core::toml::UnifiedDoc;
+use scuba_settings_core::pipeline::{EffectivePipeline, FgBackend};
+use scuba_settings_core::toml::UnifiedDoc;
 
 /// mimalloc reads it before the program's first line, so the engine cannot take it from its file.
 const LARGE_PAGES: &str = "MIMALLOC_ALLOW_LARGE_OS_PAGES";
@@ -40,7 +40,7 @@ const GENTLE: [(&str, &str); 11] = [
     ("graphics.mfg_unlocker", "off"),
     ("graphics.latency_mode", "off"),
     ("graphics.texture_detail", "1 level down"),
-    ("suspect.ray_tracing", "off"),
+    ("scuba.ray_tracing", "off"),
 ];
 
 /// The settings file of a run that is not the player's own (gentle, or measured without generated frames).
@@ -84,7 +84,7 @@ pub fn plan(home: &Home, cfg: &Config, pc: &Pc, extra: &Extra, version: Installe
     // A variable this run goes without leaves its `[overrides]` too: the engine would set it again from the file. So
     // does one that is empty there and that this run sets: the engine would take it out again.
     let of_this_run = |key: &str, empty: bool| {
-        extra.set.iter().filter(|(_, v)| empty || v.is_empty()).map(|(n, _)| crate::engine::current_name(n)).any(|n| n.starts_with("SUSPECT_") && !n.eq_ignore_ascii_case(crate::fsr4xyz::ENV) && key.trim().eq_ignore_ascii_case(&n))
+        extra.set.iter().filter(|(_, v)| empty || v.is_empty()).map(|(n, _)| crate::engine::current_name(n)).any(|n| n.starts_with("SCUBA_") && !n.eq_ignore_ascii_case(crate::fsr4xyz::ENV) && key.trim().eq_ignore_ascii_case(&n))
     };
     let taken: Vec<String> = doc.section(settings::OVERRIDES).filter(|(k, v)| of_this_run(k, v.scalar_text().is_some_and(|t| t.trim().is_empty()))).map(|(k, _)| k.to_string()).collect();
     for key in &taken {
@@ -100,11 +100,11 @@ pub fn plan(home: &Home, cfg: &Config, pc: &Pc, extra: &Extra, version: Installe
     let mut noted = noted(&doc);
 
     // Folders: beside the program they would go with each version.
-    env.insert("SUSPECT_SCREENSHOTS".into(), home.root.join("screenshots").display().to_string());
-    env.insert("SUSPECT_BUG_REPORTS".into(), home.reports().display().to_string());
+    env.insert("SCUBA_SCREENSHOTS".into(), home.root.join("screenshots").display().to_string());
+    env.insert("SCUBA_BUG_REPORTS".into(), home.reports().display().to_string());
     // The engine takes the fastest card of its own accord; with two of NVIDIA's, the one this window shows.
     if let Some(card) = pc.card.as_ref().filter(|_| pc.others.iter().any(|o| o.vendor == NVIDIA)) {
-        env.insert("SUSPECT_ADAPTER".into(), card.name.clone());
+        env.insert("SCUBA_ADAPTER".into(), card.name.clone());
     }
     if extra.safe || extra.clean {
         for (name, value) in crate::engine::NO_MODS {
@@ -112,7 +112,7 @@ pub fn plan(home: &Home, cfg: &Config, pc: &Pc, extra: &Extra, version: Installe
         }
         noted.insert(if extra.safe { "safe" } else { "clean" }.into(), "1".into());
     } else {
-        env.insert("SUSPECT_MODS_DIR".into(), home.mods().display().to_string());
+        env.insert("SCUBA_MODS_DIR".into(), home.mods().display().to_string());
         env.extend(crate::scuba::variables(cfg));
         if let Some(mods) = crate::mods::noted(home, &root) {
             noted.insert("mods".into(), mods);
@@ -126,7 +126,7 @@ pub fn plan(home: &Home, cfg: &Config, pc: &Pc, extra: &Extra, version: Installe
         if settings::refused_variable(&name) {
             return Err(format!("switch_refused:{name}"));
         }
-        if !name.starts_with("SUSPECT_") || name.eq_ignore_ascii_case(crate::fsr4xyz::ENV) || value.chars().any(char::is_control) {
+        if !name.starts_with("SCUBA_") || name.eq_ignore_ascii_case(crate::fsr4xyz::ENV) || value.chars().any(char::is_control) {
             continue;
         }
         // The player's own value of it is not in force in this run, whichever side of a comparison it is.
@@ -145,7 +145,7 @@ pub fn plan(home: &Home, cfg: &Config, pc: &Pc, extra: &Extra, version: Installe
     let args = arguments(&Path::new(&cfg.game_dir).join(GAME_EXE), console, &config, &progress, &doc);
     let fsr4xyz = cfg.fsr4xyz_enabled && !extra.safe && crate::fsr4xyz::available(&root);
     // The gentle start stays with the program that every processor runs.
-    let asked = if extra.safe { Some("x86-64-v3".to_string()) } else { override_of(&doc, "SUSPECT_CPU_VARIANT") };
+    let asked = if extra.safe { Some("x86-64-v3".to_string()) } else { override_of(&doc, "SCUBA_CPU_VARIANT") };
     let exe = crate::engine::program(&root, asked.as_deref());
     if exe.ends_with(home::ENGINE_ZEN5) {
         noted.insert("cpu_variant".into(), "znver5".into());
@@ -187,7 +187,7 @@ fn arguments(title: &Path, console: &str, config: &Path, progress: &Path, doc: &
 
 /// The variables the settings ask for. `inherited`: this program's own environment.
 fn environment(home: &Home, cache: &Path, doc: &UnifiedDoc, pc: &Pc, effective: &EffectivePipeline, unlocker: bool, inherited: &dyn Fn(&str) -> Option<String>) -> BTreeMap<String, String> {
-    let mut env = BTreeMap::from([("SUSPECT_CACHE_DIR".to_string(), cache.display().to_string()), ("SUSPECT_DATA_DIR".to_string(), home.data().display().to_string())]);
+    let mut env = BTreeMap::from([("SCUBA_CACHE_DIR".to_string(), cache.display().to_string()), ("SCUBA_DATA_DIR".to_string(), home.data().display().to_string())]);
     // Large memory pages, except where memory is short: they cannot be given back in small pieces. Windows
     // refuses them quietly to a player without the right.
     let low = match word(doc, "graphics.low_memory").as_str() {
@@ -202,9 +202,9 @@ fn environment(home: &Home, cache: &Path, doc: &UnifiedDoc, pc: &Pc, effective: 
     }
     // Raw reflections need Ray Reconstruction: where it does not come on, they stay off.
     if word(doc, "graphics.rr_raw") == "on" {
-        env.insert("SUSPECT_RR_RT_BLEND".into(), "off".into());
+        env.insert("SCUBA_RR_RT_BLEND".into(), "off".into());
         if effective.upscaler.effective != "dlss" || effective.ray_reconstruction.effective != "on" {
-            env.insert("SUSPECT_RR_RAW".into(), "0".into());
+            env.insert("SCUBA_RR_RAW".into(), "0".into());
         }
     }
     // RTX 20 and 30 generate through the unlocker alone, which has to be told before it loads.
@@ -213,11 +213,11 @@ fn environment(home: &Home, cache: &Path, doc: &UnifiedDoc, pc: &Pc, effective: 
         && unlocker
         && effective.fg_backend == FgBackend::DlssStreamline
         && effective.mfg_unlocker.effective == "on"
-        && override_of(doc, "SUSPECT_MFG_UNLOCKER_DLL").is_none()
+        && override_of(doc, "SCUBA_MFG_UNLOCKER_DLL").is_none()
     {
-        env.insert("SUSPECT_MFG_UNLOCKER".into(), "1".into());
-        if ["SUSPECT_FG_BACKEND", "SUSPECT_FRAME_GENERATOR", "SUSPECT_XESS_FG"].iter().all(|v| override_of(doc, v).is_none()) {
-            env.insert("SUSPECT_FG_BACKEND".into(), "streamline".into());
+        env.insert("SCUBA_MFG_UNLOCKER".into(), "1".into());
+        if ["SCUBA_FG_BACKEND", "SCUBA_FRAME_GENERATOR", "SCUBA_XESS_FG"].iter().all(|v| override_of(doc, v).is_none()) {
+            env.insert("SCUBA_FG_BACKEND".into(), "streamline".into());
         }
     }
     for (name, value) in doc.section(settings::OVERRIDES) {
@@ -302,7 +302,7 @@ pub fn before(home: &Home, cfg: &Config, start: &Start) -> Result<Running, Strin
     if !start.settings.contains_key("safe") {
         place_unlocker(&start.root, crate::unlocker::usable(&cfg.mfg_unlocker).ok().as_deref()).map_err(|e| format!("mfg:{e}"))?;
     }
-    let keyboard = override_of(&doc, "SUSPECT_CONTROLS").map_or_else(|| word(&doc, "controls.kbm_enabled") == "on", |v| !matches!(v.trim(), "0" | "off" | "false" | "no"));
+    let keyboard = override_of(&doc, "SCUBA_CONTROLS").map_or_else(|| word(&doc, "controls.kbm_enabled") == "on", |v| !matches!(v.trim(), "0" | "off" | "false" | "no"));
     // Another input plugin left in place would only press each key twice: not a reason not to play.
     let _ = settle_keyboard_plugin(&start.root, keyboard);
     register(&start.exe);
@@ -315,7 +315,7 @@ pub fn before(home: &Home, cfg: &Config, start: &Start) -> Result<Running, Strin
 /// The names the engine's `mfg` folder is looked into for.
 pub const UNLOCKERS: [&str; 2] = ["MFGUnlocker.dll", "winmm.dll"];
 /// Beside it: the name and SHA-256 of the file this launcher put there.
-const UNLOCKER_NOTE: &str = "victory-suspect.txt";
+const UNLOCKER_NOTE: &str = "scuba-engine.txt";
 
 /// The player's MFG Unlocker in `<version>\mfg`, the only place where the engine counts it as there; without
 /// one, the copy an earlier start put there goes. A file of the player's own is set aside, never lost.
@@ -424,7 +424,7 @@ fn register(exe: &Path) {
 
 // ---- how far the engine is ----
 
-/// The engine's progress file (`suspect-gpu` `progress.rs`).
+/// The engine's progress file (`scuba-gpu` `progress.rs`).
 #[derive(Deserialize, Default, Debug, Clone, PartialEq)]
 #[serde(default)]
 struct Build {
@@ -510,15 +510,15 @@ mod tests {
     use super::*;
     use crate::gpu::{features, Card};
     use crate::home::{scratch::Scratch, ENGINE_EXE, ENGINE_ZEN5};
-    use suspect_settings_core::toml::UnifiedValue;
+    use scuba_settings_core::toml::UnifiedValue;
 
     // What the launcher of the engine's own project hands it (its `args_v07` and `v07_env`), under the names
     // of here.
     const COMMAND: [&str; 10] = ["run", "<title>", "--execute", "--console", "<console>", "--config", "<config>", "--progress-file", "<progress>", "--"];
-    const FOLDERS: [&str; 2] = ["SUSPECT_CACHE_DIR", "SUSPECT_DATA_DIR"];
-    const CLEAN: [(&str, &str); 3] = [("SUSPECT_NO_MODS", "1"), ("VISE_XINPUT_NO_BOOTSTRAP", "1"), ("VISE_DISABLE_BOOTSTRAP", "1")];
+    const FOLDERS: [&str; 2] = ["SCUBA_CACHE_DIR", "SCUBA_DATA_DIR"];
+    const CLEAN: [(&str, &str); 3] = [("SCUBA_NO_MODS", "1"), ("VISE_XINPUT_NO_BOOTSTRAP", "1"), ("VISE_DISABLE_BOOTSTRAP", "1")];
     /// Folders this launcher names besides: with one folder per version they would be lost with it.
-    const OURS: [&str; 5] = ["SUSPECT_SCREENSHOTS", "SUSPECT_BUG_REPORTS", "SUSPECT_MODS_DIR", "SUSPECT_NO_SPAWN_SPOT_HOOK", "SUSPECT_LIVE_SWITCHES"];
+    const OURS: [&str; 5] = ["SCUBA_SCREENSHOTS", "SCUBA_BUG_REPORTS", "SCUBA_MODS_DIR", "SCUBA_NO_SPAWN_SPOT_HOOK", "SCUBA_LIVE_SWITCHES"];
 
     fn pc(arch: Arch, ram_mb: u64) -> Pc {
         let card = Card { name: "NVIDIA GeForce".into(), vendor: NVIDIA, arch, vram_mb: 8018, feature_level_12: true, mesh_shaders: true, ray_tracing: 11, ..Card::default() };
@@ -560,7 +560,7 @@ mod tests {
         let (s, cfg) = ready("toml-command");
         let one = start(&s, &cfg, &pc(Arch::Ada, 32_000), &Extra::default());
         let title = s.0.root.join("game").join(GAME_EXE);
-        let (config, progress) = (s.0.data().join("suspect.toml"), s.0.logs().join("first-build.json"));
+        let (config, progress) = (s.0.data().join("scuba.toml"), s.0.logs().join("first-build.json"));
         let filled = COMMAND.map(|w| match w {
             "<title>" => title.display().to_string(),
             "<console>" => "series-x".into(),
@@ -575,7 +575,7 @@ mod tests {
         assert_eq!((two.args[4].as_str(), two.console), ("series-s", "series-s"));
         assert_eq!(two.args[9..], ["--stream-budget", "3600", "--card-budget", "7000", "--"].map(String::from));
         // The engine's command line has each of them.
-        let main = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../engine/apps/suspect/src/main.rs");
+        let main = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../engine/apps/scuba/src/main.rs");
         let main = std::fs::read_to_string(&main).unwrap_or_else(|e| panic!("{}: {e}", main.display()));
         for field in ["execute: bool,", "console: Option<Console>,", "stream_budget: Option<u64>,", "card_budget: Option<u64>,", "config: Option<PathBuf>,", "progress_file: Option<PathBuf>,"] {
             assert!(main.contains(field), "{field}");
@@ -589,7 +589,7 @@ mod tests {
         let machine = pc(Arch::Ada, 32_000);
         let plain = start(&s, &cfg, &machine, &Extra::default());
         assert!(FOLDERS.iter().chain(&OURS).all(|k| plain.env.contains_key(*k)) && rest(&plain).is_empty(), "{:?}", plain.env);
-        assert!(plain.env["SUSPECT_CACHE_DIR"].ends_with("suspect-cache-2") && plain.env["SUSPECT_DATA_DIR"].ends_with("data"));
+        assert!(plain.env["SCUBA_CACHE_DIR"].ends_with("scuba-cache-2") && plain.env["SCUBA_DATA_DIR"].ends_with("data"));
         assert!(plain.settings.is_empty(), "nothing chosen: {:?}", plain.settings);
         // Every option at another word than its default, but the two that need a variable by themselves.
         let mut doc = settings::load(&settings::path(&s.0)).unwrap();
@@ -620,7 +620,7 @@ mod tests {
             (start.exe.file_name().unwrap().to_string_lossy().into_owned(), start.settings.get("cpu_variant").cloned())
         };
         let normal = (ENGINE_EXE.to_string(), None);
-        let asked = |word: &str| std::fs::write(settings::path(&s.0), format!("[overrides]\nSUSPECT_CPU_VARIANT = \"{word}\"\n")).unwrap();
+        let asked = |word: &str| std::fs::write(settings::path(&s.0), format!("[overrides]\nSCUBA_CPU_VARIANT = \"{word}\"\n")).unwrap();
         asked("znver5");
         assert_eq!(of(&Extra::default()), normal, "the package has none");
         let version = s.0.versions().join("v2.0.0");
@@ -644,7 +644,7 @@ mod tests {
         let machine = pc(Arch::Ada, 32_000);
         let (plain, clean) = (start(&s, &cfg, &machine, &Extra::default()), start(&s, &cfg, &machine, &Extra { clean: true, ..Extra::default() }));
         assert_eq!(rest(&clean), BTreeMap::from(CLEAN));
-        assert!(plain.env.contains_key("SUSPECT_MODS_DIR") && !clean.env.contains_key("SUSPECT_MODS_DIR"));
+        assert!(plain.env.contains_key("SCUBA_MODS_DIR") && !clean.env.contains_key("SCUBA_MODS_DIR"));
         assert_eq!((&clean.config, clean.config_text.is_none(), &clean.args), (&plain.config, true, &plain.args), "the player's own file");
         assert_eq!((clean.settings["clean"].as_str(), clean.settings["graphics.upscaler"].as_str()), ("1", "fsr"));
     }
@@ -668,7 +668,7 @@ mod tests {
         let s = Scratch::new("toml-raw");
         let of = |doc: &str, arch: Arch| {
             let env = alone(&s, doc, &pc(arch, 32_000), None);
-            (env.get("SUSPECT_RR_RT_BLEND").cloned(), env.get("SUSPECT_RR_RAW").cloned())
+            (env.get("SCUBA_RR_RT_BLEND").cloned(), env.get("SCUBA_RR_RAW").cloned())
         };
         let (off, zero) = (Some("off".to_string()), Some("0".to_string()));
         assert_eq!(of("[graphics]\nrr_raw = true\nray_reconstruction = true\n", Arch::Ada), (off.clone(), None));
@@ -693,7 +693,7 @@ mod tests {
         let of = |cfg: &Config, arch: Arch, extra: &Extra| start(&s, cfg, &pc(arch, 32_000), extra);
         assert!(rest(&of(&cfg, Arch::Ampere, &Extra::default())).is_empty(), "no unlocker chosen");
         cfg.mfg_unlocker = dll.display().to_string();
-        let both = BTreeMap::from([("SUSPECT_MFG_UNLOCKER", "1"), ("SUSPECT_FG_BACKEND", "streamline")]);
+        let both = BTreeMap::from([("SCUBA_MFG_UNLOCKER", "1"), ("SCUBA_FG_BACKEND", "streamline")]);
         for arch in [Arch::Turing, Arch::Ampere] {
             let on = of(&cfg, arch, &Extra::default());
             assert_eq!((rest(&on), on.settings["mfg_unlocker"].as_str()), (both.clone(), "on"), "{arch:?}");
@@ -702,10 +702,10 @@ mod tests {
             assert!(rest(&of(&cfg, arch, &Extra::default())).is_empty(), "{arch:?} generates by itself");
         }
         assert_eq!(rest(&of(&cfg, Arch::Ampere, &Extra { safe: true, ..Extra::default() })), CLEAN.into_iter().collect(), "not in a gentle run");
-        settings::set_variable(&s.0, "SUSPECT_FG_BACKEND", Some("ngx")).unwrap();
+        settings::set_variable(&s.0, "SCUBA_FG_BACKEND", Some("ngx")).unwrap();
         let own = of(&cfg, Arch::Ampere, &Extra::default());
-        assert_eq!(rest(&own).get("SUSPECT_FG_BACKEND"), Some(&"ngx"), "the player's own wins");
-        settings::set_variable(&s.0, "SUSPECT_FG_BACKEND", None).unwrap();
+        assert_eq!(rest(&own).get("SCUBA_FG_BACKEND"), Some(&"ngx"), "the player's own wins");
+        settings::set_variable(&s.0, "SCUBA_FG_BACKEND", None).unwrap();
         choose(&s.0, &[("graphics.mfg_unlocker", "off")]);
         assert!(rest(&of(&cfg, Arch::Ampere, &Extra::default())).is_empty(), "turned off");
     }
@@ -714,11 +714,11 @@ mod tests {
     #[test]
     fn a_gentle_run_leaves_the_players_file_alone() {
         let (s, cfg) = ready("toml-gentle");
-        choose(&s.0, &[("graphics.fg_multiplier", "4x"), ("graphics.upscaler", "fsr"), ("suspect.ray_tracing", "full"), ("raw_block.tree_quality", "ultra"), ("display.gamma", "17")]);
-        settings::set_variable(&s.0, "SUSPECT_REFLEX", Some("boost")).unwrap();
+        choose(&s.0, &[("graphics.fg_multiplier", "4x"), ("graphics.upscaler", "fsr"), ("scuba.ray_tracing", "full"), ("raw_block.tree_quality", "ultra"), ("display.gamma", "17")]);
+        settings::set_variable(&s.0, "SCUBA_REFLEX", Some("boost")).unwrap();
         let players = std::fs::read(settings::path(&s.0)).unwrap();
         let safe = start(&s, &cfg, &pc(Arch::Ada, 32_000), &Extra { safe: true, ..Extra::default() });
-        assert!(!safe.env.contains_key("SUSPECT_MODS_DIR") && rest(&safe) == CLEAN.into_iter().collect());
+        assert!(!safe.env.contains_key("SCUBA_MODS_DIR") && rest(&safe) == CLEAN.into_iter().collect());
         assert_eq!(safe.settings["safe"], "1");
         assert_ne!(safe.config, settings::path(&s.0));
         assert!(safe.args.contains(&safe.config.display().to_string()) && !safe.config.exists(), "not written yet");
@@ -736,15 +736,15 @@ mod tests {
         // Measured without generated frames: only that differs.
         let measured = start(&s, &cfg, &pc(Arch::Ada, 32_000), &Extra { real_frames: true, ..Extra::default() });
         let doc = settings::parse(measured.config_text.as_deref().unwrap());
-        assert_eq!((word(&doc, "graphics.fg_multiplier"), word(&doc, "suspect.ray_tracing")), ("off".into(), "full".into()));
-        assert!(measured.env["SUSPECT_REFLEX"] == "boost" && measured.env.contains_key("SUSPECT_MODS_DIR"));
+        assert_eq!((word(&doc, "graphics.fg_multiplier"), word(&doc, "scuba.ray_tracing")), ("off".into(), "full".into()));
+        assert!(measured.env["SCUBA_REFLEX"] == "boost" && measured.env.contains_key("SCUBA_MODS_DIR"));
     }
 
     /// What the player does in F10 during a run with a file of its own is theirs; the run's own values are not.
     #[test]
     fn what_f10_does_in_a_gentle_run_stays_with_the_player() {
         let (s, cfg) = ready("toml-keep");
-        choose(&s.0, &[("graphics.fg_multiplier", "4x"), ("suspect.ray_tracing", "lite"), ("suspect.crowd_density", "50%"), ("raw_block.tree_quality", "ultra")]);
+        choose(&s.0, &[("graphics.fg_multiplier", "4x"), ("scuba.ray_tracing", "lite"), ("scuba.crowd_density", "50%"), ("raw_block.tree_quality", "ultra")]);
         let slot = |dir: &Path, n: u32| dir.join("profiles").join(format!("personal-{n}.toml"));
         home::write_atomic(&slot(&s.0.data(), 1), b"[graphics]\nvignette = false\n").unwrap();
         home::write_atomic(&settings::stable_path(&s.0), b"[graphics]\nupscaler = \"fsr\"\n").unwrap();
@@ -756,7 +756,7 @@ mod tests {
         // preset saved, and the stable settings of this run.
         let mut doc = settings::load(&safe.config).unwrap();
         doc.set("graphics", "upscaler", "xess");
-        doc.remove("suspect", "crowd_density");
+        doc.remove("scuba", "crowd_density");
         doc.set("controls.bindings", "Jump", "Space");
         for def in settings::all().filter(|d| !d.default().is_empty()) {
             if let Some(v) = def.value(def.default()).filter(|_| doc.get(def.section(), def.key()).is_none()) {
@@ -771,9 +771,9 @@ mod tests {
         drop(running);
         assert!(!beside.exists());
         let now = settings::load(&settings::path(&s.0)).unwrap();
-        assert_eq!((word(&now, "graphics.upscaler"), word(&now, "suspect.crowd_density")), ("xess".into(), "100%".into()));
+        assert_eq!((word(&now, "graphics.upscaler"), word(&now, "scuba.crowd_density")), ("xess".into(), "100%".into()));
         assert_eq!(now.get("controls.bindings", "Jump"), Some(&UnifiedValue::from("Space")));
-        assert_eq!((word(&now, "graphics.fg_multiplier"), word(&now, "suspect.ray_tracing"), word(&now, "raw_block.tree_quality")), ("4x".into(), "lite".into(), "ultra".into()), "not the gentle values");
+        assert_eq!((word(&now, "graphics.fg_multiplier"), word(&now, "scuba.ray_tracing"), word(&now, "raw_block.tree_quality")), ("4x".into(), "lite".into(), "ultra".into()), "not the gentle values");
         assert_eq!(now.get("graphics", "vignette"), None, "a default written out is no change");
         assert!(slot(&s.0.data(), 1).is_file() && slot(&s.0.data(), 2).is_file() && s.0.data().join("presets").join("exported-1.toml").is_file());
         assert!(std::fs::read_to_string(settings::stable_path(&s.0)).unwrap().contains("fsr"));
@@ -787,7 +787,7 @@ mod tests {
     /// because the gentle run had it off already.
     #[test]
     fn a_whole_set_picked_in_a_gentle_run_comes_whole() {
-        use suspect_settings_core::presets::{apply_picture_mode, apply_preset, detect_active_preset, picture_mode_in, BUILTIN_PRESETS};
+        use scuba_settings_core::presets::{apply_picture_mode, apply_preset, detect_active_preset, picture_mode_in, BUILTIN_PRESETS};
         let (s, cfg) = ready("toml-keep-set");
         choose(&s.0, &[("graphics.rt_ultra", "max"), ("raw_block.tree_quality", "ultra"), ("display.gamma", "17")]);
         let gentle_run = |f10: &dyn Fn(&mut UnifiedDoc)| {
@@ -828,11 +828,11 @@ mod tests {
         let (s, cfg) = ready("toml-bench");
         let machine = pc(Arch::Ada, 32_000);
         let with = |set: &[(&str, &str)]| Extra { set: set.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(), ..Extra::default() };
-        settings::set_variable(&s.0, "SUSPECT_DSTORAGE_WORKERS", Some("4")).unwrap();
-        let on = start(&s, &cfg, &machine, &with(&[("SUSPECT_SMT_POLICY", "off"), ("SUSPECT_DSTORAGE_WORKERS", "")]));
-        assert_eq!(rest(&on), BTreeMap::from([("SUSPECT_SMT_POLICY", "off")]));
-        assert_eq!(on.settings.get("SUSPECT_SMT_POLICY").map(String::as_str), Some("off"));
-        for bad in ["SUSPECT_INPUT_SCRIPT", "SUSPECT_BENCH_SCENE", "SUSPECT_CONFIG"] {
+        settings::set_variable(&s.0, "SCUBA_DSTORAGE_WORKERS", Some("4")).unwrap();
+        let on = start(&s, &cfg, &machine, &with(&[("SCUBA_SMT_POLICY", "off"), ("SCUBA_DSTORAGE_WORKERS", "")]));
+        assert_eq!(rest(&on), BTreeMap::from([("SCUBA_SMT_POLICY", "off")]));
+        assert_eq!(on.settings.get("SCUBA_SMT_POLICY").map(String::as_str), Some("off"));
+        for bad in ["SCUBA_INPUT_SCRIPT", "SCUBA_BENCH_SCENE", "SCUBA_CONFIG"] {
             assert_eq!(crate::engine::plan(&s.0, &cfg, &machine, &with(&[(bad, "x")])).unwrap_err(), format!("switch_refused:{bad}"));
         }
     }
@@ -841,25 +841,25 @@ mod tests {
     #[test]
     fn a_run_without_a_variable_is_without_the_players_own_too() {
         let (s, cfg) = ready("toml-without");
-        settings::set_variable(&s.0, "SUSPECT_REFLEX", Some("boost")).unwrap();
-        settings::set_variable(&s.0, "SUSPECT_SMT_POLICY", Some("off")).unwrap();
+        settings::set_variable(&s.0, "SCUBA_REFLEX", Some("boost")).unwrap();
+        settings::set_variable(&s.0, "SCUBA_SMT_POLICY", Some("off")).unwrap();
         let players = std::fs::read(settings::path(&s.0)).unwrap();
-        let side = |value: &str| start(&s, &cfg, &pc(Arch::Ada, 32_000), &Extra { set: BTreeMap::from([("SUSPECT_SMT_POLICY".to_string(), value.to_string())]), ..Extra::default() });
+        let side = |value: &str| start(&s, &cfg, &pc(Arch::Ada, 32_000), &Extra { set: BTreeMap::from([("SCUBA_SMT_POLICY".to_string(), value.to_string())]), ..Extra::default() });
         let (with, mut without) = (side("all"), side(""));
         let doc = settings::parse(without.config_text.as_deref().unwrap());
-        assert_eq!((override_of(&doc, "SUSPECT_SMT_POLICY"), override_of(&doc, "SUSPECT_REFLEX").as_deref()), (None, Some("boost")));
+        assert_eq!((override_of(&doc, "SCUBA_SMT_POLICY"), override_of(&doc, "SCUBA_REFLEX").as_deref()), (None, Some("boost")));
         assert!(without.args.contains(&without.config.display().to_string()) && without.config != settings::path(&s.0));
-        assert_eq!((rest(&without), rest(&with)), (BTreeMap::from([("SUSPECT_REFLEX", "boost")]), BTreeMap::from([("SUSPECT_REFLEX", "boost"), ("SUSPECT_SMT_POLICY", "all")])));
+        assert_eq!((rest(&without), rest(&with)), (BTreeMap::from([("SCUBA_REFLEX", "boost")]), BTreeMap::from([("SCUBA_REFLEX", "boost"), ("SCUBA_SMT_POLICY", "all")])));
         assert!(with.config_text.is_none(), "over the file's: the variable wins there by itself");
         // The two are noted alike but for what is compared (`bench::finish`).
-        without.settings.insert("SUSPECT_SMT_POLICY".into(), "all".into());
+        without.settings.insert("SCUBA_SMT_POLICY".into(), "all".into());
         assert_eq!(without.settings, with.settings);
         assert_eq!(std::fs::read(settings::path(&s.0)).unwrap(), players);
         // Emptied by the player: the engine would take it from the side that has it.
-        settings::set_variable(&s.0, "SUSPECT_SMT_POLICY", Some("")).unwrap();
+        settings::set_variable(&s.0, "SCUBA_SMT_POLICY", Some("")).unwrap();
         let with = side("all");
-        assert_eq!(override_of(&settings::parse(with.config_text.as_deref().unwrap()), "SUSPECT_SMT_POLICY"), None);
-        assert_eq!(rest(&with).get("SUSPECT_SMT_POLICY"), Some(&"all"));
+        assert_eq!(override_of(&settings::parse(with.config_text.as_deref().unwrap()), "SCUBA_SMT_POLICY"), None);
+        assert_eq!(rest(&with).get("SCUBA_SMT_POLICY"), Some(&"all"));
     }
 
     #[test]
@@ -867,7 +867,7 @@ mod tests {
         let (s, cfg) = ready("toml-cards");
         let mut two = pc(Arch::Ada, 32_000);
         two.others.push(Card { vendor: NVIDIA, ..Card::default() });
-        assert_eq!(rest(&start(&s, &cfg, &two, &Extra::default())), BTreeMap::from([("SUSPECT_ADAPTER", "NVIDIA GeForce")]));
+        assert_eq!(rest(&start(&s, &cfg, &two, &Extra::default())), BTreeMap::from([("SCUBA_ADAPTER", "NVIDIA GeForce")]));
         // Without the INT8 package the engine looks in its own `fsr` folder.
         let plain = start(&s, &cfg, &pc(Arch::Ada, 32_000), &Extra::default());
         let (active, session) = crate::fsr4xyz::activate(&s.0, &plain);
@@ -884,22 +884,22 @@ mod tests {
                 assert!(text.contains(&format!("\"{w}\"")), "{w} is not in {file}");
             }
         };
-        names("crates/suspect-core/src/config.rs", &["SUSPECT_CACHE_DIR", "SUSPECT_DATA_DIR"]);
-        names("crates/suspect-gpu/src/hdrshot.rs", &["SUSPECT_SCREENSHOTS"]);
-        names("crates/suspect-gpu/src/bug_bundle.rs", &["SUSPECT_BUG_REPORTS"]);
-        names("crates/suspect-gpu/src/host.rs", &["SUSPECT_D3D12_DRED"]);
-        names("crates/suspect-gpu/src/ffx.rs", &[crate::fsr4xyz::ENV]);
-        names("apps/suspect/src/run.rs", &["SUSPECT_MFG_UNLOCKER", "SUSPECT_FG_BACKEND", "SUSPECT_RR_RAW"]);
-        names("apps/suspect/src/mods.rs", &["SUSPECT_NO_MODS"]);
-        names("crates/suspect-hle/src/settings/unified_config.rs", &["SUSPECT_RR_RT_BLEND"]);
-        let progress = std::fs::read_to_string(engine.join("crates/suspect-gpu/src/progress.rs")).unwrap();
+        names("crates/scuba-core/src/config.rs", &["SCUBA_CACHE_DIR", "SCUBA_DATA_DIR"]);
+        names("crates/scuba-gpu/src/hdrshot.rs", &["SCUBA_SCREENSHOTS"]);
+        names("crates/scuba-gpu/src/bug_bundle.rs", &["SCUBA_BUG_REPORTS"]);
+        names("crates/scuba-gpu/src/host.rs", &["SCUBA_D3D12_DRED"]);
+        names("crates/scuba-gpu/src/ffx.rs", &[crate::fsr4xyz::ENV]);
+        names("apps/scuba/src/run.rs", &["SCUBA_MFG_UNLOCKER", "SCUBA_FG_BACKEND", "SCUBA_RR_RAW"]);
+        names("apps/scuba/src/mods.rs", &["SCUBA_NO_MODS"]);
+        names("crates/scuba-hle/src/settings/unified_config.rs", &["SCUBA_RR_RT_BLEND"]);
+        let progress = std::fs::read_to_string(engine.join("crates/scuba-gpu/src/progress.rs")).unwrap();
         assert!(progress.contains("emit(\"window_ready\", 1, 1") && progress.contains("\\\"phase\\\":\\\""));
-        assert!(std::fs::read_to_string(engine.join("crates/suspect-gpu/src/pipeline/make.rs")).unwrap().contains("\"prewarm\""));
+        assert!(std::fs::read_to_string(engine.join("crates/scuba-gpu/src/pipeline/make.rs")).unwrap().contains("\"prewarm\""));
     }
 
-    /// What this launcher sends for VIctory Suspect's own parts of the engine: they are added to it apart.
+    /// What this launcher sends for Scuba Private's own parts of the engine: they are added to it apart.
     #[test]
-    #[ignore = "needs the engine with VIctory Suspect's own parts in place"]
+    #[ignore = "needs the engine with Scuba Private's own parts in place"]
     fn the_engine_reads_the_variables_of_our_own_parts() {
         let engine = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../engine");
         let mut all = String::new();
@@ -914,7 +914,7 @@ mod tests {
                 }
             }
         }
-        for name in ["SUSPECT_MODS_DIR", "SUSPECT_FRAME_TIMES", "SUSPECT_ADAPTER"] {
+        for name in ["SCUBA_MODS_DIR", "SCUBA_FRAME_TIMES", "SCUBA_ADAPTER"] {
             assert!(all.contains(&format!("\"{name}\"")), "{name}");
         }
     }
@@ -982,7 +982,7 @@ mod tests {
         assert_eq!(gpu_choice(None).as_deref(), Some("GpuPreference=2;"));
         assert_eq!(gpu_choice(Some("SwapEffectUpgradeEnable=1;")).as_deref(), Some("SwapEffectUpgradeEnable=1;GpuPreference=2;"));
         assert_eq!(gpu_choice(Some("GpuPreference=1;")), None);
-        assert_eq!(game_entry(Path::new(r"C:\v\victory-suspect.exe")), r"System\GameConfigStore\Children\ScubaPrivate-victory-suspect_exe");
+        assert_eq!(game_entry(Path::new(r"C:\v\scuba-engine.exe")), r"System\GameConfigStore\Children\ScubaPrivate-scuba-engine_exe");
     }
 
     /// The whole of a first start as the window sees it, with a program that only waits in the engine's place.
@@ -1051,10 +1051,10 @@ mod tests {
         assert_eq!(before(&s.0, &cfg, &one).err().as_deref(), Some("running"));
         drop(running);
         assert!(settings::path(&s.0).is_file(), "the player's file is not one of a run");
-        settings::set_variable(&s.0, "SUSPECT_CONTROLS", Some("0")).unwrap();
+        settings::set_variable(&s.0, "SCUBA_CONTROLS", Some("0")).unwrap();
         cfg.mfg_unlocker.clear();
         drop(before(&s.0, &cfg, &start(&s, &cfg, &machine, &Extra::default())).unwrap());
         assert!(!root.join("mfg").exists() && root.join("plugins").join("vise-mnk.asi").is_file());
-        assert_eq!(settings::load(&settings::path(&s.0)).unwrap().get(settings::OVERRIDES, "SUSPECT_CONTROLS"), Some(&UnifiedValue::from("0")));
+        assert_eq!(settings::load(&settings::path(&s.0)).unwrap().get(settings::OVERRIDES, "SCUBA_CONTROLS"), Some(&UnifiedValue::from("0")));
     }
 }

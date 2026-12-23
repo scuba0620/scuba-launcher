@@ -54,7 +54,7 @@ def balanced(names, times):
 # ---- The route ----
 
 def parse_route(text):
-    """The zones of a route file as the engine reads them (engine\\apps\\suspect\\src\\bench_route.rs)."""
+    """The zones of a route file as the engine reads them (engine\\apps\\scuba\\src\\bench_route.rs)."""
     zones, settle = [], 3.0
     for n, line in enumerate(text.splitlines(), 1):
         words = line.split("#")[0].split()

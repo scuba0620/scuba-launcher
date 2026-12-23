@@ -12,7 +12,7 @@ use serde::Serialize;
 use std::path::{Path, PathBuf};
 
 /// Of the engine's folders: translated shaders with the pipelines made of them, and the game's own files
-/// decoded (`apps\suspect\src\run.rs`).
+/// decoded (`apps\scuba\src\run.rs`).
 /// The two caches, side by side in the folder chosen.
 const BOTH: [&str; 2] = [CACHE_FOLDER, TOML_CACHE_FOLDER];
 const PARTS: [(&str, &[&str]); 2] = [("shaders", &["shaders", "pipelines"]), ("game_data", &["dstorage", "images"])];
@@ -217,7 +217,7 @@ mod tests {
         put(&cache.join("shaders").join("a.pack"), "123");
         put(&cache.join("pipelines").join("b.bin"), "12");
         put(&cache.join("dstorage").join("c.bin"), "1234567");
-        put(&cache.join("suspect-prepared.json"), "{}");
+        put(&cache.join("scuba-prepared.json"), "{}");
         put(&home.data().join("saves").join("mine"), "story");
         cache
     }
@@ -306,7 +306,7 @@ mod tests {
         use std::os::windows::fs::OpenOptionsExt;
         let s = Scratch::new("shader-cache-cut");
         let (own, other) = (filled(&s.0), s.0.root.join("other drive"));
-        let part = other.join("suspect-cache.moving");
+        let part = other.join("scuba-cache.moving");
         put(&part.join("shaders").join("half.pack"), "1");
         // A folder with a file open in it cannot be renamed, like one that goes to another drive.
         let open = |share: u32| std::fs::OpenOptions::new().read(true).share_mode(share).open(own.join("shaders").join("a.pack")).unwrap();

@@ -3,12 +3,12 @@
 //! (or goes to `--out <file>`) and ends with 0 when it worked.
 //!
 //! - `--gpu`: this PC's facts and the memory class.
-//! - `--play [--safe] [--no-mods] [--set SUSPECT_X=1]... [--label text] [--real-frames]`: one run; waits for it.
+//! - `--play [--safe] [--no-mods] [--set SCUBA_X=1]... [--label text] [--real-frames]`: one run; waits for it.
 //!   Without a console (a desktop shortcut, Steam's launch options) see [`quick`].
 //! - `--prepare`: the preparation alone.
-//! - `--plan [--safe] [--no-mods] [--set SUSPECT_X=1]...`: the program, arguments and variables of the next start, without
+//! - `--plan [--safe] [--no-mods] [--set SCUBA_X=1]...`: the program, arguments and variables of the next start, without
 //!   starting anything.
-//! - `--settings [--option section.key=word]...`: the options of an engine with `suspect.toml`, after changing the
+//! - `--settings [--option section.key=word]...`: the options of an engine with `scuba.toml`, after changing the
 //!   ones named (an empty word: back to the default).
 //! - `--bench <id>`: the next run of a plan; `--bench-new <plan.json> [--rounds n]`: makes one.
 //! - `--analyze <log> [--frames <file>]`: a log's numbers.
@@ -64,7 +64,7 @@ fn parse(args: &[String]) -> Option<Result<Asked, String>> {
                 "--out" => a.out = Some(value()?.into()),
                 "--set" => {
                     let v = value()?;
-                    let (k, v) = v.split_once('=').filter(|(k, _)| k.starts_with("SUSPECT_")).ok_or("--set needs SUSPECT_NAME=value")?;
+                    let (k, v) = v.split_once('=').filter(|(k, _)| k.starts_with("SCUBA_")).ok_or("--set needs SCUBA_NAME=value")?;
                     a.set.push((k.into(), v.into()));
                 }
                 "--option" => {
@@ -235,16 +235,16 @@ mod tests {
 
     #[test]
     fn should_read_a_run_and_refuse_what_it_does_not_know() {
-        let a = of("--play --safe --set SUSPECT_X=1 --label t --out o.json").unwrap().unwrap();
+        let a = of("--play --safe --set SCUBA_X=1 --label t --out o.json").unwrap().unwrap();
         assert_eq!((a.command.as_str(), a.safe, a.label.as_str()), ("play", true, "t"));
-        assert_eq!(a.set, [("SUSPECT_X".to_string(), "1".to_string())]);
+        assert_eq!(a.set, [("SCUBA_X".to_string(), "1".to_string())]);
         assert!(of("--play --set PATH=x").unwrap().is_err());
         assert!(of("--play --nope").unwrap().is_err());
         assert!(of("--bench").unwrap().is_err());
         assert_eq!(of("--bench 12").unwrap().unwrap().value, "12");
         assert!(of("--add-nvidia").unwrap().is_err());
-        let s = of("--settings --option graphics.upscaler=fsr --option suspect.fps_mode=").unwrap().unwrap();
-        assert_eq!(s.options, [("graphics.upscaler".to_string(), "fsr".to_string()), ("suspect.fps_mode".to_string(), String::new())]);
+        let s = of("--settings --option graphics.upscaler=fsr --option scuba.fps_mode=").unwrap().unwrap();
+        assert_eq!(s.options, [("graphics.upscaler".to_string(), "fsr".to_string()), ("scuba.fps_mode".to_string(), String::new())]);
         assert!(of("--settings --option upscaler=fsr").unwrap().is_err() && of("--plan --safe").unwrap().unwrap().safe && of("--plan --no-mods").unwrap().unwrap().clean);
         assert_eq!(of("--add-nvidia D:/sdk").unwrap().unwrap().command, "add-nvidia");
     }

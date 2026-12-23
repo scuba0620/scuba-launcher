@@ -1,0 +1,60 @@
+[package]
+name = "scuba"
+default-run = "scuba-engine"
+description = "Command-line front end: inspect, census, convert, run."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "scuba-engine"
+path = "src/main.rs"
+
+[dependencies]
+scuba-core.workspace = true
+scuba-pe.workspace = true
+scuba-loader.workspace = true
+scuba-hle.workspace = true
+scuba-shader = { workspace = true, features = ["host"] }
+scuba-game.workspace = true
+scuba-pipeline.workspace = true
+scuba-recomp.workspace = true
+scuba-weather.workspace = true
+scuba-settings-core.workspace = true
+# Only for the diagnostics build's counting allocator (`main.rs` `HEAP`).
+scuba-gpu.workspace = true
+mimalloc.workspace = true
+anyhow.workspace = true
+blake3.workspace = true
+iced-x86.workspace = true
+memchr.workspace = true
+clap.workspace = true
+walkdir.workspace = true
+scuba-tracy.workspace = true
+tracing.workspace = true
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_System_LibraryLoader", "Win32_System_SystemInformation", "Win32_System_Threading"] }
+
+[features]
+# Debug-level logs and the debugging switches (frame capture, stack dumps,
+# the host debug layer, scripted keys). Off in a plain release build.
+diagnostics = [
+    "scuba-core/diagnostics",
+    "scuba-gpu/diagnostics",
+    "scuba-hle/diagnostics",
+    "scuba-loader/diagnostics",
+    "scuba-shader/diagnostics",
+    "scuba-weather/diagnostics",
+]
+# A Tracy profiler client (`scuba-tracy`): zones, frame marks, plots and
+# thread names for `tracy-profiler` or `tracy-capture` to read. Off in the
+# release and diag builds.
+tracy = ["scuba-tracy/tracy"]
+# NVIDIA's Aftermath on Windows (`scuba-gpu` `aftermath.rs`, `SCUBA_AFTERMATH`): built only
+# when asked for (`--features aftermath`).
+aftermath = ["scuba-hle/aftermath"]
+# Flush LLVM PGO counters before TerminateProcess during -Cprofile-generate runs.
+
+[lints]
+workspace = true

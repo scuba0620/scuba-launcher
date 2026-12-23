@@ -6,7 +6,7 @@
 use super::find;
 use crate::gpu::{Arch, Pc};
 use serde::Serialize;
-use suspect_settings_core::toml::UnifiedDoc;
+use scuba_settings_core::toml::UnifiedDoc;
 
 /// NVIDIA's options that need an RTX card. A name that ends in `*` stands for every option that begins so.
 const RTX: &[&str] = &[
@@ -15,13 +15,13 @@ const RTX: &[&str] = &[
     "graphics.rr_*",
     "graphics.dlss_nr*",
     "graphics.fg_camera",
-    "suspect.neural_rendering_*",
+    "scuba.neural_rendering_*",
 ];
-const RAY_TRACING: &[&str] = &["graphics.rt_*", "suspect.ray_tracing", "suspect.host_ray_tracing", "raw_block.rt_*", "raw_block.bvh_quality"];
+const RAY_TRACING: &[&str] = &["graphics.rt_*", "scuba.ray_tracing", "scuba.host_ray_tracing", "raw_block.rt_*", "raw_block.bvh_quality"];
 
 type While = (&'static str, &'static [&'static str]);
 
-const NO_HDR: &[While] = &[("display.hdr", &["off"]), ("suspect.hdr_with_windows", &["off"])];
+const NO_HDR: &[While] = &[("display.hdr", &["off"]), ("scuba.hdr_with_windows", &["off"])];
 const NOT_VANILLA: &[While] = &[("display.hdr_tonemap", &["off", "renodrt", "renodx", "psychov", "aces", "dice", "reinhard"])];
 const NO_WARP: &[While] = &[("graphics.latency_mode", &["off", "reflex", "reflex_boost"])];
 
@@ -36,31 +36,31 @@ const IDLE: &[(&str, &[While])] = &[
     ("graphics.fg_camera", &[("graphics.fg_multiplier", &["off"])]),
     ("graphics.fg_multiplier", &[("graphics.fg_backend", &["off"])]),
     ("graphics.frame_warp_with_fg", NO_WARP),
-    ("suspect.frame_warp_reach", NO_WARP),
+    ("scuba.frame_warp_reach", NO_WARP),
     ("graphics.motion_blur_*", &[("graphics.motion_blur", &["off"])]),
     ("graphics.dlss_nr_*", &[("graphics.dlss_nr", &["off"])]),
-    ("suspect.neural_rendering_*", &[("graphics.dlss_nr", &["off"])]),
-    ("graphics.aniso_16", &[("suspect.anisotropy", &["2x", "4x", "8x", "16x"])]),
-    ("graphics.rt_*", &[("suspect.host_ray_tracing", &["off"])]),
-    ("raw_block.rt_*", &[("suspect.host_ray_tracing", &["off"])]),
-    ("raw_block.bvh_quality", &[("suspect.host_ray_tracing", &["off"])]),
-    ("suspect.ray_tracing", &[("suspect.host_ray_tracing", &["off"])]),
+    ("scuba.neural_rendering_*", &[("graphics.dlss_nr", &["off"])]),
+    ("graphics.aniso_16", &[("scuba.anisotropy", &["2x", "4x", "8x", "16x"])]),
+    ("graphics.rt_*", &[("scuba.host_ray_tracing", &["off"])]),
+    ("raw_block.rt_*", &[("scuba.host_ray_tracing", &["off"])]),
+    ("raw_block.bvh_quality", &[("scuba.host_ray_tracing", &["off"])]),
+    ("scuba.ray_tracing", &[("scuba.host_ray_tracing", &["off"])]),
     ("display.hdr_tonemap", NO_HDR),
     ("display.hdr_peak_nits", NO_HDR),
     ("display.hdr_paper_white", NO_HDR),
     ("display.hdr_brightness", NO_HDR),
-    ("suspect.game_hdr_*", NO_HDR),
-    ("suspect.game_hdr_*", NOT_VANILLA),
+    ("scuba.game_hdr_*", NO_HDR),
+    ("scuba.game_hdr_*", NOT_VANILLA),
     ("controls.keyboard_driving", &[("controls.kbm_enabled", &["off"])]),
     ("controls.preset", &[("controls.kbm_enabled", &["off"])]),
     ("controls.ds_haptics_gain", &[("controls.ds_haptics", &["off"])]),
     ("controls.ds_trigger_*", &[("controls.ds_triggers", &["off"])]),
-    ("suspect.ds_strength_*", &[("controls.ds_triggers", &["off"])]),
+    ("scuba.ds_strength_*", &[("controls.ds_triggers", &["off"])]),
     ("controls.ds_speaker_gain", &[("controls.ds_speaker", &["off"])]),
     ("controls.ds_police_radio", &[("controls.ds_speaker", &["off"])]),
-    ("suspect.ds_lightbar_color", &[("controls.ds_lightbar", &["off"])]),
-    ("suspect.native_*_key", &[("suspect.native_actions", &["off"])]),
-    ("suspect.native_wheel", &[("suspect.native_actions", &["off"])]),
+    ("scuba.ds_lightbar_color", &[("controls.ds_lightbar", &["off"])]),
+    ("scuba.native_*_key", &[("scuba.native_actions", &["off"])]),
+    ("scuba.native_wheel", &[("scuba.native_actions", &["off"])]),
     ("achievements.toasts", &[("achievements.enabled", &["off"])]),
     ("achievements.progress_toasts", &[("achievements.enabled", &["off"])]),
     ("achievements.sound", &[("achievements.enabled", &["off"])]),
@@ -180,11 +180,11 @@ mod tests {
         assert_eq!(of("graphics.rr_mode", ""), said("graphics.ray_reconstruction", "off"));
         // HDR by either way is enough; then the game's own sliders need its own tone mapping.
         assert_eq!(of("display.hdr_peak_nits", ""), said("display.hdr", "off"));
-        assert_eq!(of("display.hdr_peak_nits", "[suspect]\nhdr_with_windows = \"on\"\n"), None);
-        assert_eq!(of("suspect.game_hdr_peak", "[display]\nhdr = true\nhdr_tonemap = \"aces\"\n"), said("display.hdr_tonemap", "aces"));
-        assert_eq!(of("suspect.game_hdr_peak", "[display]\nhdr = true\n"), None);
+        assert_eq!(of("display.hdr_peak_nits", "[scuba]\nhdr_with_windows = \"on\"\n"), None);
+        assert_eq!(of("scuba.game_hdr_peak", "[display]\nhdr = true\nhdr_tonemap = \"aces\"\n"), said("display.hdr_tonemap", "aces"));
+        assert_eq!(of("scuba.game_hdr_peak", "[display]\nhdr = true\n"), None);
         assert_eq!(of("graphics.dlss_nr", ""), None, "the switch itself is not stopped by being off");
-        assert_eq!(of("suspect.native_actions", ""), None);
+        assert_eq!(of("scuba.native_actions", ""), None);
     }
 
     #[test]

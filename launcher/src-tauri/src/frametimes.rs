@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The statistics of a run from the engine's own file of every time between the title's frames
-//! (`SUSPECT_FRAME_TIMES`): real frames, never the generated ones. Blocks written while the start was
+//! (`SCUBA_FRAME_TIMES`): real frames, never the generated ones. Blocks written while the start was
 //! still making pipelines are left out.
 //!
 //! The 1% (and 0.1%) low is the average rate of the slowest 1% (0.1%) of the frames, counted by
@@ -130,12 +130,12 @@ pub fn curve(blocks: &[&Block], points: usize) -> Vec<f64> {
 mod tests {
     use super::*;
 
-    const FILE: &str = "# settings SUSPECT_HITCH_MS=50\n# 0.0 startup=1 made_in_play=0 unix_ms=1\n900000\n# 5.0 startup=0 made_in_play=2 unix_ms=2\n10000\n10000\n# 10.0 startup=0 made_in_play=5 unix_ms=3\n10000\n110000\nnot a num";
+    const FILE: &str = "# settings SCUBA_HITCH_MS=50\n# 0.0 startup=1 made_in_play=0 unix_ms=1\n900000\n# 5.0 startup=0 made_in_play=2 unix_ms=2\n10000\n10000\n# 10.0 startup=0 made_in_play=5 unix_ms=3\n10000\n110000\nnot a num";
 
     #[test]
     fn should_leave_the_start_out_and_count_frames_over_time() {
         let (settings, blocks) = parse(FILE);
-        assert_eq!((settings.as_str(), blocks.len()), ("SUSPECT_HITCH_MS=50", 3));
+        assert_eq!((settings.as_str(), blocks.len()), ("SCUBA_HITCH_MS=50", 3));
         let s = stats(&stretch(&blocks, 0.0, 0.0)).unwrap();
         assert_eq!((s.frames, s.longest_ms, s.over_50, s.over_100, s.made_in_play), (4, 110.0, 1, 1, 3));
         // 4 frames in 0.14 s, not the mean of the rates (77.3).

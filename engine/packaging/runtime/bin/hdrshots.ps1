@@ -1,11 +1,11 @@
-# HDR screenshots for the launcher's HDR calibration (suspect-gpu hdrshot.rs): F11 in play saves the scene before
+# HDR screenshots for the launcher's HDR calibration (scuba-gpu hdrshot.rs): F11 in play saves the scene before
 # the tone mapping as <install>\hdrcalibration\hdr-<unix seconds>.lhdr; here they are listed and tone mapped
 # again with the calibration's settings, live, as the game's tone mapping (shaders\replace\
 # 7c649c422f6208e4.pixel.hdr.hlsl, native RenoDRT after RenoDX) would. The preview is an SDR view of the
 # HDR picture: each channel's PQ level over the peak's, so the peak shows as white and the paper white as a
 # light grey; on the HDR monitor in play the same settings look as they do in the game.
 
-if (-not ('SuspectHdrShot' -as [type])) {
+if (-not ('ScubaHdrShot' -as [type])) {
     Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'
 using System;
 using System.IO;
@@ -13,7 +13,7 @@ using System.Drawing;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 
-public class SuspectHdrShot
+public class ScubaHdrShot
 {
     public int Width;
     public int Height;
@@ -33,11 +33,11 @@ public class SuspectHdrShot
         return (h & 0x8000) != 0 ? -v : v;
     }
 
-    public static SuspectHdrShot Load(string path)
+    public static ScubaHdrShot Load(string path)
     {
         byte[] b = File.ReadAllBytes(path);
         if (b.Length < 24 || b[0] != (byte)'L' || b[1] != (byte)'H' || b[2] != (byte)'D' || b[3] != (byte)'R') return null;
-        SuspectHdrShot s = new SuspectHdrShot();
+        ScubaHdrShot s = new ScubaHdrShot();
         s.Width = BitConverter.ToInt32(b, 8);
         s.Height = BitConverter.ToInt32(b, 12);
         s.GameNits = BitConverter.ToSingle(b, 16);
@@ -169,7 +169,7 @@ public class SuspectHdrShot
     }
 
     // The picture with these settings, `width` wide, in HDR: Rec.709 linear, 1.0 = 80 nits (scRGB), written as
-    // `LSRG`, width, height (u32), then RGB f32 a pixel, for victory-suspect.exe hdr-view to show on an HDR screen.
+    // `LSRG`, width, height (u32), then RGB f32 a pixel, for scuba-engine.exe hdr-view to show on an HDR screen.
     public void WriteScRgb(int width, string path)
     {
         width = Math.Max(16, Math.Min(width, Width));

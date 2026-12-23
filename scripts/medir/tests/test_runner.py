@@ -60,8 +60,8 @@ class Sessions(unittest.TestCase):
             (self.folder / d).mkdir(parents=True)
         (self.folder / "data-original" / "save.txt").write_text("as it was")
         (self.folder / "route.txt").write_text(ROUTE)
-        os.environ.update(FAKE_STARTS=str(self.folder / "starts"), FAKE_SEEN=str(self.folder / "seen"), SUSPECT_LEFT_OVER="1", VICTORY_OLD="1")
-        self.addCleanup(lambda: [os.environ.pop(k, None) for k in ("FAKE_STARTS", "FAKE_SEEN", "SUSPECT_LEFT_OVER", "VICTORY_OLD")])
+        os.environ.update(FAKE_STARTS=str(self.folder / "starts"), FAKE_SEEN=str(self.folder / "seen"), SCUBA_LEFT_OVER="1", SCUBA_OLD="1")
+        self.addCleanup(lambda: [os.environ.pop(k, None) for k in ("FAKE_STARTS", "FAKE_SEEN", "SCUBA_LEFT_OVER", "SCUBA_OLD")])
         self.probe = Probe()
 
     def runner(self, steps, starts, switches=None, limits=QUICK, new=True):
@@ -77,7 +77,7 @@ class Sessions(unittest.TestCase):
         return [compare.read_json(p) for p in sorted(self.folder.glob("runs/*/run.json"))]
 
     def test_good_runs_on_copies_with_what_was_asked(self):
-        self.assertTrue(self.runner([("same", [])] * 2 + [("mixed", ["SUSPECT_A"])], ["good"], {"SUSPECT_A": "1"}).session())
+        self.assertTrue(self.runner([("same", [])] * 2 + [("mixed", ["SCUBA_A"])], ["good"], {"SCUBA_A": "1"}).session())
         runs = self.tries()
         self.assertEqual([(r["state"], r["closed"], r["exit_code"]) for r in runs], [("good", "bien", 0)] * 3 + [("good", "bien", 0)] * (len(runs) - 3))
         self.assertEqual([z["name"] for z in runs[0]["zones"]], ["calentar-1-city", "city"])
@@ -86,9 +86,9 @@ class Sessions(unittest.TestCase):
         self.assertEqual(self.probe.awake, [True, False])
         self.assertEqual((self.folder / "data-original" / "save.txt").read_text(), "as it was")
         seen = [eval(l) for l in (self.folder / "seen").read_text(encoding="utf-8").splitlines()]
-        for name in ("SUSPECT_LEFT_OVER", "VICTORY_OLD"):
+        for name in ("SCUBA_LEFT_OVER", "SCUBA_OLD"):
             self.assertNotIn(name, seen[0])
-        self.assertEqual((seen[0]["SUSPECT_ENFORCE_PIPELINE"], seen[0]["SUSPECT_NO_MODS"], seen[0].get("SUSPECT_A"), seen[2]["SUSPECT_A"]), ("1", "1", None, "1"))
+        self.assertEqual((seen[0]["SCUBA_ENFORCE_PIPELINE"], seen[0]["SCUBA_NO_MODS"], seen[0].get("SCUBA_A"), seen[2]["SCUBA_A"]), ("1", "1", None, "1"))
         for name, value in seen[0].items():
             if ":" in value:
                 self.assertTrue(value.startswith(str(self.folder.resolve())), (name, value))
@@ -135,7 +135,7 @@ class Sessions(unittest.TestCase):
         with self.assertRaises(Stop):
             self.runner([("warm", [])] + [("same", [])] * 5, ["nofile"]).session()
         self.assertEqual(len(self.tries()), 2)
-        self.assertIn("SUSPECT_FRAME_TIMES", self.tries()[0]["why"])
+        self.assertIn("SCUBA_FRAME_TIMES", self.tries()[0]["why"])
 
     def test_an_engine_that_does_not_close_is_ended_and_its_numbers_kept(self):
         self.runner([("same", [])], ["stubborn"]).session()
@@ -182,7 +182,7 @@ class Sessions(unittest.TestCase):
     def test_a_mistake_in_the_sums_does_not_end_the_night(self):
         self.addCleanup(setattr, compare, "analyse", compare.analyse)
         compare.analyse = lambda *_: 1 / 0
-        self.assertTrue(self.runner([("same", [])] * 2 + [("mixed", ["SUSPECT_A"])], ["good"], {"SUSPECT_A": "1"}).session())
+        self.assertTrue(self.runner([("same", [])] * 2 + [("mixed", ["SCUBA_A"])], ["good"], {"SCUBA_A": "1"}).session())
         self.assertEqual([r["state"] for r in self.tries()], ["good"] * 3)
         self.assertEqual(compare.read_json(self.folder / "plan.json")["confirmed"], [])
 
@@ -193,15 +193,15 @@ class Sessions(unittest.TestCase):
         self.assertTrue(any("ocupa 3.9 GB de la tarjeta: se siguió igual" in w for w in run["warnings"]), run["warnings"])
 
     def test_an_engine_of_ours_left_open_is_closed_before_a_run(self):
-        self.probe.others = [(77, "victory-suspect.exe", str(self.folder.resolve() / "programs" / "base" / "victory-suspect.exe"))]
+        self.probe.others = [(77, "scuba-engine.exe", str(self.folder.resolve() / "programs" / "base" / "scuba-engine.exe"))]
         self.probe.end_tree = lambda pid: (self.probe.ended.append(pid), setattr(self.probe, "others", []))
         self.runner([("same", [])], ["good"], limits=replace(QUICK, close=0.1)).session()
         self.assertEqual((self.probe.ended, [r["state"] for r in self.tries()]), ([77], ["good"]))
 
     def test_a_switch_the_engine_did_not_read_is_not_a_measure(self):
         with self.assertRaises(Stop):
-            self.runner([("mixed", ["SUSPECT_A"])], ["deaf"], {"SUSPECT_A": "1"}).session()
-        self.assertIn("SUSPECT_A", self.tries()[0]["why"])
+            self.runner([("mixed", ["SCUBA_A"])], ["deaf"], {"SCUBA_A": "1"}).session()
+        self.assertIn("SCUBA_A", self.tries()[0]["why"])
 
     def test_stop_and_go_on(self):
         first = self.runner([("same", [])] * 3, ["good"])
@@ -222,15 +222,15 @@ class Sessions(unittest.TestCase):
         self.assertEqual([(r["step"], r["state"]) for r in self.tries()][-1], (2, "good"))
 
     def test_the_winners_are_run_once_more(self):
-        steps = [("same", [])] * 3 + [("mixed", ["SUSPECT_FAST"] if x[0] > 0 else []) for x in plans.plackett_burman(1)]
-        self.runner(steps, ["good"], {"SUSPECT_FAST": "1"}).session()
+        steps = [("same", [])] * 3 + [("mixed", ["SCUBA_FAST"] if x[0] > 0 else []) for x in plans.plackett_burman(1)]
+        self.runner(steps, ["good"], {"SCUBA_FAST": "1"}).session()
         plan = compare.read_json(self.folder / "plan.json")
-        self.assertEqual(plan["confirmed"], ["SUSPECT_FAST"])
-        self.assertEqual([s["on"] for s in plan["steps"][-4:]], [[], ["SUSPECT_FAST"], ["SUSPECT_FAST"], []])
+        self.assertEqual(plan["confirmed"], ["SCUBA_FAST"])
+        self.assertEqual([s["on"] for s in plan["steps"][-4:]], [[], ["SCUBA_FAST"], ["SCUBA_FAST"], []])
         self.assertIn("los ganadores contra ninguno: MEJOR", (self.folder / "resultado.txt").read_text(encoding="utf-8"))
 
     def test_another_game_makes_it_wait_and_then_stop(self):
-        self.probe.others = [(4, "victory-suspect.exe", r"C:\somewhere\victory-suspect.exe")]
+        self.probe.others = [(4, "scuba-engine.exe", r"C:\somewhere\scuba-engine.exe")]
         with self.assertRaisesRegex(Stop, "otro juego abierto"):
             self.runner([("same", [])], ["good"]).session()
         self.assertEqual((self.tries(), self.probe.ended), ([], []))

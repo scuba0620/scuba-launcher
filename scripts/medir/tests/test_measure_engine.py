@@ -27,16 +27,16 @@ class Preparing(unittest.TestCase):
         self.addCleanup(setattr, measure, "MEASURES", measure.MEASURES)
         measure.MEASURES = self.here / "measure"
         self.file("player/launcher/config.json", json.dumps({"game_dir": str(self.here / "game")}))
-        self.file("player/data/suspect.toml", "[meta]\n")
+        self.file("player/data/scuba.toml", "[meta]\n")
         self.file("player/data/save", "x")
         self.file("game/game_scarlett_master.exe", "x")
-        self.file("installed/victory-suspect.exe", "old")
+        self.file("installed/scuba-engine.exe", "old")
         self.file("installed/D3D12/D3D12Core.dll", "dll")
         self.file("installed/mods/menu.zip", "no")
         self.file("cache/pipelines/drawn-pipelines.txt", "x")
         for name in ("a", "b", "c"):
-            self.file(f"{name}/victory-suspect.exe", name)
-            self.file(f"{name}/victory-suspect.pdb", "big")
+            self.file(f"{name}/scuba-engine.exe", name)
+            self.file(f"{name}/scuba-engine.pdb", "big")
             self.file(f"{name}/build-info.json", json.dumps({"tag": f"pgo-{name}"}))
 
     def file(self, name, text):
@@ -58,8 +58,8 @@ class Preparing(unittest.TestCase):
         self.assertEqual({p: sum(s["program"] == p for s in plan["steps"] if s["plan"] == "variants") for p in "abc"}, {"a": 4, "b": 4, "c": 4})
         mixed = [s["on"] for s in plan["steps"] if s["plan"] == "mixed"]
         self.assertEqual({n: sum(n in on for on in mixed) for n in plan["switches"]}, dict.fromkeys(plan["switches"], 6))
-        self.assertEqual(sorted(p.name for p in (folder / "programs" / "b").iterdir()), ["D3D12", "build-info.json", "victory-suspect.exe"])
-        self.assertEqual((folder / "programs" / "b" / "victory-suspect.exe").read_text(), "b")
+        self.assertEqual(sorted(p.name for p in (folder / "programs" / "b").iterdir()), ["D3D12", "build-info.json", "scuba-engine.exe"])
+        self.assertEqual((folder / "programs" / "b" / "scuba-engine.exe").read_text(), "b")
         self.assertTrue((folder / "data-original" / "save").exists() and (folder / "cache" / "pipelines").is_dir())
         zones = plans.parse_route((folder / "route.txt").read_text(encoding="utf-8"))
         self.assertEqual([z["name"] for z in zones][3:], ["ciudad-dia", "vuelo-rapido", "ciudad-noche"])

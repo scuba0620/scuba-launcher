@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The mods of a normal start: the menu in the game ("SUSPECT Menu", which is VISE's, for story mode) and the
-//! player's own, one folder of ours, `mods`, that every engine version loads (`SUSPECT_MODS_DIR`).
+//! The mods of a normal start: the menu in the game ("SCUBA Menu", which is VISE's, for story mode) and the
+//! player's own, one folder of ours, `mods`, that every engine version loads (`SCUBA_MODS_DIR`).
 //!
 //! VISE is inside this program (`shared/vise.rs`) and goes into the folder of the engine that plays. While the
 //! switch is on (it is, unless the player turns it off) a start puts it there when it is missing or parked; with
@@ -16,10 +16,10 @@ use serde::Serialize;
 use std::path::{Path, PathBuf};
 
 /// VISE's menu as it is called here; a session is noted with it.
-pub const MENU: &str = "SUSPECT Menu";
+pub const MENU: &str = "SCUBA Menu";
 /// What an earlier launcher left in the data folder of its menu: after a first line of its own, the SHA-256 of each
 /// library it put in `mods`.
-const NOTE: &str = "victory-suspect.txt";
+const NOTE: &str = "scuba-engine.txt";
 /// The plugin host it brought, which also loads the player's own `.asi` files of the folder.
 const HOST: &str = "ViceHook.dll";
 /// The end of the name under which a library of the player's own waited while one of those had its name.
@@ -62,7 +62,7 @@ pub fn state(home: &Home, cfg: &Config) -> State {
     State { own: there(&dir).into_iter().filter(|n| !earlier.contains(n)).collect(), problem: problem.unwrap_or_default() }
 }
 
-/// What a session is noted with ("SUSPECT Menu + 2": the menu in the engine's folder and two mods of the player's),
+/// What a session is noted with ("SCUBA Menu + 2": the menu in the engine's folder and two mods of the player's),
 /// `None` when nothing would load.
 pub fn noted(home: &Home, engine: &Path) -> Option<String> {
     match (community::vise_on(engine), there(&home.mods()).len()) {
@@ -228,7 +228,7 @@ mod tests {
         write(&dir, "OldMenu.asi", "its menu");
         write(&dir, "ViceHook.dll", "its host");
         write(&dir, "OldMenu/settings.ini", "the player's settings");
-        write(&dir, "OldMenu/victory-suspect.txt", &[sha("the zip"), sha("its menu"), sha("its host")].join("\n"));
+        write(&dir, "OldMenu/scuba-engine.txt", &[sha("the zip"), sha("its menu"), sha("its host")].join("\n"));
         dir
     }
     fn backups(home: &Home) -> Vec<PathBuf> {
@@ -252,7 +252,7 @@ mod tests {
         let kept = backups(&s.0);
         assert_eq!(kept.len(), 1);
         assert!(kept[0].file_name().unwrap().to_string_lossy().starts_with("old-menu-"));
-        assert_eq!(names(&kept[0]), ["OldMenu.asi", "OldMenu/settings.ini", "OldMenu/victory-suspect.txt", "ViceHook.dll"]);
+        assert_eq!(names(&kept[0]), ["OldMenu.asi", "OldMenu/settings.ini", "OldMenu/scuba-engine.txt", "ViceHook.dll"]);
         assert_eq!(std::fs::read_to_string(kept[0].join("OldMenu/settings.ini")).unwrap(), "the player's settings");
         // The next start has nothing more to do, whatever the player puts there meanwhile.
         write(&dir, "OldMenu.asi", "its menu");
@@ -275,7 +275,7 @@ mod tests {
         std::fs::remove_file(dir.join("ViceHook.dll")).unwrap();
         retire(&s.0).unwrap();
         assert!(names(&dir).is_empty());
-        assert_eq!(names(&backups(&s.0)[0]), ["OldMenu/settings.ini", "OldMenu/victory-suspect.txt"]);
+        assert_eq!(names(&backups(&s.0)[0]), ["OldMenu/settings.ini", "OldMenu/scuba-engine.txt"]);
     }
 
     #[test]
@@ -284,7 +284,7 @@ mod tests {
         let dir = earlier(&s.0);
         // Changed since it was put there; a library of the same words under another name is not: it is that library.
         write(&dir, "OldMenu.asi", "changed by the player");
-        for (name, text) in [("trainer.asi", "x"), ("helper.dll", "x"), ("readme.txt", "its menu"), ("victory-suspect.txt", "not in a folder"), ("Trainer/data.ini", "x"), ("Trainer/deep/victory-suspect.txt", "-")] {
+        for (name, text) in [("trainer.asi", "x"), ("helper.dll", "x"), ("readme.txt", "its menu"), ("scuba-engine.txt", "not in a folder"), ("Trainer/data.ini", "x"), ("Trainer/deep/scuba-engine.txt", "-")] {
             write(&dir, name, text);
         }
         let mut wanted = tree(&dir);
@@ -337,7 +337,7 @@ mod tests {
         // Another program holds one of the two libraries: the note stays, and the next start does the rest.
         let held = std::fs::OpenOptions::new().read(true).share_mode(0).open(dir.join("ViceHook.dll")).unwrap();
         settle(&s.0, &cfg);
-        assert!(dir.join("OldMenu/victory-suspect.txt").is_file() && !shared_vise::ready(&root));
+        assert!(dir.join("OldMenu/scuba-engine.txt").is_file() && !shared_vise::ready(&root));
         assert_eq!(state(&s.0, &cfg).own, ["OldMenu.asi", "ViceHook.dll"], "what cannot be read is not known to be the earlier launcher's");
         assert_eq!(std::fs::read_to_string(dir.join("OldMenu.asi")).unwrap(), "own menu", "it does not wait for the rest");
         drop(held);
@@ -352,9 +352,9 @@ mod tests {
         let (mut cfg, root) = playing(&s.0);
         settle(&s.0, &cfg);
         assert!(shared_vise::ready(&root) && community::overview(&root).licences);
-        assert_eq!((noted(&s.0, &root).as_deref(), state(&s.0, &cfg)), (Some("SUSPECT Menu"), State::default()));
+        assert_eq!((noted(&s.0, &root).as_deref(), state(&s.0, &cfg)), (Some("SCUBA Menu"), State::default()));
         write(&s.0.mods(), "own.asi", "x");
-        assert_eq!(noted(&s.0, &root).as_deref(), Some("SUSPECT Menu + 1"));
+        assert_eq!(noted(&s.0, &root).as_deref(), Some("SCUBA Menu + 1"));
         write(&root, "vise.ini", "the player's settings");
         let before = tree(&root);
         settle(&s.0, &cfg);

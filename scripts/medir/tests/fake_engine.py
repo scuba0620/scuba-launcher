@@ -15,16 +15,16 @@ how = lines[0]
 if len(lines) > 1:
     starts.write_text("\n".join(lines[1:]))
 with open(env["FAKE_SEEN"], "a", encoding="utf-8") as f:
-    f.write(repr({k: v for k, v in env.items() if k.startswith(("SUSPECT_", "VICTORY_"))}) + "\n")
+    f.write(repr({k: v for k, v in env.items() if k.startswith(("SCUBA_", "SCUBA_"))}) + "\n")
 # Saves change while playing: the next run must not see it.
-save = Path(env["SUSPECT_DATA_DIR"]) / "save.txt"
+save = Path(env["SCUBA_DATA_DIR"]) / "save.txt"
 assert save.read_text() == "as it was", save.read_text()
 save.write_text("played")
 
-page = mmap.mmap(-1, 4096, tagname=env["SUSPECT_QA_REMOTE"])
-stop, out = Path(env["SUSPECT_PGO_STOP_FILE"]), Path(env["SUSPECT_FRAME_TIMES"])
+page = mmap.mmap(-1, 4096, tagname=env["SCUBA_QA_REMOTE"])
+stop, out = Path(env["SCUBA_PGO_STOP_FILE"]), Path(env["SCUBA_FRAME_TIMES"])
 seq, front, making, made = 0, how != "behind", 0, 0
-zones = [l.split()[1:] for l in Path(env["SUSPECT_BENCH_ROUTE"]).read_text().splitlines() if l.startswith("zone")]
+zones = [l.split()[1:] for l in Path(env["SCUBA_BENCH_ROUTE"]).read_text().splitlines() if l.startswith("zone")]
 clock = lambda: time.time() * 1000  # noqa: E731
 
 
@@ -55,7 +55,7 @@ def say(text):
 
 
 wait(0.2)
-if how in ("never", "menu") and "SUSPECT_INPUT_SCRIPT" not in env:
+if how in ("never", "menu") and "SCUBA_INPUT_SCRIPT" not in env:
     wait(60, 1 if how == "menu" else 0)
 if how == "early":
     sys.exit(7)
@@ -71,10 +71,10 @@ if how == "error":
     wait(60)
 if how == "hang":
     wait(60, 3, True)
-fast = 0.9 if "SUSPECT_FAST" in env else 1.0
-text = "" if how == "notold" else f"# settings {' '.join(f'{k}={v}' for k, v in sorted(env.items()) if k.startswith('SUSPECT_') and ':' not in v and chr(92) not in v)}\n"
+fast = 0.9 if "SCUBA_FAST" in env else 1.0
+text = "" if how == "notold" else f"# settings {' '.join(f'{k}={v}' for k, v in sorted(env.items()) if k.startswith('SCUBA_') and ':' not in v and chr(92) not in v)}\n"
 if how == "deaf":
-    text = "# settings SUSPECT_OTHER=1\n"
+    text = "# settings SCUBA_OTHER=1\n"
 for name, seconds in zones:
     say(f"zone 1 '{name}' start")
     begin = clock()

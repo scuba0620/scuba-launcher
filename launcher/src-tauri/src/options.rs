@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The rows of the game's own menu (F10, `settings.ini`) the launcher can set for a start. Every
 //! one starts as "as in the game menu": nothing is sent and the game keeps what its menu says. A
-//! chosen one goes to the engine as `VICTORY_F10_START` (`key=value;...`): the start value of that
-//! row, which stays the player's to change in the game. The output size goes as `SUSPECT_RESOLUTION`.
+//! chosen one goes to the engine as `SCUBA_F10_START` (`key=value;...`): the start value of that
+//! row, which stays the player's to change in the game. The output size goes as `SCUBA_RESOLUTION`.
 //!
 //! Keys and values are those of the engines up to 2.0.0-beta, which these rows are for alone; a later one has its
-//! settings in `suspect.toml` (`settings.rs`), and `carry.rs` says what each row is there.
+//! settings in `scuba.toml` (`settings.rs`), and `carry.rs` says what each row is there.
 
 use crate::gpu::Features;
 use serde::Serialize;

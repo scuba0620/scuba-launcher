@@ -1,4 +1,4 @@
-victory-suspect v0.6.0
+scuba-engine v0.6.0
 Windows x64 runtime for Xbox Series (GDK) titles
 ================================================
 
@@ -15,13 +15,13 @@ crashes / 0x887A0005 Device Lost, broken rendering, or pipeline failures).
   with the actual folder where you extracted this release):
 
     Set-Location -LiteralPath "<your-extracted-folder>\bin"
-    .\victory-suspect.exe nv-profile --mb 2048
+    .\scuba-engine.exe nv-profile --mb 2048
 
-- CPU-specific binaries: If your PC runs bin\victory-suspect-znver5.exe (AMD Zen 5) or
-  bin\victory-suspect-alderlake.exe (Intel Alder Lake+), you can run that executable
-  directly (for example `.\victory-suspect-znver5.exe nv-profile --mb 2048`). Running
+- CPU-specific binaries: If your PC runs bin\scuba-engine-znver5.exe (AMD Zen 5) or
+  bin\scuba-engine-alderlake.exe (Intel Alder Lake+), you can run that executable
+  directly (for example `.\scuba-engine-znver5.exe nv-profile --mb 2048`). Running
   `nv-profile --mb 2048` automatically registers the running binary AND any
-  sibling suspect*.exe binaries in the same bin\ folder.
+  sibling scuba*.exe binaries in the same bin\ folder.
 ================================================================================
 
 Use your own legally obtained title directory containing MicrosoftGame.config,
@@ -47,7 +47,7 @@ options. Disable via `system_checks = off` in options.ini.
 
 Quick Start
 -----------
-1. Open victory-suspect-launcher.exe, select your title folder, choose a hardware profile
+1. Open scuba-engine-launcher.exe, select your title folder, choose a hardware profile
    and click Play. PS5 Pro uses the monitor's native resolution, uncapped FPS
    and Balanced DLSS Ray Reconstruction. You can also use launcher.cmd.
 2. On NVIDIA GPUs, approve the one-time Administrator prompt to apply the
@@ -66,10 +66,10 @@ Memory mode (Performance tab)
   it sets `MIMALLOC_PURGE_DELAY=10`.
 - `Low RAM` (`low_memory = on`): saves extra RAM (~0.5-1 GB) for 16 GB PCs by
   trimming prewarm and streaming caches; may add slight pop-in or load
-  hitches. It sets `SUSPECT_PREWARM_TIER=essential`, `SUSPECT_KEEP_DRAWN_PIPELINES=1`,
-  `SUSPECT_KEEP_LASTING_PIPELINES=0`, `SUSPECT_SHED_DXIL=1`,
-  `SUSPECT_INFLATE_CACHE_MB=0`, `SUSPECT_TEX_UPLOAD_BOUND_MB=64`,
-  `SUSPECT_COPY_SLABS_MB=64`, `SUSPECT_WC_KEEP=16` and `MIMALLOC_PURGE_DELAY=10`.
+  hitches. It sets `SCUBA_PREWARM_TIER=essential`, `SCUBA_KEEP_DRAWN_PIPELINES=1`,
+  `SCUBA_KEEP_LASTING_PIPELINES=0`, `SCUBA_SHED_DXIL=1`,
+  `SCUBA_INFLATE_CACHE_MB=0`, `SCUBA_TEX_UPLOAD_BOUND_MB=64`,
+  `SCUBA_COPY_SLABS_MB=64`, `SCUBA_WC_KEEP=16` and `MIMALLOC_PURGE_DELAY=10`.
 - Applies at the next start. Quality presets never change it, and the old
   `memory_saver` key is still read but does nothing. A value for any of these
   variables in the shell or `env.ini` wins; an empty `env.ini` value leaves it
@@ -80,17 +80,17 @@ DLSS Multi Frame Generation
 With mfg_unlocker = auto, the launcher requests an external unlocker on
 non-RTX-50 cards only for saved 2x or higher DLSS frame generation with
 the Streamline backend and runtime. It looks for winmm.dll or MFGUnlocker.dll
-in bin\mfg and mfg, then in the suspect mfg or mfg-unlocker folders
-under LocalAppData. A bin\winmm.dll proxy beside victory-suspect.exe is the last candidate.
-An explicit SUSPECT_MFG_UNLOCKER_DLL selects a single file in place of the search.
+in bin\mfg and mfg, then in the scuba mfg or mfg-unlocker folders
+under LocalAppData. A bin\winmm.dll proxy beside scuba-engine.exe is the last candidate.
+An explicit SCUBA_MFG_UNLOCKER_DLL selects a single file in place of the search.
 Empty folders and fallback candidates alone do not trigger a conflict.
 The launcher warns when a selected DLL at another path competes with
 bin\winmm.dll, which another DLL can load early. Keep one proxy path.
 Use mfg_unlocker = off for a bin\winmm.dll proxy that belongs to another mod.
 
 On RTX 40 (Ada), the built-in 3x to 6x unlock works out of the box (#101).
-With mfg_unlocker = auto, the launcher sets SUSPECT_MFG_UNLOCKER=1 at 3x to
-6x, and victory-suspect.exe also turns on its built-in unlocker when the variable is
+With mfg_unlocker = auto, the launcher sets SCUBA_MFG_UNLOCKER=1 at 3x to
+6x, and scuba-engine.exe also turns on its built-in unlocker when the variable is
 unset, so a switch from 2x to 3x or 4x in F10 needs no restart and no extra
 file. mfg_unlocker = off turns it off. On RTX 50, auto does not load an
 unlocker DLL found on disk; Blackwell runs up to 6x natively.
@@ -103,17 +103,17 @@ selected even if the runtime cannot produce the requested multiplier.
 
 Notes
 -----
-- The launcher selects bin\victory-suspect-znver5.exe on AMD Zen 5 and bin\victory-suspect.exe
-  on other supported x86-64-v3 CPUs. Override with `SUSPECT_CPU_VARIANT` in
+- The launcher selects bin\scuba-engine-znver5.exe on AMD Zen 5 and bin\scuba-engine.exe
+  on other supported x86-64-v3 CPUs. Override with `SCUBA_CPU_VARIANT` in
   `env.ini`.
 - Optional plugins (`.dll` / `.asi`) can be placed in `mods\` or `bin\mods\`.
 - Optional external MFG Unlocker DLLs are searched in `bin\mfg\`, `mfg\`, and
-  `%LOCALAPPDATA%\VIctorySuspect\{mfg,mfg-unlocker}\`.
-- Shader cache is stored in `%LOCALAPPDATA%\VIctorySuspect\cache-v06\`,
+  `%LOCALAPPDATA%\ScubaPrivate2\{mfg,mfg-unlocker}\`.
+- Shader cache is stored in `%LOCALAPPDATA%\ScubaPrivate2\cache-v06\`,
   shared across installs, or in this install's own `cache-v06\` when that
   folder cannot be written or a pack is still moving out of it.
 - Native HDR is opt-in via the Display tab (`hdr = on`); auto-updates are
-  disabled; custom switches can be added as `SUSPECT_KEY=VALUE` in `env.ini`.
+  disabled; custom switches can be added as `SCUBA_KEY=VALUE` in `env.ini`.
 
 Integrity and credits
 ---------------------

@@ -2,11 +2,11 @@
 //! The Storage page: where the game keeps its caches, saved games and settings, how much each
 //! takes, and the few safe things the player can do with them.
 //!
-//! Places (all below `%LOCALAPPDATA%\VIctorySuspect`, this edition's own):
-//! - `suspect-cache` (`SUSPECT_CACHE_DIR`): the translated shaders, the pipelines and their list, the
+//! Places (all below `%LOCALAPPDATA%\ScubaPrivate2`, this edition's own):
+//! - `scuba-cache` (`SCUBA_CACHE_DIR`): the translated shaders, the pipelines and their list, the
 //!   decoded DirectStorage store (`dstorage`) and the launcher's "prepared" marks; the engines after
-//!   2.0.0-beta have theirs in `suspect-cache-2`;
-//! - `data\7952987A` (`SUSPECT_DATA_DIR`): the saved games (`saves`), the title's persistent local
+//!   2.0.0-beta have theirs in `scuba-cache-2`;
+//! - `data\7952987A` (`SCUBA_DATA_DIR`): the saved games (`saves`), the title's persistent local
 //!   storage (`storage`) and the game menu's `settings.ini`, all side by side.
 //!//! A cache may be deleted (the game makes it again; the next start prepares again). Saved games
 //! are never deleted: a backup is a `.zip` of `saves` and `storage`, and a restore first zips
@@ -20,7 +20,7 @@ use std::path::{Path, PathBuf};
 /// The title's folder of the runtime's data.
 pub const TITLE: &str = "7952987A";
 /// The file a backup carries to say what it is.
-const MANIFEST: &str = "victory-suspect-backup.json";
+const MANIFEST: &str = "scuba-engine-backup.json";
 /// Folders of the title's data a backup holds (the F1 settings and the crash dumps stay out).
 const BACKED_UP: [&str; 2] = ["saves", "storage"];
 
@@ -414,7 +414,7 @@ mod tests {
     use super::*;
 
     fn scratch(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("victory-suspect-storage-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("scuba-engine-storage-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir
@@ -491,22 +491,22 @@ mod tests {
     #[test]
     fn should_delete_only_the_known_caches() {
         let private = scratch("caches");
-        put(&private.join("suspect-cache").join("pipelines").join("created-pipelines.bin"), "xx");
-        put(&private.join("suspect-cache").join("launcher-prepared.json"), "{}");
+        put(&private.join("scuba-cache").join("pipelines").join("created-pipelines.bin"), "xx");
+        put(&private.join("scuba-cache").join("launcher-prepared.json"), "{}");
         game(&private, "s");
         assert!(delete_cache(&private, "data").is_err());
         assert!(delete_cache(&private, "../x").is_err());
         assert_eq!(delete_cache(&private, "engine").unwrap(), 4);
-        assert!(!private.join("suspect-cache").exists());
+        assert!(!private.join("scuba-cache").exists());
         assert_eq!(delete_cache(&private, "engine").unwrap(), 0);
         // The later engines' cache is another one, wherever the player keeps them.
         let drive = private.join("other drive");
         std::fs::create_dir_all(&drive).unwrap();
         crate::cachesize::choose_cache(&private, Some(&drive)).unwrap();
-        put(&drive.join("suspect-cache").join("a.bin"), "xx");
-        put(&drive.join("suspect-cache-2").join("a.bin"), "xxx");
+        put(&drive.join("scuba-cache").join("a.bin"), "xx");
+        put(&drive.join("scuba-cache-2").join("a.bin"), "xxx");
         assert_eq!(delete_cache(&private, "engine2").unwrap(), 3);
-        assert!(drive.join("suspect-cache").join("a.bin").is_file() && !drive.join("suspect-cache-2").exists());
+        assert!(drive.join("scuba-cache").join("a.bin").is_file() && !drive.join("scuba-cache-2").exists());
         assert_eq!(story(&private), "s");
         let _ = std::fs::remove_dir_all(&private);
     }
@@ -515,7 +515,7 @@ mod tests {
     fn should_measure_saves_and_caches_only_when_asked() {
         let private = scratch("state");
         game(&private, "abc");
-        put(&private.join("suspect-cache").join("dstorage").join("data.bin"), "12345");
+        put(&private.join("scuba-cache").join("dstorage").join("data.bin"), "12345");
         let quick = state(&private, &private.join("b"), false);
         assert!(quick.saves.exists && quick.saves.bytes.is_none());
         let full = state(&private, &private.join("b"), true);

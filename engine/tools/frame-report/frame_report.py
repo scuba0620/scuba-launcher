@@ -1,4 +1,4 @@
-"""Summarize Suspect windows. A median of window P95s is not a global percentile."""
+"""Summarize Scuba windows. A median of window P95s is not a global percentile."""
 import argparse
 import csv
 from datetime import datetime, timezone

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The settings file of the engines after 2.0.0-beta: `data\suspect.toml`, one file for the engine, its F10
+//! The settings file of the engines after 2.0.0-beta: `data\scuba.toml`, one file for the engine, its F10
 //! menu and this window. The options, their words and their defaults are the engine's own tables
-//! (`suspect_settings_core`), so nothing is listed here twice.
+//! (`scuba_settings_core`), so nothing is listed here twice.
 //!
 //! While an engine runs with the file it alone writes it (its `.running` marker): this window refuses then.
 //! What F10 changed is noticed afterwards by comparing the file with the last one this window knew
@@ -12,12 +12,12 @@ use crate::home::{self, Home};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use suspect_settings_core::lock::{classify_marker, lock_path, LockProbe};
-use suspect_settings_core::own::{self, OwnDef, OWN};
-use suspect_settings_core::pipeline::{self, EffectivePipeline, FeatureStatus, NvidiaArch, RawHardwareProbe};
-use suspect_settings_core::presets::{self, Preset};
-use suspect_settings_core::registry::{Backend, BlockKind, Choice, Kind, PresetScope, RawBlockDef, SettingDef, SettingId, Surface, Tab, Tier, When, RAW_BLOCK_REGISTRY, REGISTRY};
-use suspect_settings_core::toml::{migrate_in_place, save_atomic, UnifiedDoc, UnifiedValue};
+use scuba_settings_core::lock::{classify_marker, lock_path, LockProbe};
+use scuba_settings_core::own::{self, OwnDef, OWN};
+use scuba_settings_core::pipeline::{self, EffectivePipeline, FeatureStatus, NvidiaArch, RawHardwareProbe};
+use scuba_settings_core::presets::{self, Preset};
+use scuba_settings_core::registry::{Backend, BlockKind, Choice, Kind, PresetScope, RawBlockDef, SettingDef, SettingId, Surface, Tab, Tier, When, RAW_BLOCK_REGISTRY, REGISTRY};
+use scuba_settings_core::toml::{migrate_in_place, save_atomic, UnifiedDoc, UnifiedValue};
 
 pub mod fit;
 
@@ -32,9 +32,9 @@ const PRESET_MOST: u64 = 1 << 20;
 pub fn path(home: &Home) -> PathBuf {
     home.data().join(crate::dialect::TOML)
 }
-/// The settings that held five minutes of play, which the engine keeps beside its file (`suspect-hle` `settings/copies.rs`).
+/// The settings that held five minutes of play, which the engine keeps beside its file (`scuba-hle` `settings/copies.rs`).
 pub fn stable_beside(file: &Path) -> PathBuf {
-    file.with_file_name("suspect.stable.toml")
+    file.with_file_name("scuba.stable.toml")
 }
 pub fn stable_path(home: &Home) -> PathBuf {
     stable_beside(&path(home))
@@ -81,7 +81,7 @@ const fn word(text: &'static str) -> Choice {
     Choice { text, value: 0.0 }
 }
 
-/// What the engine shows when an achievement is unlocked (`suspect-hle` `read_achievements_config`).
+/// What the engine shows when an achievement is unlocked (`scuba-hle` `read_achievements_config`).
 pub const MORE: &[MoreDef] = &[
     notice("toasts", "Achievement notices", "Auto: on, unless a mod that shows its own is there.", Kind::Enum(&[word("auto"), word("on"), word("off")]), "auto"),
     notice("progress_toasts", "Progress notices", "Also a notice when an achievement moves on, not only when it is unlocked.", Kind::Bool, "off"),
@@ -104,7 +104,7 @@ pub fn shown() -> impl Iterator<Item = Def> {
     all().filter(|d| !LEFT_OUT.contains(&d.id().as_str()))
 }
 
-/// The option of an id (`graphics.upscaler`, `suspect.fps_mode`, `raw_block.tree_quality`).
+/// The option of an id (`graphics.upscaler`, `scuba.fps_mode`, `raw_block.tree_quality`).
 pub fn find(id: &str) -> Option<Def> {
     let (section, key) = id.rsplit_once('.')?;
     at(section, key)
@@ -191,7 +191,7 @@ impl Def {
             Def::Raw(d) if d.kind == BlockKind::Bool => UnifiedValue::from(text).as_bool().map(UnifiedValue::Bool),
             Def::Raw(d) => {
                 let number = text.parse::<f64>().ok();
-                let same = |c: &&suspect_settings_core::registry::Choice| c.text.eq_ignore_ascii_case(text) || number.is_some() && c.text.parse::<f64>().ok() == number;
+                let same = |c: &&scuba_settings_core::registry::Choice| c.text.eq_ignore_ascii_case(text) || number.is_some() && c.text.parse::<f64>().ok() == number;
                 d.choices.iter().find(same).map(|c| UnifiedValue::from(c.text))
             }
             Def::Main(d) if d.kind == Kind::Text => {
@@ -269,24 +269,24 @@ fn variables(def: Def) -> Vec<&'static str> {
         Def::Main(d) => d,
     };
     let more: &[&'static str] = match d.id {
-        RayReconstruction => &["SUSPECT_DLSS_RR"],
-        FgBackend => &["SUSPECT_FRAME_GENERATOR", "SUSPECT_XESS_FG"],
-        FgMultiplier => &["SUSPECT_XESS_FG"],
-        LatencyMode => &["SUSPECT_FRAME_WARP"],
-        FrameRate => &["SUSPECT_FRAME_RATE"],
-        SyncInterval => &["SUSPECT_SYNC_INTERVAL"],
-        Resolution => &["SUSPECT_RESOLUTION"],
-        Monitor => &["SUSPECT_MONITOR"],
-        Movies => &["SUSPECT_SKIP_INTRO", "SUSPECT_SKIP_BINK"],
-        UltimateEdition | ViceCityPack | ExtraIds => &["SUSPECT_OWNED"],
-        LowMemory => &["SUSPECT_LOW_MEMORY"],
-        PrewarmTier => &["SUSPECT_PREWARM_TIER"],
-        ShaderReplace => &["SUSPECT_SHADER_REPLACE"],
-        UiHalf => &["SUSPECT_UI_HALF"],
+        RayReconstruction => &["SCUBA_DLSS_RR"],
+        FgBackend => &["SCUBA_FRAME_GENERATOR", "SCUBA_XESS_FG"],
+        FgMultiplier => &["SCUBA_XESS_FG"],
+        LatencyMode => &["SCUBA_FRAME_WARP"],
+        FrameRate => &["SCUBA_FRAME_RATE"],
+        SyncInterval => &["SCUBA_SYNC_INTERVAL"],
+        Resolution => &["SCUBA_RESOLUTION"],
+        Monitor => &["SCUBA_MONITOR"],
+        Movies => &["SCUBA_SKIP_INTRO", "SCUBA_SKIP_BINK"],
+        UltimateEdition | ViceCityPack | ExtraIds => &["SCUBA_OWNED"],
+        LowMemory => &["SCUBA_LOW_MEMORY"],
+        PrewarmTier => &["SCUBA_PREWARM_TIER"],
+        ShaderReplace => &["SCUBA_SHADER_REPLACE"],
+        UiHalf => &["SCUBA_UI_HALF"],
         _ => &[],
     };
     let own = match d.backend {
-        Backend::Engine(name) if name.starts_with("SUSPECT_") => Some(name),
+        Backend::Engine(name) if name.starts_with("SCUBA_") => Some(name),
         _ => None,
     };
     own.into_iter().chain(more.iter().copied()).collect()
@@ -357,7 +357,7 @@ pub fn in_use(path: &Path) -> bool {
     }
 }
 
-/// The engine's own rule (`suspect-hle` `settings/boot.rs`): its program, started when the marker says.
+/// The engine's own rule (`scuba-hle` `settings/boot.rs`): its program, started when the marker says.
 fn engine_lives(pid: u32, started_unix: u64) -> bool {
     const TOLERANCE_S: u64 = 120;
     process(pid).is_some_and(|(image, started)| is_engine(&image) && started.abs_diff(started_unix) <= TOLERANCE_S)
@@ -365,7 +365,7 @@ fn engine_lives(pid: u32, started_unix: u64) -> bool {
 
 pub fn is_engine(image: &str) -> bool {
     let name = image.rsplit(['\\', '/']).next().unwrap_or("").to_ascii_lowercase();
-    name.starts_with("victory-suspect") && name.ends_with(".exe") && !name.starts_with("victory-suspect-launcher")
+    name.starts_with("scuba-engine") && name.ends_with(".exe") && !name.starts_with("scuba-engine-launcher")
 }
 
 /// The program and the start (seconds since 1970) of a process that still runs.
@@ -563,7 +563,7 @@ fn keep_copy(home: &Home) {
 fn keep_unreadable(home: &Home, path: &Path) {
     let Ok(text) = std::fs::read_to_string(path) else { return };
     if !UnifiedDoc::parse_with_issues(&text).1.is_empty() {
-        let _ = home::write_atomic(&home.launcher().join(format!("suspect.unreadable-{}.toml", home::now())), text.as_bytes());
+        let _ = home::write_atomic(&home.launcher().join(format!("scuba.unreadable-{}.toml", home::now())), text.as_bytes());
     }
 }
 
@@ -669,8 +669,8 @@ pub fn reset(home: &Home, ids: &[String], every: bool) -> Result<(), String> {
 /// engine in its benchmark mode, without its menu and most settings.
 pub fn refused_variable(name: &str) -> bool {
     let name = name.to_ascii_uppercase();
-    name.starts_with("SUSPECT_BENCH_")
-        || ["SUSPECT_INPUT_SCRIPT", "SUSPECT_CACHE_DIR", "SUSPECT_DATA_DIR", "SUSPECT_CONFIG", "SUSPECT_PROGRESS_FILE"].contains(&name.as_str())
+    name.starts_with("SCUBA_BENCH_")
+        || ["SCUBA_INPUT_SCRIPT", "SCUBA_CACHE_DIR", "SCUBA_DATA_DIR", "SCUBA_CONFIG", "SCUBA_PROGRESS_FILE"].contains(&name.as_str())
 }
 
 /// Sets, empties (`Some("")`: the engine runs without the variable) or takes out a variable of `[overrides]`,
@@ -678,7 +678,7 @@ pub fn refused_variable(name: &str) -> bool {
 pub fn set_variable(home: &Home, name: &str, value: Option<&str>) -> Result<(), String> {
     let name = name.trim().to_ascii_uppercase();
     let plain = name.bytes().all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'_');
-    if !plain || !(name.starts_with("SUSPECT_") || name.starts_with("MIMALLOC_")) || refused_variable(&name) {
+    if !plain || !(name.starts_with("SCUBA_") || name.starts_with("MIMALLOC_")) || refused_variable(&name) {
         return Err(format!("switch_refused:{name}"));
     }
     if value.is_some_and(|v| v.len() > 1024 || v.chars().any(char::is_control)) {
@@ -698,10 +698,10 @@ pub struct Row {
     pub key: &'static str,
     /// English, as the engine's table has it.
     pub label: &'static str,
-    /// What it does, where the table says it (VIctory Suspect's own options and [`MORE`]).
+    /// What it does, where the table says it (Scuba Private's own options and [`MORE`]).
     pub about: &'static str,
     /// "graphics", "display", "controls", "overlay", "experimental", "before_start", "advanced" (the title's own
-    /// fields), "achievements" or, of VIctory Suspect's own, "monitor", "game", "performance", "ray_tracing",
+    /// fields), "achievements" or, of Scuba Private's own, "monitor", "game", "performance", "ray_tracing",
     /// "controller", "picture", "memory".
     pub group: &'static str,
     /// "standard", "experimental" or "raw".
@@ -736,7 +736,7 @@ pub struct Row {
 }
 
 fn row(def: Def, doc: &UnifiedDoc, pc: &Pc) -> Row {
-    let texts = |c: &[suspect_settings_core::registry::Choice]| c.iter().map(|c| c.text.to_string()).collect::<Vec<_>>();
+    let texts = |c: &[scuba_settings_core::registry::Choice]| c.iter().map(|c| c.text.to_string()).collect::<Vec<_>>();
     let switch = || ("switch", vec!["off".to_string(), "on".to_string()]);
     let kind = match def {
         Def::Main(d) => d.kind,
@@ -819,7 +819,7 @@ fn row(def: Def, doc: &UnifiedDoc, pc: &Pc) -> Row {
         overridden_by: variables(def).into_iter().find(|v| override_of(doc, v).is_some()).map(str::to_string),
         no_use: fit::on_card(&def.id(), pc),
         idle: fit::idle(&def.id(), doc),
-        variable: if let Def::Own(d) = def { d.env.filter(|e| e.starts_with("SUSPECT_")) } else { None },
+        variable: if let Def::Own(d) = def { d.env.filter(|e| e.starts_with("SCUBA_")) } else { None },
     }
 }
 
@@ -919,12 +919,12 @@ fn builtin(name: &str) -> Option<&'static Preset> {
     presets::BUILTIN_PRESETS.iter().find(|p| p.name == name)
 }
 
-/// VIctory Suspect's own options a preset file carries: those that change what is drawn.
+/// Scuba Private's own options a preset file carries: those that change what is drawn.
 fn portable(def: &'static OwnDef) -> bool {
     def.key != own::PICTURE_MODE && (Def::Own(def).quality() || matches!(def.key, "crowd_density" | "traffic_density" | "dark_edges"))
 }
 
-/// A preset as its file holds it: its name, and its options with VIctory Suspect's own among them.
+/// A preset as its file holds it: its name, and its options with Scuba Private's own among them.
 fn read_preset(text: &str) -> Result<(String, Preset, Vec<String>), String> {
     let doc = UnifiedDoc::parse(text);
     let mut ours = UnifiedDoc::new();
@@ -1076,8 +1076,8 @@ fn arch(a: crate::gpu::Arch) -> NvidiaArch {
 /// puts the player's MFG Unlocker beside it.
 pub fn effective(root: &Path, doc: &UnifiedDoc, pc: &crate::gpu::Pc, unlocker: bool) -> EffectivePipeline {
     let dir = |name: &str| override_of(doc, name).filter(|v| !v.trim().is_empty()).map(|v| root.join(v.trim()));
-    let nr = dir("SUSPECT_DLSS_NR_PATH").or_else(|| dir("SUSPECT_DLSS_NR_DIR"));
-    let mut dlls = pipeline::probe_install_dlls_with_overrides(root, dir("SUSPECT_STREAMLINE_DIR").as_deref(), dir("SUSPECT_DLSS_PATH").as_deref(), nr.as_deref());
+    let nr = dir("SCUBA_DLSS_NR_PATH").or_else(|| dir("SCUBA_DLSS_NR_DIR"));
+    let mut dlls = pipeline::probe_install_dlls_with_overrides(root, dir("SCUBA_STREAMLINE_DIR").as_deref(), dir("SCUBA_DLSS_PATH").as_deref(), nr.as_deref());
     dlls.has_external_mfg_dll |= unlocker;
     let caps = pipeline::normalize_caps(&RawHardwareProbe {
         vendor_id: pc.card.as_ref().map(|c| c.vendor),
@@ -1167,7 +1167,7 @@ mod tests {
         let of = |id: &str| rows.iter().find(|r| r.id == id).unwrap();
         assert_eq!((of("display.hdr_paper_white").min, of("display.hdr_paper_white").unit), (Some(80), "nits"));
         assert_eq!((of("meta.console").group, of("meta.console").launcher_only), ("before_start", true));
-        assert_eq!((of("suspect.monitor").group, of("suspect.monitor").when), ("monitor", "live"));
+        assert_eq!((of("scuba.monitor").group, of("scuba.monitor").when), ("monitor", "live"));
         assert_eq!((of("raw_block.tree_quality").tier, of("raw_block.tree_quality").default), ("raw", ""));
     }
 
@@ -1175,25 +1175,25 @@ mod tests {
     fn a_change_is_kept_can_go_back_and_be_undone() {
         let s = Scratch::new("settings-change");
         let home = &s.0;
-        change(home, &[to("graphics.upscaler", "fsr"), to("suspect.crowd_density", "50%"), to("raw_block.tree_quality", "ultra"), to("display.frame_rate", "90")]).unwrap();
-        assert_eq!((word(home, "graphics.upscaler"), word(home, "suspect.crowd_density"), word(home, "raw_block.tree_quality"), word(home, "display.frame_rate")), ("fsr".into(), "50%".into(), "ultra".into(), "90".into()));
+        change(home, &[to("graphics.upscaler", "fsr"), to("scuba.crowd_density", "50%"), to("raw_block.tree_quality", "ultra"), to("display.frame_rate", "90")]).unwrap();
+        assert_eq!((word(home, "graphics.upscaler"), word(home, "scuba.crowd_density"), word(home, "raw_block.tree_quality"), word(home, "display.frame_rate")), ("fsr".into(), "50%".into(), "ultra".into(), "90".into()));
         assert_eq!(now(home).get("meta", "schema_version"), Some(&UnifiedValue::Int(1)));
         // One wrong word, and nothing of the change is written.
         assert_eq!(change(home, &[to("graphics.vignette", "off"), to("graphics.upscaler", "banana")]).unwrap_err(), "settings_value:graphics.upscaler");
         assert_eq!(change(home, &[to("graphics.nope", "1")]).unwrap_err(), "settings_unknown:graphics.nope");
         assert_eq!(word(home, "graphics.vignette"), "on");
         // An own option at its default is not in the file, as the engine's menu leaves it.
-        change(home, &[to("suspect.crowd_density", "100%")]).unwrap();
-        assert_eq!(now(home).get("suspect", "crowd_density"), None);
+        change(home, &[to("scuba.crowd_density", "100%")]).unwrap();
+        assert_eq!(now(home).get("scuba", "crowd_density"), None);
         undo(home).unwrap();
-        assert_eq!(word(home, "suspect.crowd_density"), "50%");
+        assert_eq!(word(home, "scuba.crowd_density"), "50%");
         assert_eq!(undo(home).unwrap_err(), "settings_no_undo", "one step back");
         reset(home, &["graphics.upscaler".into(), "display.frame_rate".into()], false).unwrap();
         assert_eq!((word(home, "graphics.upscaler"), word(home, "raw_block.tree_quality")), ("dlss".into(), "ultra".into()));
         reset(home, &[], true).unwrap();
         assert!(all().all(|d| now(home).get(d.section(), d.key()).is_none()));
         undo(home).unwrap();
-        assert_eq!((word(home, "raw_block.tree_quality"), word(home, "suspect.crowd_density")), ("ultra".into(), "50%".into()));
+        assert_eq!((word(home, "raw_block.tree_quality"), word(home, "scuba.crowd_density")), ("ultra".into(), "50%".into()));
     }
 
     /// The options of the achievements' notices are those the engine reads, with its words and defaults.
@@ -1203,15 +1203,15 @@ mod tests {
             let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../engine/crates").join(path);
             std::fs::read_to_string(&file).unwrap_or_else(|e| panic!("{}: {e}", file.display()))
         };
-        let reads = source("suspect-hle/src/settings/unified_config.rs");
-        let words = source("suspect-ingame-ui/src/achievements.rs");
+        let reads = source("scuba-hle/src/settings/unified_config.rs");
+        let words = source("scuba-ingame-ui/src/achievements.rs");
         for d in MORE {
             assert!(reads.contains(&format!("\"achievements\", \"{}\"", d.key)), "{}", d.key);
             if let Kind::Enum(choices) = d.kind {
                 assert!(choices.iter().all(|c| words.contains(&format!("=> \"{}\"", c.text))), "{}", d.key);
             }
         }
-        let defaults = source("suspect-hle/src/achievements.rs");
+        let defaults = source("scuba-hle/src/achievements.rs");
         for line in ["toasts: ToastsMode::Auto,", "sound: true,", "volume: 50,", "position: ToastPosition::TopCenter,", "hide_secrets: true,", "progress_toasts: false,"] {
             assert!(defaults.contains(line), "{line}");
         }
@@ -1223,15 +1223,15 @@ mod tests {
         let s = Scratch::new("settings-picture");
         let home = &s.0;
         change(home, &[to("graphics.fg_multiplier", "2x"), to("display.vsync", "on")]).unwrap();
-        change(home, &[to("suspect.picture_mode", "native-1440p")]).unwrap();
-        assert_eq!((word(home, "suspect.picture_mode"), word(home, "display.resolution"), word(home, "graphics.scaling_mode")), ("native-1440p".into(), "2560x1440".into(), "1/1".into()));
+        change(home, &[to("scuba.picture_mode", "native-1440p")]).unwrap();
+        assert_eq!((word(home, "scuba.picture_mode"), word(home, "display.resolution"), word(home, "graphics.scaling_mode")), ("native-1440p".into(), "2560x1440".into(), "1/1".into()));
         assert_eq!((word(home, "graphics.upscaler"), word(home, "graphics.fg_multiplier"), word(home, "display.vsync")), ("off".into(), "off".into(), "on".into()));
         change(home, &[to("graphics.upscaler", "dlss")]).unwrap();
         let v = seen_now(home);
-        let picture = v.rows.iter().find(|r| r.id == "suspect.picture_mode").unwrap();
+        let picture = v.rows.iter().find(|r| r.id == "scuba.picture_mode").unwrap();
         assert_eq!((picture.value.as_str(), picture.set), ("custom", false));
         // The rest of the same change goes over the set, whatever its order.
-        change(home, &[to("graphics.upscaler", "fsr"), to("suspect.picture_mode", "series-x")]).unwrap();
+        change(home, &[to("graphics.upscaler", "fsr"), to("scuba.picture_mode", "series-x")]).unwrap();
         assert_eq!((word(home, "graphics.upscaler"), word(home, "display.resolution")), ("fsr".into(), "match_monitor".into()));
         undo(home).unwrap();
         assert_eq!((word(home, "graphics.upscaler"), word(home, "display.resolution")), ("dlss".into(), "2560x1440".into()), "the whole set goes back");
@@ -1246,7 +1246,7 @@ mod tests {
         let there = |home: &Home, section: &str, key: &str| now(home).get(section, key).is_some();
         apply(home, "high_end_pc").unwrap();
         assert!(there(home, "raw_block", "bvh_quality") && there(home, "graphics", "reflection_quality"));
-        change(home, &[to("suspect.ray_tracing", "off"), to("suspect.fps_mode", "on")]).unwrap();
+        change(home, &[to("scuba.ray_tracing", "off"), to("scuba.fps_mode", "on")]).unwrap();
         for field in ["bvh_quality", "rt_directional_shadows", "rt_lod_light_shadows", "rt_dynamic_shadows", "mirror_quality"] {
             assert!(!there(home, "raw_block", field), "{field}");
         }
@@ -1254,23 +1254,23 @@ mod tests {
         assert!(there(home, "raw_block", "texture_quality"), "the rest of the preset stays");
         assert_eq!((word(home, "meta.profile"), seen_now(home).preset), ("custom".into(), "custom".into()));
         undo(home).unwrap();
-        assert_eq!((word(home, "raw_block.bvh_quality"), word(home, "suspect.ray_tracing")), ("ultra+".into(), "full".into()));
+        assert_eq!((word(home, "raw_block.bvh_quality"), word(home, "scuba.ray_tracing")), ("ultra+".into(), "full".into()));
 
-        change(home, &[to("suspect.picture_mode", "ps5-pro")]).unwrap();
-        change(home, &[to("raw_block.bvh_quality", "high"), to("suspect.ray_tracing", "lite")]).unwrap();
-        assert_eq!((word(home, "suspect.ray_tracing"), word(home, "raw_block.bvh_quality")), ("lite".into(), "high".into()), "whatever the order of the change");
+        change(home, &[to("scuba.picture_mode", "ps5-pro")]).unwrap();
+        change(home, &[to("raw_block.bvh_quality", "high"), to("scuba.ray_tracing", "lite")]).unwrap();
+        assert_eq!((word(home, "scuba.ray_tracing"), word(home, "raw_block.bvh_quality")), ("lite".into(), "high".into()), "whatever the order of the change");
         assert!(!there(home, "raw_block", "rt_lod_light_shadows"));
         change(home, &[to("raw_block.rt_dynamic_shadows", "on")]).unwrap();
-        change(home, &[to("suspect.ray_tracing", "full")]).unwrap();
+        change(home, &[to("scuba.ray_tracing", "full")]).unwrap();
         assert_eq!(word(home, "raw_block.rt_dynamic_shadows"), "on", "the game's own takes nothing out");
 
         // The same from a preset of the player's, which names one of the fields.
         reset(home, &[], true).unwrap();
-        change(home, &[to("suspect.ray_tracing", "off"), to("raw_block.rt_dynamic_shadows", "on")]).unwrap();
+        change(home, &[to("scuba.ray_tracing", "off"), to("raw_block.rt_dynamic_shadows", "on")]).unwrap();
         save_preset(home, "Mine").unwrap();
         apply(home, "high_end_pc").unwrap();
         apply(home, "Mine").unwrap();
-        assert_eq!((word(home, "suspect.ray_tracing"), word(home, "raw_block.rt_dynamic_shadows")), ("off".into(), "on".into()));
+        assert_eq!((word(home, "scuba.ray_tracing"), word(home, "raw_block.rt_dynamic_shadows")), ("off".into(), "on".into()));
         assert!(!there(home, "raw_block", "bvh_quality") && there(home, "raw_block", "texture_quality"));
     }
 
@@ -1295,10 +1295,10 @@ mod tests {
         // The engine's menu: two options, one of them ours of before.
         let mut doc = now(home);
         doc.set("graphics", "upscaler", "xess");
-        doc.set("suspect", "monitor", "compact");
+        doc.set("scuba", "monitor", "compact");
         save_atomic(path(home), &doc).unwrap();
         let said = |home: &Home| seen_now(home).outside.into_iter().map(|o| (o.id, o.before, o.after)).collect::<Vec<_>>();
-        let both = vec![("graphics.upscaler".to_string(), "fsr".to_string(), "xess".to_string()), ("suspect.monitor".to_string(), "off".to_string(), "compact".to_string())];
+        let both = vec![("graphics.upscaler".to_string(), "fsr".to_string(), "xess".to_string()), ("scuba.monitor".to_string(), "off".to_string(), "compact".to_string())];
         assert_eq!(said(home), both);
         // An undo leaves what the menu changed after it.
         undo(home).unwrap();
@@ -1317,7 +1317,7 @@ mod tests {
         change(home, &[to("graphics.upscaler", "fsr")]).unwrap();
         assert_eq!((stable_since(home), back_to_stable(home).unwrap_err()), (None, "no_stable".into()));
         let kept = "[graphics]\nupscaler = \"xess\"\n";
-        std::fs::write(home.data().join("suspect.stable.toml"), kept).unwrap();
+        std::fs::write(home.data().join("scuba.stable.toml"), kept).unwrap();
         assert!(stable_since(home).is_some_and(|at| home::now().abs_diff(at) < 60));
         back_to_stable(home).unwrap();
         assert_eq!(std::fs::read_to_string(path(home)).unwrap(), kept);
@@ -1325,8 +1325,8 @@ mod tests {
         let copy = crate::tools::snapshots::list(home).remove(0);
         crate::tools::snapshots::restore(home, &copy.id).unwrap();
         assert_eq!(word(home, "graphics.upscaler"), "fsr", "and the same way back");
-        let copies = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../engine/crates/suspect-hle/src/settings/copies.rs");
-        assert!(std::fs::read_to_string(copies).unwrap().contains("with_file_name(\"suspect.stable.toml\")"), "the engine's name for it");
+        let copies = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../engine/crates/scuba-hle/src/settings/copies.rs");
+        assert!(std::fs::read_to_string(copies).unwrap().contains("with_file_name(\"scuba.stable.toml\")"), "the engine's name for it");
     }
 
     #[test]
@@ -1344,7 +1344,7 @@ mod tests {
         marker(std::process::id(), home::now());
         assert!(!in_use(&path(home)), "this test is not an engine");
         // A program under an engine's name, started when the marker says.
-        let exe = s.0.root.join("victory-suspect-test.exe");
+        let exe = s.0.root.join("scuba-engine-test.exe");
         std::fs::copy(Path::new(&std::env::var("SystemRoot").unwrap()).join("System32").join("ping.exe"), &exe).unwrap();
         let mut child = std::process::Command::new(&exe).args(["-n", "60", "127.0.0.1"]).stdout(std::process::Stdio::null()).spawn().unwrap();
         marker(child.id(), home::now());
@@ -1362,15 +1362,15 @@ mod tests {
 
     #[test]
     fn an_engine_is_told_from_this_program_by_its_name() {
-        for yes in [r"C:\v\victory-suspect.exe", "Victory-Suspect-znver5.exe"] {
+        for yes in [r"C:\v\scuba-engine.exe", "Victory-Scuba-znver5.exe"] {
             assert!(is_engine(yes), "{yes}");
         }
-        for no in ["VIctory-Suspect-Launcher.exe", r"C:\VIctory-Suspect-Launcher (1).exe", "game.exe", "victory-suspect.txt", ""] {
+        for no in ["Scuba-Private-Launcher.exe", r"C:\Scuba-Private-Launcher (1).exe", "game.exe", "scuba-engine.txt", ""] {
             assert!(!is_engine(no), "{no}");
         }
-        let boot = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../engine/crates/suspect-hle/src/settings/boot.rs");
+        let boot = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../engine/crates/scuba-hle/src/settings/boot.rs");
         let boot = std::fs::read_to_string(&boot).unwrap_or_else(|e| panic!("{}: {e}", boot.display()));
-        assert!(boot.contains("name.starts_with(\"victory-suspect\") && name.ends_with(\".exe\")") && boot.contains("const START_TOLERANCE_SECS: u64 = 120;"));
+        assert!(boot.contains("name.starts_with(\"scuba-engine\") && name.ends_with(\".exe\")") && boot.contains("const START_TOLERANCE_SECS: u64 = 120;"));
     }
 
     #[test]
@@ -1378,14 +1378,14 @@ mod tests {
         let s = Scratch::new("settings-wrong");
         let home = &s.0;
         std::fs::create_dir_all(home.data()).unwrap();
-        std::fs::write(path(home), "[graphics]\nupscaler = \"banana\"\n= broken\n[suspect]\nmonitor = \"huge\"\n[mine]\nown = 1\n").unwrap();
+        std::fs::write(path(home), "[graphics]\nupscaler = \"banana\"\n= broken\n[scuba]\nmonitor = \"huge\"\n[mine]\nown = 1\n").unwrap();
         let v = seen_now(home);
         let of = |id: &str| v.rows.iter().find(|r| r.id == id).unwrap();
         assert_eq!((of("graphics.upscaler").refused.as_deref(), of("graphics.upscaler").value.as_str(), of("graphics.upscaler").set), (Some("banana"), "dlss", false));
-        assert_eq!(of("suspect.monitor").refused.as_deref(), Some("huge"));
+        assert_eq!(of("scuba.monitor").refused.as_deref(), Some("huge"));
         change(home, &[to("graphics.vignette", "off")]).unwrap();
         assert_eq!(now(home).get("mine", "own"), Some(&UnifiedValue::Int(1)), "what this version does not know stays");
-        let kept = std::fs::read_dir(home.launcher()).unwrap().flatten().find(|e| e.file_name().to_string_lossy().starts_with("suspect.unreadable-")).unwrap();
+        let kept = std::fs::read_dir(home.launcher()).unwrap().flatten().find(|e| e.file_name().to_string_lossy().starts_with("scuba.unreadable-")).unwrap();
         assert!(std::fs::read_to_string(kept.path()).unwrap().contains("= broken"));
     }
 
@@ -1393,16 +1393,16 @@ mod tests {
     fn a_variable_wins_over_its_option_and_the_starts_own_are_refused() {
         let s = Scratch::new("settings-variables");
         let home = &s.0;
-        set_variable(home, "suspect_upscaler", Some("fsr")).unwrap();
-        set_variable(home, "SUSPECT_REFLEX", Some("")).unwrap();
+        set_variable(home, "scuba_upscaler", Some("fsr")).unwrap();
+        set_variable(home, "SCUBA_REFLEX", Some("")).unwrap();
         let v = seen_now(home);
-        assert_eq!(v.variables, [("SUSPECT_REFLEX".to_string(), String::new()), ("SUSPECT_UPSCALER".to_string(), "fsr".to_string())]);
+        assert_eq!(v.variables, [("SCUBA_REFLEX".to_string(), String::new()), ("SCUBA_UPSCALER".to_string(), "fsr".to_string())]);
         let by = |id: &str| v.rows.iter().find(|r| r.id == id).unwrap().overridden_by.clone();
-        assert_eq!((by("graphics.upscaler").as_deref(), by("graphics.vignette")), (Some("SUSPECT_UPSCALER"), None));
-        for bad in ["SUSPECT_INPUT_SCRIPT", "suspect_bench_scene", "SUSPECT_DATA_DIR", "PATH", "SUSPECT_X=1", ""] {
+        assert_eq!((by("graphics.upscaler").as_deref(), by("graphics.vignette")), (Some("SCUBA_UPSCALER"), None));
+        for bad in ["SCUBA_INPUT_SCRIPT", "scuba_bench_scene", "SCUBA_DATA_DIR", "PATH", "SCUBA_X=1", ""] {
             assert!(set_variable(home, bad, Some("1")).unwrap_err().starts_with("switch_refused:"), "{bad}");
         }
-        set_variable(home, "SUSPECT_UPSCALER", None).unwrap();
+        set_variable(home, "SCUBA_UPSCALER", None).unwrap();
         assert_eq!(seen_now(home).variables.len(), 1);
     }
 
@@ -1424,13 +1424,13 @@ mod tests {
     fn a_preset_of_the_engine_owns_the_graphics_and_leaves_the_rest() {
         let s = Scratch::new("settings-preset");
         let home = &s.0;
-        change(home, &[to("graphics.fg_multiplier", "4x"), to("suspect.fps_mode", "max"), to("controls.kbm_enabled", "off"), to("suspect.monitor", "advanced"), to("raw_block.tree_quality", "low")]).unwrap();
+        change(home, &[to("graphics.fg_multiplier", "4x"), to("scuba.fps_mode", "max"), to("controls.kbm_enabled", "off"), to("scuba.monitor", "advanced"), to("raw_block.tree_quality", "low")]).unwrap();
         apply(home, "high_end_pc").unwrap();
         assert_eq!(seen_now(home).preset, "high_end_pc");
         assert_eq!((word(home, "graphics.fg_multiplier"), word(home, "raw_block.texture_quality"), word(home, "raw_block.tree_quality")), ("2x".into(), "ultra".into(), String::new()));
-        assert_eq!((word(home, "suspect.fps_mode"), word(home, "controls.kbm_enabled"), word(home, "suspect.monitor")), ("off".into(), "off".into(), "advanced".into()));
+        assert_eq!((word(home, "scuba.fps_mode"), word(home, "controls.kbm_enabled"), word(home, "scuba.monitor")), ("off".into(), "off".into(), "advanced".into()));
         // A graphics option changed after it leaves the preset; one of the player's own does not.
-        change(home, &[to("suspect.monitor", "off")]).unwrap();
+        change(home, &[to("scuba.monitor", "off")]).unwrap();
         assert_eq!(seen_now(home).preset, "high_end_pc");
         change(home, &[to("graphics.upscaler_mode", "native")]).unwrap();
         assert_eq!((seen_now(home).preset, word(home, "meta.profile")), ("custom".into(), "custom".into()));
@@ -1446,8 +1446,8 @@ mod tests {
     fn a_preset_file_carries_the_options_and_nothing_of_the_pc() {
         let s = Scratch::new("settings-preset-file");
         let home = &s.0;
-        change(home, &[to("graphics.upscaler", "xess"), to("suspect.draw_scale", "60%"), to("suspect.traffic_density", "50%"), to("suspect.pad_a", "B"), to("display.monitor", "DISPLAY2")]).unwrap();
-        set_variable(home, "SUSPECT_DLSS_PATH", Some("D:\\mine")).unwrap();
+        change(home, &[to("graphics.upscaler", "xess"), to("scuba.draw_scale", "60%"), to("scuba.traffic_density", "50%"), to("scuba.pad_a", "B"), to("display.monitor", "DISPLAY2")]).unwrap();
+        set_variable(home, "SCUBA_DLSS_PATH", Some("D:\\mine")).unwrap();
         let file = s.0.root.join("shared.toml");
         export(home, "Mine: fast", &file).unwrap();
         let text = std::fs::read_to_string(&file).unwrap();
@@ -1458,7 +1458,7 @@ mod tests {
         assert_eq!(import(home, &file).unwrap().name, "Mine fast (2)");
         assert_eq!(word(home, "graphics.upscaler"), "dlss", "taken into the list, not applied");
         apply(home, "Mine fast").unwrap();
-        assert_eq!((word(home, "graphics.upscaler"), word(home, "suspect.draw_scale"), word(home, "suspect.traffic_density")), ("xess".into(), "60%".into(), "50%".into()));
+        assert_eq!((word(home, "graphics.upscaler"), word(home, "scuba.draw_scale"), word(home, "scuba.traffic_density")), ("xess".into(), "60%".into(), "50%".into()));
         assert_eq!(seen_now(home).presets.iter().filter(|p| p.kind == "own").count(), 2);
         // The present options, kept under a name of the player's.
         change(home, &[to("graphics.upscaler", "fsr")]).unwrap();
@@ -1472,9 +1472,9 @@ mod tests {
         // Files that are not presets.
         std::fs::write(&file, "[graphics]\nupscaler = \"banana\"\n").unwrap();
         assert!(import(home, &file).unwrap_err().starts_with("preset_wrong:"));
-        std::fs::write(&file, "[overrides]\nSUSPECT_X = \"1\"\n").unwrap();
+        std::fs::write(&file, "[overrides]\nSCUBA_X = \"1\"\n").unwrap();
         assert_eq!(import(home, &file).unwrap_err(), "preset_empty");
-        std::fs::write(&file, "[meta]\nname = \"..\\\\..\\\\x\"\n[suspect]\nfps_mode = \"on\"\nmonitor = \"compact\"\n").unwrap();
+        std::fs::write(&file, "[meta]\nname = \"..\\\\..\\\\x\"\n[scuba]\nfps_mode = \"on\"\nmonitor = \"compact\"\n").unwrap();
         let ours = import(home, &file).unwrap();
         assert_eq!((ours.options, preset_dir(home).join(format!("{}.toml", ours.name)).is_file()), (1, true), "{ours:?}");
         assert!(!s.0.root.join("x.toml").exists());
@@ -1490,7 +1490,7 @@ mod tests {
         let of = |key: &str| v.pipeline.iter().find(|f| f.key == key).unwrap();
         assert_eq!((of("upscaler").state, of("ray_reconstruction").state), ("on", "on"));
         assert_eq!((of("frame_generation").state, of("frame_generation").gives.as_str()), ("adjusted", "fsr 2x"), "an RTX 30 without the unlocker");
-        set_variable(home, "SUSPECT_UPSCALER", Some("fsr")).unwrap();
+        set_variable(home, "SCUBA_UPSCALER", Some("fsr")).unwrap();
         assert_eq!(seen_now(home).pipeline[0].state, "override");
     }
 }

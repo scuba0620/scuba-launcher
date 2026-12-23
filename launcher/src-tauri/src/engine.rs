@@ -6,7 +6,7 @@
 //! The switches, `settings.ini` and the preparation are of the engines up to 2.0.0-beta. A later one is put
 //! together in `toml_start.rs` and shares the run itself (`dialect.rs` tells them apart).
 //!
-//! The engine's switches are named `SUSPECT_*`; none is taken from the PC's own environment, where another
+//! The engine's switches are named `SCUBA_*`; none is taken from the PC's own environment, where another
 //! edition may have left some.
 
 use crate::dialect::{self, Dialect};
@@ -20,7 +20,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
 pub const TITLE: &str = crate::storage::TITLE;
-const NOTE: &str = "suspect-install.json";
+const NOTE: &str = "scuba-install.json";
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 // ---- installed versions ----
@@ -102,7 +102,7 @@ pub fn installed(home: &Home) -> Vec<Installed> {
             Some(i)
         })
         .collect();
-    // An engine with `suspect.toml` is newer than one with `settings.ini`, whatever number its build has.
+    // An engine with `scuba.toml` is newer than one with `settings.ini`, whatever number its build has.
     let order = |i: &Installed| (dialect::of(i) == Dialect::Toml, version_key(&i.version), i.installed);
     out.sort_by_cached_key(|i| std::cmp::Reverse(order(i)));
     out
@@ -165,50 +165,50 @@ const fn x101(key: &'static str, values: &'static [&'static str], aim: &'static 
 /// Every one off unless the player turns it on; each documented in `engine/docs/environment-variables.md`
 /// and measured on its own (`TEST_RESULTS.md`).
 pub const EXPERIMENTS: &[Experiment] = &[
-    x("SUSPECT_NV_SKIP_EMPTY_DRAWS", &["1"], "fps"),
-    x("SUSPECT_NV_FEED_QUEUES", &["1"], "fps"),
-    x("SUSPECT_NV_CORE_THREADS", &["main", "busiest"], "fps"),
-    x("SUSPECT_THIN_BOOST", &["highest"], "fps"),
-    x("SUSPECT_THIN_REWRITE_BOOST", &["1"], "fps"),
-    x("SUSPECT_DSTORAGE_WORKERS", &["4", "6"], "stutter"),
-    x("SUSPECT_NV_DSTORAGE_PRIORITY", &["above", "normal", "below"], "stutter"),
-    x("SUSPECT_NV_DSTORAGE_YIELD_MS", &["1", "2", "4", "8"], "stutter"),
-    x("SUSPECT_NV_PRELOAD_L3", &["1"], "stutter"),
-    Experiment { key: "SUSPECT_PIPELINE_HOLD", values: &["drawn"], aim: "startup", since: "2.0.0-beta" },
-    x("SUSPECT_HEAP_KIND_LOCKS", &["1"], "stutter"),
-    x("SUSPECT_VSYNC_HOLD", &["1"], "stutter"),
-    x("SUSPECT_NV_ALIAS_SHARE_BY_NEED", &["1"], "vram"),
-    x("SUSPECT_NV_DLSSG_RELEASE_WHEN_OFF", &["1"], "vram"),
-    x("SUSPECT_NV_RESIDENCY_PRIORITY", &["1"], "vram"),
-    x("SUSPECT_DLSS_KEEP_SR", &["auto"], "vram"),
-    x("SUSPECT_NV_HOLD_FREED_VIEWS", &["1"], "stability"),
-    x("SUSPECT_NV_WINDOW_WAIT", &["1"], "stability"),
-    x("SUSPECT_ASYNC_COMPUTE", &["0"], "stability"),
+    x("SCUBA_NV_SKIP_EMPTY_DRAWS", &["1"], "fps"),
+    x("SCUBA_NV_FEED_QUEUES", &["1"], "fps"),
+    x("SCUBA_NV_CORE_THREADS", &["main", "busiest"], "fps"),
+    x("SCUBA_THIN_BOOST", &["highest"], "fps"),
+    x("SCUBA_THIN_REWRITE_BOOST", &["1"], "fps"),
+    x("SCUBA_DSTORAGE_WORKERS", &["4", "6"], "stutter"),
+    x("SCUBA_NV_DSTORAGE_PRIORITY", &["above", "normal", "below"], "stutter"),
+    x("SCUBA_NV_DSTORAGE_YIELD_MS", &["1", "2", "4", "8"], "stutter"),
+    x("SCUBA_NV_PRELOAD_L3", &["1"], "stutter"),
+    Experiment { key: "SCUBA_PIPELINE_HOLD", values: &["drawn"], aim: "startup", since: "2.0.0-beta" },
+    x("SCUBA_HEAP_KIND_LOCKS", &["1"], "stutter"),
+    x("SCUBA_VSYNC_HOLD", &["1"], "stutter"),
+    x("SCUBA_NV_ALIAS_SHARE_BY_NEED", &["1"], "vram"),
+    x("SCUBA_NV_DLSSG_RELEASE_WHEN_OFF", &["1"], "vram"),
+    x("SCUBA_NV_RESIDENCY_PRIORITY", &["1"], "vram"),
+    x("SCUBA_DLSS_KEEP_SR", &["auto"], "vram"),
+    x("SCUBA_NV_HOLD_FREED_VIEWS", &["1"], "stability"),
+    x("SCUBA_NV_WINDOW_WAIT", &["1"], "stability"),
+    x("SCUBA_ASYNC_COMPUTE", &["0"], "stability"),
     // Engine 1.0.1: the translator's exact passes (their shaders prepared apart) and the levers for 8 GB cards.
-    x101("SUSPECT_SHADER_PACK_101", &["1"], "fps"),
-    x101("SUSPECT_STREAM_BUDGET_FIFTHS", &["1"], "vram"),
-    x101("SUSPECT_COMPACT_TIGHT", &["1"], "vram"),
-    x101("SUSPECT_KEPT_MIPS_TIGHT", &["1"], "vram"),
-    x101("SUSPECT_UPLOAD_SPARES_TWO", &["1"], "vram"),
-    x101("SUSPECT_DSTORAGE_FEW_WORKERS", &["1"], "vram"),
-    x101("SUSPECT_DSTORAGE_IO_HINT", &["1"], "vram"),
+    x101("SCUBA_SHADER_PACK_101", &["1"], "fps"),
+    x101("SCUBA_STREAM_BUDGET_FIFTHS", &["1"], "vram"),
+    x101("SCUBA_COMPACT_TIGHT", &["1"], "vram"),
+    x101("SCUBA_KEPT_MIPS_TIGHT", &["1"], "vram"),
+    x101("SCUBA_UPLOAD_SPARES_TWO", &["1"], "vram"),
+    x101("SCUBA_DSTORAGE_FEW_WORKERS", &["1"], "vram"),
+    x101("SCUBA_DSTORAGE_IO_HINT", &["1"], "vram"),
 ];
 
 pub fn experiment_ok(key: &str, value: &str) -> bool {
     EXPERIMENTS.iter().any(|e| e.key == key && e.values.contains(&value))
 }
 
-/// Whether an engine of `version` reads its switches as `SUSPECT_*` (1.1 and later). An older
+/// Whether an engine of `version` reads its switches as `SCUBA_*` (1.1 and later). An older
 /// engine is still started, with the same switches under their former names.
-pub fn names_switches_suspect(version: &str) -> bool {
+pub fn names_switches_scuba(version: &str) -> bool {
     version_key(version) >= version_key("1.1.0-beta")
 }
 
 /// A switch saved by a launcher before 1.1 (in the settings or a benchmark plan) under its current name: those had
-/// another word where `SUSPECT` is now.
+/// another word where `SCUBA` is now.
 pub fn current_name(key: &str) -> String {
     match key.split_once('_') {
-        Some((word, rest)) if !matches!(word, "SUSPECT" | "VICTORY") => format!("SUSPECT_{rest}"),
+        Some((word, rest)) if !matches!(word, "SCUBA" | "VICTORY") => format!("SCUBA_{rest}"),
         _ => key.to_string(),
     }
 }
@@ -223,112 +223,112 @@ pub fn given_to(key: &str, version: &str) -> bool {
 /// them, the default: the engine's own settings, with every CPU optimisation it has on.
 pub const PROFILES: &[(&str, &[(&str, &str)])] = &[
     ("current", &[]),
-    ("shader_pack", &[("SUSPECT_SHADER_PACK_101", "1")]),
+    ("shader_pack", &[("SCUBA_SHADER_PACK_101", "1")]),
     ("vram8", VRAM8),
     (
         "max",
         &[
-            ("SUSPECT_SHADER_PACK_101", "1"),
-            ("SUSPECT_STREAM_BUDGET_FIFTHS", "1"),
-            ("SUSPECT_COMPACT_TIGHT", "1"),
-            ("SUSPECT_KEPT_MIPS_TIGHT", "1"),
-            ("SUSPECT_UPLOAD_SPARES_TWO", "1"),
-            ("SUSPECT_DSTORAGE_FEW_WORKERS", "1"),
-            ("SUSPECT_DSTORAGE_IO_HINT", "1"),
+            ("SCUBA_SHADER_PACK_101", "1"),
+            ("SCUBA_STREAM_BUDGET_FIFTHS", "1"),
+            ("SCUBA_COMPACT_TIGHT", "1"),
+            ("SCUBA_KEPT_MIPS_TIGHT", "1"),
+            ("SCUBA_UPLOAD_SPARES_TWO", "1"),
+            ("SCUBA_DSTORAGE_FEW_WORKERS", "1"),
+            ("SCUBA_DSTORAGE_IO_HINT", "1"),
         ],
     ),
 ];
 
 /// The six levers for 8 GB cards.
 const VRAM8: &[(&str, &str)] = &[
-    ("SUSPECT_STREAM_BUDGET_FIFTHS", "1"),
-    ("SUSPECT_COMPACT_TIGHT", "1"),
-    ("SUSPECT_KEPT_MIPS_TIGHT", "1"),
-    ("SUSPECT_UPLOAD_SPARES_TWO", "1"),
-    ("SUSPECT_DSTORAGE_FEW_WORKERS", "1"),
-    ("SUSPECT_DSTORAGE_IO_HINT", "1"),
+    ("SCUBA_STREAM_BUDGET_FIFTHS", "1"),
+    ("SCUBA_COMPACT_TIGHT", "1"),
+    ("SCUBA_KEPT_MIPS_TIGHT", "1"),
+    ("SCUBA_UPLOAD_SPARES_TWO", "1"),
+    ("SCUBA_DSTORAGE_FEW_WORKERS", "1"),
+    ("SCUBA_DSTORAGE_IO_HINT", "1"),
 ];
 
 /// Switches that change what the shaders are translated into (the `SWITCHES` of their translator, the
 /// same list): set, the engine prepares its own pipelines, so the launcher prepares them before the game
 /// (a benchmark run included) and not on the loading screen.
 const TRANSLATION_SWITCHES: &[&str] = &[
-    "SUSPECT_ABI_WIDE_LOADS",
-    "SUSPECT_ADA_FEEDBACK",
-    "SUSPECT_BINDLESS_WIDE",
-    "SUSPECT_BOUNDED_LOOPS",
-    "SUSPECT_BOUNDED_ROOT_BYTES",
-    "SUSPECT_BUNDLE_TABLE_SRVS",
-    "SUSPECT_BVH_FENCES",
-    "SUSPECT_CLASSIFIER_UINT",
-    "SUSPECT_CMP_SAMPLER_FIX",
-    "SUSPECT_COHERENT_VIEWS",
-    "SUSPECT_EARLY_DEPTH_RECOVER",
-    "SUSPECT_EXACT_VIEW_ID",
-    "SUSPECT_EXEC_CLEANUP",
-    "SUSPECT_EXEC_EDGES",
-    "SUSPECT_F16_NATIVE",
-    "SUSPECT_FORWARD_RAW_LANES",
-    "SUSPECT_GFX_REG_OPT",
-    "SUSPECT_HALF_INDEX",
-    "SUSPECT_HEAP_FIRST_LANE",
-    "SUSPECT_INPUT_CASTS",
-    "SUSPECT_INTERP_HIGH_HALF",
-    "SUSPECT_JOINED_TABLES",
-    "SUSPECT_JOIN_EDGES",
-    "SUSPECT_LDS_JOIN",
-    "SUSPECT_LIGHTING_GATES",
-    "SUSPECT_LOCAL_INPUTS",
-    "SUSPECT_LOCAL_LANE_READS",
-    "SUSPECT_LOOP_EXIT",
-    "SUSPECT_LOOP_LIGHTING_GATES",
-    "SUSPECT_LOOP_REPORT",
-    "SUSPECT_LOOP_SHAPE",
-    "SUSPECT_LOOP_SHAPE_DEMOTE",
-    "SUSPECT_LOOP_SHAPE_OFF",
-    "SUSPECT_MATERIAL_READS",
-    "SUSPECT_MESH_EDGE_FLAGS",
-    "SUSPECT_MESH_EXACT",
-    "SUSPECT_MESH_FOLD",
-    "SUSPECT_MESH_THREAD_BOUNDS",
-    "SUSPECT_NEXTGEN_CODEGEN",
-    "SUSPECT_NO_LIVE_QUADS",
-    "SUSPECT_PACKED_SHIFTS",
-    "SUSPECT_PAIRED_SHADOWS",
-    "SUSPECT_PINGPONG_EXCHANGE",
-    "SUSPECT_PIXEL_WAVE_SKIP",
-    "SUSPECT_PLAIN_INTS",
-    "SUSPECT_PROMOTED_CBV_SHIFT",
-    "SUSPECT_PROMOTE_BINDINGS",
-    "SUSPECT_PROMOTE_CBVS",
-    "SUSPECT_PROMOTE_SAMPLERS",
-    "SUSPECT_PROMOTE_SRVS",
-    "SUSPECT_PROMOTE_TABLE_SRVS",
-    "SUSPECT_PROMOTE_TABLE_UAVS",
-    "SUSPECT_REMATERIALIZE",
-    "SUSPECT_ROOT_BUDGET_GUARD",
-    "SUSPECT_SCHED_LOADS",
-    "SUSPECT_SHADER_D2",
-    "SUSPECT_SHADER_LOOP_LIMIT",
-    "SUSPECT_SHADER_OPT",
-    "SUSPECT_SHADER_PACK_101",
-    "SUSPECT_SHADER_SINK_LCA",
-    "SUSPECT_SHADOW_CS_RELIEF",
-    "SUSPECT_SMEM_VEC",
-    "SUSPECT_STAGE_WEIGHTS",
-    "SUSPECT_UNIFIED_ABI_PLANNER",
-    "SUSPECT_UNIFORM_FIRST_LANE",
-    "SUSPECT_WAVE32_INTRINSICS",
-    "SUSPECT_WAVE_FAST_SKIP",
-    "SUSPECT_WAVE_UNIFORM_OPT",
-    "SUSPECT_WHOLE_WAVES_101",
+    "SCUBA_ABI_WIDE_LOADS",
+    "SCUBA_ADA_FEEDBACK",
+    "SCUBA_BINDLESS_WIDE",
+    "SCUBA_BOUNDED_LOOPS",
+    "SCUBA_BOUNDED_ROOT_BYTES",
+    "SCUBA_BUNDLE_TABLE_SRVS",
+    "SCUBA_BVH_FENCES",
+    "SCUBA_CLASSIFIER_UINT",
+    "SCUBA_CMP_SAMPLER_FIX",
+    "SCUBA_COHERENT_VIEWS",
+    "SCUBA_EARLY_DEPTH_RECOVER",
+    "SCUBA_EXACT_VIEW_ID",
+    "SCUBA_EXEC_CLEANUP",
+    "SCUBA_EXEC_EDGES",
+    "SCUBA_F16_NATIVE",
+    "SCUBA_FORWARD_RAW_LANES",
+    "SCUBA_GFX_REG_OPT",
+    "SCUBA_HALF_INDEX",
+    "SCUBA_HEAP_FIRST_LANE",
+    "SCUBA_INPUT_CASTS",
+    "SCUBA_INTERP_HIGH_HALF",
+    "SCUBA_JOINED_TABLES",
+    "SCUBA_JOIN_EDGES",
+    "SCUBA_LDS_JOIN",
+    "SCUBA_LIGHTING_GATES",
+    "SCUBA_LOCAL_INPUTS",
+    "SCUBA_LOCAL_LANE_READS",
+    "SCUBA_LOOP_EXIT",
+    "SCUBA_LOOP_LIGHTING_GATES",
+    "SCUBA_LOOP_REPORT",
+    "SCUBA_LOOP_SHAPE",
+    "SCUBA_LOOP_SHAPE_DEMOTE",
+    "SCUBA_LOOP_SHAPE_OFF",
+    "SCUBA_MATERIAL_READS",
+    "SCUBA_MESH_EDGE_FLAGS",
+    "SCUBA_MESH_EXACT",
+    "SCUBA_MESH_FOLD",
+    "SCUBA_MESH_THREAD_BOUNDS",
+    "SCUBA_NEXTGEN_CODEGEN",
+    "SCUBA_NO_LIVE_QUADS",
+    "SCUBA_PACKED_SHIFTS",
+    "SCUBA_PAIRED_SHADOWS",
+    "SCUBA_PINGPONG_EXCHANGE",
+    "SCUBA_PIXEL_WAVE_SKIP",
+    "SCUBA_PLAIN_INTS",
+    "SCUBA_PROMOTED_CBV_SHIFT",
+    "SCUBA_PROMOTE_BINDINGS",
+    "SCUBA_PROMOTE_CBVS",
+    "SCUBA_PROMOTE_SAMPLERS",
+    "SCUBA_PROMOTE_SRVS",
+    "SCUBA_PROMOTE_TABLE_SRVS",
+    "SCUBA_PROMOTE_TABLE_UAVS",
+    "SCUBA_REMATERIALIZE",
+    "SCUBA_ROOT_BUDGET_GUARD",
+    "SCUBA_SCHED_LOADS",
+    "SCUBA_SHADER_D2",
+    "SCUBA_SHADER_LOOP_LIMIT",
+    "SCUBA_SHADER_OPT",
+    "SCUBA_SHADER_PACK_101",
+    "SCUBA_SHADER_SINK_LCA",
+    "SCUBA_SHADOW_CS_RELIEF",
+    "SCUBA_SMEM_VEC",
+    "SCUBA_STAGE_WEIGHTS",
+    "SCUBA_UNIFIED_ABI_PLANNER",
+    "SCUBA_UNIFORM_FIRST_LANE",
+    "SCUBA_WAVE32_INTRINSICS",
+    "SCUBA_WAVE_FAST_SKIP",
+    "SCUBA_WAVE_UNIFORM_OPT",
+    "SCUBA_WHOLE_WAVES_101",
 ];
 
 // ---- the start's environment ----
 
 /// A run without mods: the engine's own switch, and VISE's two, because its loader beside the program is not
 /// one of the engine's mods.
-pub const NO_MODS: [(&str, &str); 3] = [("SUSPECT_NO_MODS", "1"), ("VISE_XINPUT_NO_BOOTSTRAP", "1"), ("VISE_DISABLE_BOOTSTRAP", "1")];
+pub const NO_MODS: [(&str, &str); 3] = [("SCUBA_NO_MODS", "1"), ("VISE_XINPUT_NO_BOOTSTRAP", "1"), ("VISE_DISABLE_BOOTSTRAP", "1")];
 
 /// What a start differs in from the player's settings.
 #[derive(Clone, Debug, Default)]
@@ -366,7 +366,7 @@ pub struct Start {
     /// The choices a session is noted with (no folders).
     pub settings: BTreeMap<String, String>,
     /// How this engine is started: before 1.1, [`spawn`] gives it `env` under the switches' former names, with this
-    /// word where `SUSPECT` is now ([`dialect::former_word`]; "": not known, they stay as they are).
+    /// word where `SCUBA` is now ([`dialect::former_word`]; "": not known, they stay as they are).
     pub dialect: Dialect,
     pub former: String,
     /// Of a later engine alone: the settings file it is given, what goes in it first when it is a file of this
@@ -384,7 +384,7 @@ impl Start {
     /// A switch's name as this start's engine reads it.
     pub fn name_for_engine(&self, key: &str) -> String {
         let former = Some(&self.former).filter(|word| self.dialect == Dialect::Former && !word.is_empty());
-        former.zip(key.strip_prefix("SUSPECT_")).map_or_else(|| key.to_string(), |(word, rest)| format!("{word}_{rest}"))
+        former.zip(key.strip_prefix("SCUBA_")).map_or_else(|| key.to_string(), |(word, rest)| format!("{word}_{rest}"))
     }
 }
 
@@ -443,7 +443,7 @@ pub(crate) fn shown_picture(cfg: &Config, ini: &str) -> String {
     }
 }
 
-/// AMD's FidelityFX runtime is in the engine `version` (`fsr\`, where `SUSPECT_FSR_PATH` points): what
+/// AMD's FidelityFX runtime is in the engine `version` (`fsr\`, where `SCUBA_FSR_PATH` points): what
 /// generates the frames, at 2x, where NVIDIA's generation is not there.
 pub fn fsr_runtime(version: &Path) -> bool {
     version.join("fsr").join("amd_fidelityfx_loader_dx12.dll").is_file()
@@ -498,25 +498,25 @@ pub fn plan(home: &Home, cfg: &Config, pc: &Pc, extra: &Extra) -> Result<Start, 
     let mut set = |k: &str, v: String| {
         env.insert(k.to_string(), v);
     };
-    set("SUSPECT_CACHE_DIR", cache.display().to_string());
-    set("SUSPECT_DATA_DIR", home.data().display().to_string());
-    set("SUSPECT_GAME_DIR", cfg.game_dir.trim_end_matches('\\').to_string());
+    set("SCUBA_CACHE_DIR", cache.display().to_string());
+    set("SCUBA_DATA_DIR", home.data().display().to_string());
+    set("SCUBA_GAME_DIR", cfg.game_dir.trim_end_matches('\\').to_string());
     set(crate::fsr4xyz::ENV, root.join("fsr").display().to_string());
-    set("SUSPECT_STREAMLINE_DIR", root.join("streamline").display().to_string());
-    set("SUSPECT_DLSS_PATH", root.join("dlss").display().to_string());
+    set("SCUBA_STREAMLINE_DIR", root.join("streamline").display().to_string());
+    set("SCUBA_DLSS_PATH", root.join("dlss").display().to_string());
     // With the player's data: beside the program it would go with each version.
-    set("SUSPECT_MNK_BINDINGS", home.data().join("bindings.ini").display().to_string());
-    // No SUSPECT_PROMPTS: with it the engine never used the icons chosen in F10 (bindings.ini).
+    set("SCUBA_MNK_BINDINGS", home.data().join("bindings.ini").display().to_string());
+    // No SCUBA_PROMPTS: with it the engine never used the icons chosen in F10 (bindings.ini).
     // Leave the pool on auto so the engine can scale to available RAM and commit.
     // The engine takes the NVIDIA card of its own accord; with two of them, the one picked here.
     if let Some(card) = pc.card.as_ref().filter(|_| pc.others.iter().any(|o| o.vendor == crate::gpu::NVIDIA)) {
-        set("SUSPECT_ADAPTER", card.name.clone());
+        set("SCUBA_ADAPTER", card.name.clone());
     }
 
     let picture = if crate::options::PICTURES.contains(&cfg.picture.as_str()) { cfg.picture.clone() } else { String::new() };
     if !picture.is_empty() {
-        set("VICTORY_PICTURE_MODE", picture.clone());
-        set("VICTORY_PICTURE_EDITABLE", "1".into());
+        set("SCUBA_PICTURE_MODE", picture.clone());
+        set("SCUBA_PICTURE_EDITABLE", "1".into());
         settings.insert("picture".into(), picture.clone());
     }
     let shown = shown_picture(cfg, &ini);
@@ -530,22 +530,22 @@ pub fn plan(home: &Home, cfg: &Config, pc: &Pc, extra: &Extra) -> Result<Start, 
     }
     if let Some((v, picked)) = output_size(size.as_deref(), &shown, &ini) {
         settings.insert("output".into(), v.clone());
-        set("SUSPECT_RESOLUTION", v);
-        set("VICTORY_RESOLUTION_SOURCE", if picked { "picked" } else { "default" }.into());
+        set("SCUBA_RESOLUTION", v);
+        set("SCUBA_RESOLUTION_SOURCE", if picked { "picked" } else { "default" }.into());
     }
     // The choice made here, else the game file's (left at default: auto). Read by the engine before
-    // anything else, to patch the title for its picture's shape. Not `SUSPECT_ULTRAWIDE`, which would
-    // fix the row in the game menu: the choice goes in `VICTORY_F10_START` too, so a change in the
+    // anything else, to patch the title for its picture's shape. Not `SCUBA_ULTRAWIDE`, which would
+    // fix the row in the game menu: the choice goes in `SCUBA_F10_START` too, so a change in the
     // menu comes back here (`agree.rs`).
     let ultrawide = crate::options::ULTRAWIDE;
     let wide = cfg.options.get(ultrawide).filter(|v| crate::options::known(ultrawide, v)).cloned();
     let wide = wide.or_else(|| saved_setting(&ini, ultrawide).filter(|v| matches!(v.as_str(), "on" | "off")));
-    set("VICTORY_ULTRAWIDE", wide.unwrap_or_else(|| "auto".into()));
+    set("SCUBA_ULTRAWIDE", wide.unwrap_or_else(|| "auto".into()));
     // Add-ons whose own package is in the player's game files (`addons.rs`); no licence is checked.
     let addons = crate::addons::look(Path::new(&cfg.game_dir));
     if let Some(ids) = crate::addons::owned(&addons) {
         settings.insert("addons".into(), ids.clone());
-        set("SUSPECT_OWNED", ids);
+        set("SCUBA_OWNED", ids);
     }
     // The player's own MFG Unlocker, only while it is still a `.dll` file that is there
     // (`unlocker.rs`), and not in a gentle run, which generates nothing. The session notes that it
@@ -570,11 +570,11 @@ pub fn plan(home: &Home, cfg: &Config, pc: &Pc, extra: &Extra) -> Result<Start, 
         fix("frame_generation", "off", &mut settings);
     }
     if !rows.is_empty() {
-        set("VICTORY_F10_START", rows.join(";"));
+        set("SCUBA_F10_START", rows.join(";"));
     }
-    set("VICTORY_SKIP_INTRO", if cfg.skip_intro { "1" } else { "0" }.into());
+    set("SCUBA_SKIP_INTRO", if cfg.skip_intro { "1" } else { "0" }.into());
     if extra.safe {
-        set("SUSPECT_NO_MODS", "1".into());
+        set("SCUBA_NO_MODS", "1".into());
     } else if extra.clean {
         for (k, v) in NO_MODS {
             set(k, v.into());
@@ -583,7 +583,7 @@ pub fn plan(home: &Home, cfg: &Config, pc: &Pc, extra: &Extra) -> Result<Start, 
     } else {
         // Always, with or without mods: the engine's list of ready pipelines is named after its variables, so one
         // that came and went would make it go through all of them again.
-        set("SUSPECT_MODS_DIR", home.mods().display().to_string());
+        set("SCUBA_MODS_DIR", home.mods().display().to_string());
         if let Some(mods) = crate::mods::noted(home, &root) {
             settings.insert("mods".into(), mods);
         }
@@ -600,8 +600,8 @@ pub fn plan(home: &Home, cfg: &Config, pc: &Pc, extra: &Extra) -> Result<Start, 
     }
     if extra.safe {
         // One thing less that differs from the plainest path of the driver.
-        set("SUSPECT_ASYNC_COMPUTE", "0".into());
-        set("SUSPECT_NV_VRAM_GUARD", "1".into());
+        set("SCUBA_ASYNC_COMPUTE", "0".into());
+        set("SCUBA_NV_VRAM_GUARD", "1".into());
         settings.insert("safe".into(), "1".into());
     }
     // An empty value takes the switch out of this run (a benchmark side that is not given a profile the
@@ -612,7 +612,7 @@ pub fn plan(home: &Home, cfg: &Config, pc: &Pc, extra: &Extra) -> Result<Start, 
     for (k, v) in &renamed {
         // This path is selected by the launcher, never by a benchmark override.
         if k.eq_ignore_ascii_case(crate::fsr4xyz::ENV) { continue; }
-        if (k.starts_with("SUSPECT_") || k.starts_with("VICTORY_")) && !v.chars().any(char::is_control) && given_to(k, &version.version) {
+        if (k.starts_with("SCUBA_") || k.starts_with("SCUBA_")) && !v.chars().any(char::is_control) && given_to(k, &version.version) {
             if v.is_empty() {
                 unset.push(k);
                 continue;
@@ -629,13 +629,13 @@ pub fn plan(home: &Home, cfg: &Config, pc: &Pc, extra: &Extra) -> Result<Start, 
     // after benchmark overrides so a control run cannot inherit half of it.
     // With no useful history the engine still waits for the full list.
     if extra.safe {
-        for key in ["SUSPECT_PIPELINE_HOLD", "SUSPECT_LAZY_DRAWN_REPLAY"] {
+        for key in ["SCUBA_PIPELINE_HOLD", "SCUBA_LAZY_DRAWN_REPLAY"] {
             env.remove(key);
             settings.remove(key);
         }
-    } else if env.get("SUSPECT_PIPELINE_HOLD").map(String::as_str) == Some("drawn") {
-        env.insert("SUSPECT_LAZY_DRAWN_REPLAY".into(), "1".into());
-        settings.insert("SUSPECT_LAZY_DRAWN_REPLAY".into(), "1".into());
+    } else if env.get("SCUBA_PIPELINE_HOLD").map(String::as_str) == Some("drawn") {
+        env.insert("SCUBA_LAZY_DRAWN_REPLAY".into(), "1".into());
+        settings.insert("SCUBA_LAZY_DRAWN_REPLAY".into(), "1".into());
     }
 
     let mut args = vec!["run".into(), Path::new(&cfg.game_dir).join(GAME_EXE).display().to_string(), "--execute".into(), "--console".into(), console.into()];
@@ -746,11 +746,11 @@ fn processes() -> Vec<Running> {
 pub(crate) fn radio_helpers_busy() -> bool {
     processes().iter().any(|p| matches!(p.name.as_str(),
         "spotifyspatialaudio.exe" | "spotifyradiometadata.exe" |
-        "spotifyradiosetup.exe" | "suspect-spotifyradiosetup-2.0.1.exe"))
+        "spotifyradiosetup.exe" | "scuba-spotifyradiosetup-2.0.1.exe"))
 }
 
 /// The program of the engine in `root` for this processor: the one for Zen 5 where the package has it and the
-/// engine says that the processor runs it. `asked` (`SUSPECT_CPU_VARIANT`) goes before what it says.
+/// engine says that the processor runs it. `asked` (`SCUBA_CPU_VARIANT`) goes before what it says.
 pub fn program(root: &Path, asked: Option<&str>) -> PathBuf {
     static RUNS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     let zen5 = root.join(ENGINE_ZEN5);
@@ -780,7 +780,7 @@ fn variant(exe: &Path) -> Option<String> {
     None
 }
 
-/// "" when nothing runs, "suspect" for this engine, "other" for another edition's game.
+/// "" when nothing runs, "scuba" for this engine, "other" for another edition's game.
 pub fn running_game() -> &'static str {
     let started = *CHILD.lock().unwrap_or_else(|e| e.into_inner());
     game_among(&processes(), std::process::id(), started)
@@ -791,7 +791,7 @@ pub fn running_game() -> &'static str {
 fn game_among(all: &[Running], me: u32, started: Option<u32>) -> &'static str {
     let engine = |p: &Running| p.name == ENGINE_EXE || p.name == ENGINE_ZEN5;
     if all.iter().any(|p| engine(p) && (p.parent != me || Some(p.id) == started)) {
-        "suspect"
+        "scuba"
     } else if all.iter().any(|p| p.name == "victory-amd.exe" || p.name == GAME_EXE) {
         "other"
     } else {
@@ -803,10 +803,10 @@ fn spawn(start: &Start, args: &[String], log: &Path, more: &[(&str, String)]) ->
     use std::os::windows::process::CommandExt;
     let file = |p: PathBuf| std::fs::File::create(p).map_err(|e| format!("log: {e}"));
     let mut c = Command::new(&start.exe);
-    let ours = start.name_for_engine("SUSPECT_");
+    let ours = start.name_for_engine("SCUBA_");
     for (k, _) in std::env::vars_os() {
         let name = k.to_string_lossy().to_ascii_uppercase();
-        if name.starts_with("SUSPECT_") || name.starts_with(&ours) || name.starts_with("VICTORY_") {
+        if name.starts_with("SCUBA_") || name.starts_with(&ours) || name.starts_with("SCUBA_") {
             c.env_remove(&k);
         }
     }
@@ -887,7 +887,7 @@ pub fn progress_of(line: &str) -> Option<(&'static str, u64, u64)> {
     (total > 0 && done <= total).then_some((stage, done, total))
 }
 
-pub(crate) const MARKS: &str = "suspect-prepared.json";
+pub(crate) const MARKS: &str = "scuba-prepared.json";
 
 /// What a preparation is for: the program and the switches that change what it makes.
 pub fn prepare_key(start: &Start) -> String {
@@ -900,8 +900,8 @@ pub fn prepare_key(start: &Start) -> String {
     if start.fsr4xyz { h.update(crate::fsr4xyz::MODEL.as_bytes()); }
     for (k, v) in &start.env {
         let v = match k.as_str() {
-            "VICTORY_F10_START" => crate::options::prepared_part(v),
-            "SUSPECT_GAME_DIR" | "SUSPECT_RESOLUTION" | "SUSPECT_ASYNC_COMPUTE" => v.clone(),
+            "SCUBA_F10_START" => crate::options::prepared_part(v),
+            "SCUBA_GAME_DIR" | "SCUBA_RESOLUTION" | "SCUBA_ASYNC_COMPUTE" => v.clone(),
             k if TRANSLATION_SWITCHES.contains(&k) => v.clone(),
             _ => continue,
         };
@@ -1021,7 +1021,7 @@ pub struct Ended {
 /// Prepares when needed, then plays until the game closes. Blocking.
 pub fn play(home: &Home, cfg: &Config, pc: &Pc, start: &Start, say: &dyn Fn(Progress)) -> Result<Ended, String> {
     let _busy = Busy::take()?;
-    if running_game() == "suspect" {
+    if running_game() == "scuba" {
         return Err("running".into());
     }
     let saves = crate::saves::places(&home.root);
@@ -1045,14 +1045,14 @@ pub fn play(home: &Home, cfg: &Config, pc: &Pc, start: &Start, say: &dyn Fn(Prog
     let marker = home.logs().join(DRED_NEXT);
     let dred = cfg.dred || marker.is_file();
     if dred {
-        more.push(("SUSPECT_D3D12_DRED", "1".to_string()));
+        more.push(("SCUBA_D3D12_DRED", "1".to_string()));
         let _ = std::fs::remove_file(&marker);
     }
     let frames = cfg.measure.then(|| with_end(&log, ".frames.txt"));
     if let Some(f) = &frames {
-        more.push(("SUSPECT_FRAME_TIMES", f.display().to_string()));
+        more.push(("SCUBA_FRAME_TIMES", f.display().to_string()));
     }
-    let launch = serde_json::json!({ "Engine": "suspect", "Version": start.tag, "Console": start.console, "Picture": start.picture, "Settings": start.settings });
+    let launch = serde_json::json!({ "Engine": "scuba", "Version": start.tag, "Console": start.console, "Picture": start.picture, "Settings": start.settings });
     home::write_atomic(&with_end(&log, ".launch.json"), launch.to_string().as_bytes())?;
     let mut child = spawn(start, &start.args, &log, &more)?;
     let (status, window) = if toml {
@@ -1120,9 +1120,9 @@ mod tests {
         let asked = [run("explorer.exe", 4, 1), run(ENGINE_EXE, 30, 7)];
         assert_eq!(game_among(&asked, 7, None), "", "this launcher asks about the driver's profile");
         assert_eq!(game_among(&asked, 7, Some(31)), "", "and it may ask with a game of its own just closed");
-        assert_eq!(game_among(&asked, 7, Some(30)), "suspect", "the game that it started");
-        assert_eq!(game_among(&asked, 8, None), "suspect", "a game that a shortcut or another launcher started");
-        assert_eq!(game_among(&[run(ENGINE_EXE, 30, 7), run(ENGINE_ZEN5, 31, 7)], 7, Some(31)), "suspect");
+        assert_eq!(game_among(&asked, 7, Some(30)), "scuba", "the game that it started");
+        assert_eq!(game_among(&asked, 8, None), "scuba", "a game that a shortcut or another launcher started");
+        assert_eq!(game_among(&[run(ENGINE_EXE, 30, 7), run(ENGINE_ZEN5, 31, 7)], 7, Some(31)), "scuba");
         assert_eq!(game_among(&[run(GAME_EXE, 9, 2)], 7, None), "other");
         assert_eq!(game_among(&[], 7, None), "");
         let mine = processes().into_iter().find(|p| p.id == std::process::id()).expect("this test is a running program");
@@ -1183,14 +1183,14 @@ mod tests {
         }
     }
 
-    /// No SUSPECT_PROMPTS: with it the engine never used the icons chosen in F10 (bindings.ini),
+    /// No SCUBA_PROMPTS: with it the engine never used the icons chosen in F10 (bindings.ini),
     /// which it is still told where to find.
     #[test]
     fn a_start_leaves_the_icons_to_the_choice_saved_in_f10() {
         let (s, cfg) = ready("prompts");
         let start = plan(&s.0, &cfg, &pc(Arch::Ampere), &Extra::default()).unwrap();
-        assert!(!start.env.contains_key("SUSPECT_PROMPTS"), "{:?}", start.env.get("SUSPECT_PROMPTS"));
-        assert!(start.env["SUSPECT_MNK_BINDINGS"].ends_with("bindings.ini"));
+        assert!(!start.env.contains_key("SCUBA_PROMPTS"), "{:?}", start.env.get("SCUBA_PROMPTS"));
+        assert!(start.env["SCUBA_MNK_BINDINGS"].ends_with("bindings.ini"));
     }
 
     /// A benchmark run starts exactly the build it was fixed to: the chosen tag or none, and
@@ -1243,7 +1243,7 @@ mod tests {
         assert!(!bench::pin(&s.0, &cfg, &mut p).unwrap());
         assert_eq!(p.variants[1].tag, "v1.0.1-local-283ec7ed");
         // A side naming no engine is the player's chosen build.
-        let mut chosen = bench::make(Plan { variants: vec![side("", &[]), side("", &[("SUSPECT_X", "1")])], ..Plan::default() }, 1).unwrap();
+        let mut chosen = bench::make(Plan { variants: vec![side("", &[]), side("", &[("SCUBA_X", "1")])], ..Plan::default() }, 1).unwrap();
         bench::pin(&s.0, &cfg, &mut chosen).unwrap();
         assert_eq!(chosen.variants[0].tag, "v1.0.1-local-ffff0000");
         // The chosen build against its own tag, with the same switches: the same file twice.
@@ -1277,8 +1277,8 @@ mod tests {
     #[test]
     fn selective_startup_is_paired_optional_and_scoped_to_the_engine() {
         let (s, mut cfg) = ready("selective-startup");
-        let hold = "SUSPECT_PIPELINE_HOLD";
-        let replay = "SUSPECT_LAZY_DRAWN_REPLAY";
+        let hold = "SCUBA_PIPELINE_HOLD";
+        let replay = "SCUBA_LAZY_DRAWN_REPLAY";
         let check = |cfg: &Config, extra: &Extra, enabled: bool| {
             let launch = plan(&s.0, cfg, &pc(Arch::Ampere), extra).unwrap();
             for map in [&launch.env, &launch.settings] {
@@ -1311,22 +1311,22 @@ mod tests {
     fn should_start_the_nvidia_card_with_only_what_was_chosen() {
         let (s, mut cfg) = ready("plan");
         let start = plan(&s.0, &cfg, &pc(Arch::Ampere), &Extra::default()).unwrap();
-        assert_eq!(start.env["SUSPECT_NV_VRAM_GUARD"], "auto", "the automatic memory profile: the engine's rule by the budget");
-        assert!(!start.env.contains_key("VICTORY_F10_START") && !start.env.contains_key("SUSPECT_ADAPTER"));
-        assert!(start.env["SUSPECT_CACHE_DIR"].ends_with("suspect-cache"));
+        assert_eq!(start.env["SCUBA_NV_VRAM_GUARD"], "auto", "the automatic memory profile: the engine's rule by the budget");
+        assert!(!start.env.contains_key("SCUBA_F10_START") && !start.env.contains_key("SCUBA_ADAPTER"));
+        assert!(start.env["SCUBA_CACHE_DIR"].ends_with("scuba-cache"));
         // Named before NVIDIA's files are there: a first start once ran without DLSS for this.
-        assert!(!start.env.contains_key("SUSPECT_PRELOAD_THREADS"), "respect automatic pipeline sizing");
-        assert!(!start.root.join("dlss").exists() && start.env["SUSPECT_DLSS_PATH"].ends_with("dlss"));
+        assert!(!start.env.contains_key("SCUBA_PRELOAD_THREADS"), "respect automatic pipeline sizing");
+        assert!(!start.root.join("dlss").exists() && start.env["SCUBA_DLSS_PATH"].ends_with("dlss"));
         assert_eq!(start.args[2..], ["--execute", "--console", "series-s", "--", "-skipToIIS"].map(String::from));
         cfg.options.insert("upscaler".into(), "dlss".into());
         cfg.options.insert("frame_generation".into(), "2x".into());
-        cfg.experiments.insert("SUSPECT_NV_FEED_QUEUES".into(), "1".into());
-        cfg.experiments.insert("SUSPECT_NV_CORE_THREADS".into(), "nonsense".into());
+        cfg.experiments.insert("SCUBA_NV_FEED_QUEUES".into(), "1".into());
+        cfg.experiments.insert("SCUBA_NV_CORE_THREADS".into(), "nonsense".into());
         cfg.picture = "native-1440p".into();
         let start = plan(&s.0, &cfg, &pc(Arch::Ampere), &Extra::default()).unwrap();
-        assert_eq!(start.env["VICTORY_F10_START"], "upscaler=dlss;frame_generation=2x", "the generator stays under F10 control");
-        assert_eq!((start.env["SUSPECT_RESOLUTION"].as_str(), start.console), ("2560x1440", "series-x"));
-        assert!(start.env.contains_key("SUSPECT_NV_FEED_QUEUES") && !start.env.contains_key("SUSPECT_NV_CORE_THREADS"));
+        assert_eq!(start.env["SCUBA_F10_START"], "upscaler=dlss;frame_generation=2x", "the generator stays under F10 control");
+        assert_eq!((start.env["SCUBA_RESOLUTION"].as_str(), start.console), ("2560x1440", "series-x"));
+        assert!(start.env.contains_key("SCUBA_NV_FEED_QUEUES") && !start.env.contains_key("SCUBA_NV_CORE_THREADS"));
     }
 
     #[test]
@@ -1334,21 +1334,21 @@ mod tests {
         let (s, mut cfg) = ready("plan-extra");
         cfg.options.insert("frame_generation".into(), "2x".into());
         cfg.options.insert("motion_blur".into(), "off".into());
-        cfg.experiments.insert("SUSPECT_NV_FEED_QUEUES".into(), "1".into());
+        cfg.experiments.insert("SCUBA_NV_FEED_QUEUES".into(), "1".into());
         let measured = plan(&s.0, &cfg, &pc(Arch::Ada), &Extra { real_frames: true, ..Extra::default() }).unwrap();
-        let rows = &measured.env["VICTORY_F10_START"];
+        let rows = &measured.env["SCUBA_F10_START"];
         assert!(rows.contains("motion_blur=off") && rows.ends_with(";!frame_generation=off"), "the last one counts: {rows}");
         let clean = plan(&s.0, &cfg, &pc(Arch::Ada), &Extra { clean: true, ..Extra::default() }).unwrap();
-        assert!(NO_MODS.iter().all(|(k, v)| clean.env[*k] == *v) && !clean.env.contains_key("SUSPECT_MODS_DIR") && clean.env.contains_key("SUSPECT_NV_FEED_QUEUES"), "without mods, and nothing else");
+        assert!(NO_MODS.iter().all(|(k, v)| clean.env[*k] == *v) && !clean.env.contains_key("SCUBA_MODS_DIR") && clean.env.contains_key("SCUBA_NV_FEED_QUEUES"), "without mods, and nothing else");
         let safe = plan(&s.0, &cfg, &pc(Arch::Ada), &Extra { safe: true, ..Extra::default() }).unwrap();
-        assert_eq!(safe.env["SUSPECT_ASYNC_COMPUTE"], "0");
-        assert!(!safe.env.contains_key("SUSPECT_NV_FEED_QUEUES") && safe.env["VICTORY_F10_START"].contains("!ray_tracing=off"));
-        assert!(measured.env.contains_key("SUSPECT_MODS_DIR") && !measured.settings.contains_key("mods"), "the same variables with and without mods");
+        assert_eq!(safe.env["SCUBA_ASYNC_COMPUTE"], "0");
+        assert!(!safe.env.contains_key("SCUBA_NV_FEED_QUEUES") && safe.env["SCUBA_F10_START"].contains("!ray_tracing=off"));
+        assert!(measured.env.contains_key("SCUBA_MODS_DIR") && !measured.settings.contains_key("mods"), "the same variables with and without mods");
         std::fs::create_dir_all(s.0.mods()).unwrap();
         std::fs::write(s.0.mods().join("own.asi"), "x").unwrap();
         let with = |safe| plan(&s.0, &cfg, &pc(Arch::Ada), &Extra { safe, ..Extra::default() }).unwrap();
-        assert_eq!((with(false).env["SUSPECT_MODS_DIR"].clone(), with(false).settings["mods"].as_str()), (s.0.mods().display().to_string(), "1"));
-        assert!(with(true).env["SUSPECT_NO_MODS"] == "1" && !with(true).env.contains_key("SUSPECT_MODS_DIR"), "a gentle start has no mods");
+        assert_eq!((with(false).env["SCUBA_MODS_DIR"].clone(), with(false).settings["mods"].as_str()), (s.0.mods().display().to_string(), "1"));
+        assert!(with(true).env["SCUBA_NO_MODS"] == "1" && !with(true).env.contains_key("SCUBA_MODS_DIR"), "a gentle start has no mods");
         for (k, v) in SAFE_ROWS {
             assert!(crate::options::known(k, v), "{k}={v}");
         }
@@ -1370,7 +1370,7 @@ mod tests {
         let key = |cfg: &Config| prepare_key(&plan(&s.0, cfg, &pc(Arch::Ampere), &Extra::default()).unwrap());
         let base = key(&cfg);
         cfg.options.insert("motion_blur".into(), "off".into());
-        cfg.experiments.insert("SUSPECT_NV_FEED_QUEUES".into(), "1".into());
+        cfg.experiments.insert("SCUBA_NV_FEED_QUEUES".into(), "1".into());
         assert_eq!(key(&cfg), base);
         cfg.options.insert("vignette".into(), "off".into());
         assert_ne!(key(&cfg), base);
@@ -1389,8 +1389,8 @@ mod tests {
         std::fs::create_dir_all(game.join("DLC")).unwrap();
         std::fs::write(game.join("DLC").join("MicrosoftGame.config"), "<Game><StoreId>9PN4LLBR8RCH</StoreId></Game>").unwrap();
         let start = plan(&s.0, &cfg, &pc(Arch::Blackwell), &Extra::default()).unwrap();
-        assert_eq!(start.env["SUSPECT_OWNED"], "9PN4LLBR8RCH");
-        assert_eq!(start.env["VICTORY_F10_START"], "ultrawide=on;ray_reconstruction=on;neural_rendering=on;neural_rendering_scale=50%");
+        assert_eq!(start.env["SCUBA_OWNED"], "9PN4LLBR8RCH");
+        assert_eq!(start.env["SCUBA_F10_START"], "ultrawide=on;ray_reconstruction=on;neural_rendering=on;neural_rendering_scale=50%");
         assert_eq!(key(&cfg), base);
     }
 
@@ -1404,8 +1404,8 @@ mod tests {
         for v in ["top centre", "bottom right"] {
             cfg.options.insert("monitor_corner".into(), v.into());
             let start = plan(&s.0, &cfg, &pc(Arch::Ampere), &Extra::default()).unwrap();
-            assert_eq!(start.env["VICTORY_F10_START"], format!("monitor_corner={v}"));
-            assert!(!start.env.contains_key("SUSPECT_MONITOR_CORNER"), "the game menu's row stays the player's");
+            assert_eq!(start.env["SCUBA_F10_START"], format!("monitor_corner={v}"));
+            assert!(!start.env.contains_key("SCUBA_MONITOR_CORNER"), "the game menu's row stays the player's");
             assert_eq!(key(&cfg), base, "{v}");
         }
     }
@@ -1435,13 +1435,13 @@ mod tests {
     }
 
     /// Where NVIDIA's generation is not there the engine generates with AMD's runtime, from the
-    /// folder `SUSPECT_FSR_PATH` names.
+    /// folder `SCUBA_FSR_PATH` names.
     #[test]
     fn should_see_the_fsr_runtime_where_the_engine_loads_it() {
         let (s, cfg) = ready("plan-fsr");
         let start = plan(&s.0, &cfg, &pc(Arch::Ampere), &Extra::default()).unwrap();
         assert!(!fsr_runtime(&start.root));
-        let fsr = Path::new(&start.env["SUSPECT_FSR_PATH"]).to_path_buf();
+        let fsr = Path::new(&start.env["SCUBA_FSR_PATH"]).to_path_buf();
         std::fs::create_dir_all(&fsr).unwrap();
         std::fs::write(fsr.join("amd_fidelityfx_loader_dx12.dll"), "x").unwrap();
         assert!(fsr_runtime(&start.root));
@@ -1450,7 +1450,7 @@ mod tests {
     #[test]
     fn should_hand_the_ultrawide_choice_made_here_over_the_game_files() {
         let (s, mut cfg) = ready("plan-ultrawide");
-        let wide = |cfg: &Config| plan(&s.0, cfg, &pc(Arch::Ampere), &Extra::default()).unwrap().env["VICTORY_ULTRAWIDE"].clone();
+        let wide = |cfg: &Config| plan(&s.0, cfg, &pc(Arch::Ampere), &Extra::default()).unwrap().env["SCUBA_ULTRAWIDE"].clone();
         assert_eq!(wide(&cfg), "auto", "no file, nothing chosen");
         let ini = ini_path(&s.0);
         std::fs::create_dir_all(ini.parent().unwrap()).unwrap();
@@ -1461,9 +1461,9 @@ mod tests {
         cfg.options.insert("ultrawide".into(), "auto".into());
         assert_eq!(wide(&cfg), "auto");
         let start = plan(&s.0, &cfg, &pc(Arch::Ampere), &Extra::default()).unwrap();
-        assert!(!start.env.contains_key("SUSPECT_ULTRAWIDE"), "the game menu's row stays the player's");
-        assert_eq!(start.env["VICTORY_F10_START"], "ultrawide=auto");
-        assert!(!start.env.contains_key("SUSPECT_OWNED"), "no add-on package in the game folder");
+        assert!(!start.env.contains_key("SCUBA_ULTRAWIDE"), "the game menu's row stays the player's");
+        assert_eq!(start.env["SCUBA_F10_START"], "ultrawide=auto");
+        assert!(!start.env.contains_key("SCUBA_OWNED"), "no add-on package in the game folder");
     }
 
     #[test]
@@ -1562,7 +1562,7 @@ mod tests {
         assert!(!plain.env.keys().chain(plain.settings.keys()).any(|k| every.contains(k.as_str())));
         assert_eq!(prepare_key(&plain), keys["current"]);
         let pack = plan(&s.0, &cfg, &pc(Arch::Ampere), &Extra { set: side("shader_pack"), ..Extra::default() }).unwrap();
-        assert_eq!(pack.env.keys().filter(|k| every.contains(k.as_str())).collect::<Vec<_>>(), ["SUSPECT_SHADER_PACK_101"]);
+        assert_eq!(pack.env.keys().filter(|k| every.contains(k.as_str())).collect::<Vec<_>>(), ["SCUBA_SHADER_PACK_101"]);
         assert_eq!(prepare_key(&pack), keys["shader_pack"]);
         cfg.selected = "v1.0.0-alpha.1".into();
         let old = plan(&s.0, &cfg, &pc(Arch::Ampere), &Extra { set: side("max"), ..Extra::default() }).unwrap();
@@ -1573,12 +1573,12 @@ mod tests {
     /// anything that is not an experiment is given to every engine.
     #[test]
     fn an_older_engine_is_not_given_a_newer_experiment() {
-        assert!(!given_to("SUSPECT_SHADER_PACK_101", "1.0.0"));
-        assert!(!given_to("SUSPECT_COMPACT_TIGHT", "1.0.0-beta.2"));
-        assert!(given_to("SUSPECT_SHADER_PACK_101", "1.0.1"));
-        assert!(given_to("SUSPECT_SHADER_PACK_101", "1.2.0"));
-        assert!(given_to("SUSPECT_NV_FEED_QUEUES", "1.0.0"));
-        assert!(given_to("SUSPECT_SOMETHING_ELSE", "1.0.0"));
+        assert!(!given_to("SCUBA_SHADER_PACK_101", "1.0.0"));
+        assert!(!given_to("SCUBA_COMPACT_TIGHT", "1.0.0-beta.2"));
+        assert!(given_to("SCUBA_SHADER_PACK_101", "1.0.1"));
+        assert!(given_to("SCUBA_SHADER_PACK_101", "1.2.0"));
+        assert!(given_to("SCUBA_NV_FEED_QUEUES", "1.0.0"));
+        assert!(given_to("SCUBA_SOMETHING_ELSE", "1.0.0"));
     }
 
     /// Later than every release and beta before it, its own beta included.
@@ -1593,16 +1593,16 @@ mod tests {
     /// Engines before 1.1 get the same switches under their former names; 1.1 and later the new ones.
     #[test]
     fn older_engines_get_the_former_switch_names() {
-        assert!(!names_switches_suspect("1.0.1"));
-        assert!(!names_switches_suspect("1.0.1-local-283ec7ed"));
-        assert!(names_switches_suspect("1.1.0-beta"));
-        assert!(names_switches_suspect("1.1.0"));
-        assert!(names_switches_suspect("1.2.0-beta.1"));
+        assert!(!names_switches_scuba("1.0.1"));
+        assert!(!names_switches_scuba("1.0.1-local-283ec7ed"));
+        assert!(names_switches_scuba("1.1.0-beta"));
+        assert!(names_switches_scuba("1.1.0"));
+        assert!(names_switches_scuba("1.2.0-beta.1"));
         for (saved, now) in [
-            ("OLDER_NV_HOLD_FREED_VIEWS", "SUSPECT_NV_HOLD_FREED_VIEWS"),
-            ("OTHER_BATCH_DETILE", "SUSPECT_BATCH_DETILE"),
-            ("SUSPECT_SDL", "SUSPECT_SDL"),
-            ("VICTORY_F10_START", "VICTORY_F10_START"),
+            ("OLDER_NV_HOLD_FREED_VIEWS", "SCUBA_NV_HOLD_FREED_VIEWS"),
+            ("OTHER_BATCH_DETILE", "SCUBA_BATCH_DETILE"),
+            ("SCUBA_SDL", "SCUBA_SDL"),
+            ("SCUBA_F10_START", "SCUBA_F10_START"),
             ("PLAIN", "PLAIN"),
         ] {
             assert_eq!(current_name(saved), now);
@@ -1612,15 +1612,15 @@ mod tests {
         let of = |cfg: &Config| plan(&s.0, cfg, &pc(Arch::Ampere), &Extra::default()).unwrap();
         cfg.selected = "v1.0.0-alpha.1".into();
         let unknown = of(&cfg);
-        assert_eq!((unknown.dialect, unknown.name_for_engine("SUSPECT_GAME_DIR").as_str()), (Dialect::Former, "SUSPECT_GAME_DIR"), "it says no word");
+        assert_eq!((unknown.dialect, unknown.name_for_engine("SCUBA_GAME_DIR").as_str()), (Dialect::Former, "SCUBA_GAME_DIR"), "it says no word");
         add_version(&s, "v1.0.1", "OLDER_GAME_DIR OLDER_DATA_DIR OLDER_CACHE_DIR", 300);
         cfg.selected = "v1.0.1".into();
         let old = of(&cfg);
-        assert_eq!((old.name_for_engine("SUSPECT_GAME_DIR").as_str(), old.name_for_engine("VICTORY_F10_START").as_str()), ("OLDER_GAME_DIR", "VICTORY_F10_START"));
-        assert!(old.env.contains_key("SUSPECT_GAME_DIR"), "only where it is started");
+        assert_eq!((old.name_for_engine("SCUBA_GAME_DIR").as_str(), old.name_for_engine("SCUBA_F10_START").as_str()), ("OLDER_GAME_DIR", "SCUBA_F10_START"));
+        assert!(old.env.contains_key("SCUBA_GAME_DIR"), "only where it is started");
         add_version(&s, "v1.2.0", "OLDER_GAME_DIR OLDER_DATA_DIR OLDER_CACHE_DIR", 400);
         cfg.selected = "v1.2.0".into();
-        assert_eq!(of(&cfg).name_for_engine("SUSPECT_GAME_DIR"), "SUSPECT_GAME_DIR");
+        assert_eq!(of(&cfg).name_for_engine("SCUBA_GAME_DIR"), "SCUBA_GAME_DIR");
     }
 
     /// The preparation key of an engine before 1.1 is the one it had with a launcher before 1.1
@@ -1632,7 +1632,7 @@ mod tests {
             .map(|(k, v)| (format!("{p}{k}"), v.to_string()))
             .collect::<BTreeMap<_, _>>();
         let before = Start { exe_sha256: "e".repeat(64), console: "series-x", env: env("OLDER_"), ..Start::default() };
-        let now = Start { dialect: Dialect::Former, former: "OLDER".into(), env: env("SUSPECT_"), ..before.clone() };
+        let now = Start { dialect: Dialect::Former, former: "OLDER".into(), env: env("SCUBA_"), ..before.clone() };
         // A launcher before 1.1 hashed its own names with its own list, which named them the old way.
         let mut h = sha2::Sha256::new();
         use sha2::Digest;
@@ -1656,11 +1656,11 @@ mod tests {
             env: env.iter().map(|&(k, v)| (k.to_string(), v.to_string())).collect(),
             ..Start::default()
         };
-        let plain = prepare_key(&start(&[("SUSPECT_GAME_DIR", "G:\\game")]));
-        assert_eq!(plain, prepare_key(&start(&[("SUSPECT_GAME_DIR", "G:\\game"), ("SUSPECT_COMPACT_TIGHT", "1")])));
-        let pack = prepare_key(&start(&[("SUSPECT_GAME_DIR", "G:\\game"), ("SUSPECT_SHADER_PACK_101", "1")]));
+        let plain = prepare_key(&start(&[("SCUBA_GAME_DIR", "G:\\game")]));
+        assert_eq!(plain, prepare_key(&start(&[("SCUBA_GAME_DIR", "G:\\game"), ("SCUBA_COMPACT_TIGHT", "1")])));
+        let pack = prepare_key(&start(&[("SCUBA_GAME_DIR", "G:\\game"), ("SCUBA_SHADER_PACK_101", "1")]));
         assert_ne!(plain, pack);
-        assert_ne!(pack, prepare_key(&start(&[("SUSPECT_GAME_DIR", "G:\\game"), ("SUSPECT_LDS_JOIN", "1")])));
+        assert_ne!(pack, prepare_key(&start(&[("SCUBA_GAME_DIR", "G:\\game"), ("SCUBA_LDS_JOIN", "1")])));
     }
 
     /// The switches and the preparation belong to engines that are out: 2.0.0-beta is the last of them, and a
@@ -1679,24 +1679,24 @@ mod tests {
         let (s, mut cfg) = ready("dialects");
         add_version(&s, "v2.0.0-beta", "a", 100);
         add_version(&s, "v2.0.0-beta.2", "b", 200);
-        cfg.experiments.insert("SUSPECT_NV_FEED_QUEUES".into(), "1".into());
+        cfg.experiments.insert("SCUBA_NV_FEED_QUEUES".into(), "1".into());
         cfg.options.insert("upscaler".into(), "fsr".into());
         let of = |cfg: &Config| plan(&s.0, cfg, &pc(Arch::Ampere), &Extra::default()).unwrap();
         cfg.selected = "v2.0.0-beta".into();
         let old = of(&cfg);
-        assert_eq!((old.dialect, old.env["VICTORY_F10_START"].as_str(), old.config.as_os_str().is_empty()), (Dialect::Switches, "upscaler=fsr", true));
+        assert_eq!((old.dialect, old.env["SCUBA_F10_START"].as_str(), old.config.as_os_str().is_empty()), (Dialect::Switches, "upscaler=fsr", true));
         assert!(!prepared(&old));
         // Every variable and argument those engines were always given, and no other.
         let given = [
-            "SUSPECT_CACHE_DIR", "SUSPECT_DATA_DIR", "SUSPECT_DLSS_PATH", "SUSPECT_FSR_PATH", "SUSPECT_GAME_DIR", "SUSPECT_MNK_BINDINGS", "SUSPECT_MODS_DIR",
-            "SUSPECT_NV_FEED_QUEUES", "SUSPECT_NV_VRAM_GUARD", "SUSPECT_STREAMLINE_DIR", "VICTORY_F10_START", "VICTORY_SKIP_INTRO", "VICTORY_ULTRAWIDE",
+            "SCUBA_CACHE_DIR", "SCUBA_DATA_DIR", "SCUBA_DLSS_PATH", "SCUBA_FSR_PATH", "SCUBA_GAME_DIR", "SCUBA_MNK_BINDINGS", "SCUBA_MODS_DIR",
+            "SCUBA_NV_FEED_QUEUES", "SCUBA_NV_VRAM_GUARD", "SCUBA_STREAMLINE_DIR", "SCUBA_F10_START", "SCUBA_SKIP_INTRO", "SCUBA_ULTRAWIDE",
         ];
         assert_eq!(old.env.keys().map(String::as_str).collect::<Vec<_>>(), given);
         assert_eq!(old.args[2..], ["--execute", "--console", "series-s", "--", "-skipToIIS"].map(String::from));
         cfg.selected = "v2.0.0-beta.2".into();
         let new = of(&cfg);
         assert_eq!((new.dialect, new.console), (Dialect::Toml, "series-x"));
-        assert!(!new.env.keys().any(|k| k.starts_with("VICTORY_") || k == "SUSPECT_NV_FEED_QUEUES" || k == "SUSPECT_NV_VRAM_GUARD"), "{:?}", new.env);
+        assert!(!new.env.keys().any(|k| k.starts_with("SCUBA_") || k == "SCUBA_NV_FEED_QUEUES" || k == "SCUBA_NV_VRAM_GUARD"), "{:?}", new.env);
         assert!(new.args.contains(&"--config".to_string()) && !new.args.contains(&"-skipToIIS".to_string()));
         assert_ne!(new.cache, old.cache, "their files have the same names and other contents");
         assert!(prepared(&new), "nothing to prepare");
@@ -1712,6 +1712,6 @@ mod tests {
         add_version(&s, "v2.0.0", "b", 200);
         let lacks = |tag: &str| missing(&s.0.versions().join(tag)).contains(&"shader-replace".to_string());
         assert!(lacks("v1.0.0-alpha.1") && !lacks("v2.0.0"));
-        assert_eq!(installed(&s.0).iter().map(|i| i.settings.as_str()).collect::<Vec<_>>(), ["suspect.toml", "settings.ini"]);
+        assert_eq!(installed(&s.0).iter().map(|i| i.settings.as_str()).collect::<Vec<_>>(), ["scuba.toml", "settings.ini"]);
     }
 }

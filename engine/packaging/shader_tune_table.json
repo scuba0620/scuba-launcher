@@ -1,5 +1,5 @@
 {
-  "schema": "suspect.shader_tune_table.v1",
+  "schema": "scuba.shader_tune_table.v1",
   "version": 1,
   "cache_discipline": "PARTIAL",
   "shaders": {

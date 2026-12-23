@@ -39,7 +39,7 @@ async fn look<T: Send + 'static>(work: impl FnOnce(&Home) -> Answer<T> + Send + 
     off(move || work(&Home::find()?)).await
 }
 
-/// Whether the engine chosen has its settings in `suspect.toml`.
+/// Whether the engine chosen has its settings in `scuba.toml`.
 fn later(home: &Home, cfg: &Config) -> bool {
     engine::chosen(home, cfg).is_some_and(|c| dialect::of(&c) == Dialect::Toml)
 }

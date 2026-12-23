@@ -119,7 +119,7 @@ def to_front(hwnd):
 
 def press_enter(hwnd):
     """Presses Enter if the window in front is `hwnd`: before the world is there, the engine gives it to the game as
-    the pad's A (engine\\crates\\suspect-hle\\src\\modules\\gameinput.rs, host_menu_enter_pressed)."""
+    the pad's A (engine\\crates\\scuba-hle\\src\\modules\\gameinput.rs, host_menu_enter_pressed)."""
     if not to_front(hwnd):
         return False
     user.keybd_event(0x0D, 0x1C, 0, 0)
@@ -129,7 +129,7 @@ def press_enter(hwnd):
 
 
 class Page:
-    """The engine's state page (SUSPECT_QA_REMOTE, engine\\crates\\suspect-gpu\\src\\qa_remote.rs), read only."""
+    """The engine's state page (SCUBA_QA_REMOTE, engine\\crates\\scuba-gpu\\src\\qa_remote.rs), read only."""
     SIZE = 4096
     # Name: where it is in the page, and its type.
     FIELDS = {

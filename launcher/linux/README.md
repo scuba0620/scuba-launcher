@@ -1,4 +1,4 @@
-# VIctory Suspect Launcher for Linux
+# Scuba Private Launcher for Linux
 
 **Windows engine 2.0.1 on Proton** - [Optional NVIDIA profile, SDK import and HDR guide](PROTON.md). The native Linux client below remains experimental on 1.x.
 
@@ -30,16 +30,16 @@ The installer builds the [Linux client](../../launcher-linux/PLATFORM.md) from `
 
    ```sh
    git clone https://github.com/DKSus17/Suspect.git
-   cd Suspect
+   cd Scuba
    bash launcher/linux/install.sh
    ```
 
-3. Start **VIctory Suspect Launcher** from the applications menu. The first start downloads Microsoft's shader compiler and prepares the shaders, which takes several minutes. The menu entry's **Play** action starts the game without the launcher window.
+3. Start **Scuba Private Launcher** from the applications menu. The first start downloads Microsoft's shader compiler and prepares the shaders, which takes several minutes. The menu entry's **Play** action starts the game without the launcher window.
 
 ## Update
 
 ```sh
-cd Suspect
+cd Scuba
 git pull
 bash launcher/linux/install.sh
 ```
@@ -49,15 +49,15 @@ Then restart the launcher.
 ## Remove
 
 ```sh
-cd Suspect
+cd Scuba
 bash launcher/linux/install.sh --remove
 ```
 
-Then delete the `Suspect` folder. Saved games, engine versions and the Proton prefix stay in `~/.local/share/VIctorySuspect`. Deleting that folder removes them for good.
+Then delete the `Scuba` folder. Saved games, engine versions and the Proton prefix stay in `~/.local/share/ScubaPrivate2`. Deleting that folder removes them for good.
 
 ## Configuration
 
-- Data folder: `~/.local/share/VIctorySuspect` (follows `XDG_DATA_HOME`). Set `VICTORY_SUSPECT_HOME` to use another one.
+- Data folder: `~/.local/share/ScubaPrivate2` (follows `XDG_DATA_HOME`). Set `SCUBA_ENGINE_HOME` to use another one.
 - Settings and logs: `launcher/config.json` and `logs/` in the data folder.
 - Window: the launcher draws its window on the CPU, so the card's memory stays free for the game. To draw it on the card as before, set `WEBKIT_DISABLE_DMABUF_RENDERER=0` before you start the launcher.
 - Proton: the launcher looks in Steam's folders. Tested with GE-Proton11-19. To use a Proton from elsewhere, choose its folder on the Proton page (kept as `linux_proton` in `config.json`) or set `PROTONPATH`.
