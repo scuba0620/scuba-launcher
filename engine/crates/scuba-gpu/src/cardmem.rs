@@ -1524,12 +1524,47 @@ pub(crate) fn may_share_by_need() -> bool {
 pub(crate) fn share_pool_of(own: u64, figures: Option<Figures>, non_alias_local: u64) -> Option<&'static str> {
     share_pool_why().or_else(|| {
         let need = shares_by_need(!crate::host::on_wine() && share_asked().is_none(), figures?.budget, own, non_alias_local, crate::rrraw::armed())?;
+        if need == ShareNeed::Headroom && crate::rrraw::armed() && OWN_HELD.held(own, figures?.budget) {
+            tracing::info!(own_bytes = own, "alias pool: memory of its own kept over a short squeeze, as this run has held as much; raw reflections need it");
+            return None;
+        }
         let why = need.why();
         // Member size is stable across placements. A pressure sample can
         // include transient caches and own backing from the previous layout.
         // It chooses this placement without changing policy for the run.
         Some(if need == ShareNeed::Size { *BY_NEED.get_or_init(|| why) } else { why })
     })
+}
+
+/// The most bytes this run's pools have had as memory of their own, and the budget then.
+///
+/// A change of the render size lays the pool out while much of the last layout is still counted, so a smaller pool
+/// can look too big for a card that just held a larger one. Raw reflections cannot read a shared pool, and would
+/// stay off until the next change.
+struct OwnHeld(std::sync::Mutex<(u64, u64)>);
+
+static OWN_HELD: OwnHeld = OwnHeld(std::sync::Mutex::new((0, 0)));
+
+impl OwnHeld {
+    fn note(&self, own: u64, budget: u64) {
+        let mut held = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        if own > held.0 {
+            *held = (own, budget);
+        }
+    }
+
+    /// Whether as much was held under a budget no larger than about this one (the system moves it by some 6%).
+    fn held(&self, own: u64, budget: u64) -> bool {
+        let (most, then) = *self.0.lock().unwrap_or_else(|e| e.into_inner());
+        own != 0 && own <= most && budget >= then / 100 * 90
+    }
+}
+
+/// The pool was laid out in memory of its own.
+pub(crate) fn note_own_pool(own: u64, figures: Option<Figures>) {
+    if let Some(figures) = figures {
+        OWN_HELD.note(own, figures.budget);
+    }
 }
 
 // Once the pool shares by member size, every later placement shares.
@@ -1762,6 +1797,22 @@ mod share_tests {
         assert_eq!(shares_by_need(true, budget, own, 0, true), None);
         assert_eq!(shares_by_need(true, budget, own, budget * 85 / 100, true), Some(ShareNeed::Headroom));
         assert_eq!(shares_by_need(true, 8192 << 20, 2048 << 20, 3200 << 20, true), Some(ShareNeed::WorldReserve));
+    }
+
+    #[test]
+    fn a_pool_no_larger_than_one_the_run_held_keeps_its_own_memory() {
+        let mb = |n: u64| n << 20;
+        let held = super::OwnHeld(std::sync::Mutex::new((0, 0)));
+        // 4K Balanced, then the change to Performance that shared the pool of a 16 GB card.
+        let (balanced, performance) = (3_418_161_152, 3_122_724_864);
+        assert_eq!(shares_by_need(true, mb(15227), performance, mb(10593), true), Some(ShareNeed::Headroom));
+        assert!(!held.held(performance, mb(15227)));
+        held.note(balanced, mb(15227));
+        assert!(held.held(performance, mb(15227)) && held.held(balanced, mb(14340)));
+        assert!(!held.held(balanced + 1, mb(15227)), "a larger pool was never tried");
+        assert!(!held.held(performance, mb(12000)), "another program took the card's memory");
+        held.note(performance, mb(8000));
+        assert!(!held.held(performance, mb(8000)));
     }
 
     #[test]

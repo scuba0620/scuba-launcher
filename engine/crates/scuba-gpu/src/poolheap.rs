@@ -1367,6 +1367,7 @@ fn lay_out(
     let non_alias_local = figures.map_or(0, |f| f.used.saturating_sub(already_shared));
     let sharing = crate::cardmem::share_pool_of(own, figures, non_alias_local);
     let Some((why, tiled)) = shared_backing(sharing, || tiled_gate(one_heap, tier, host.is_discrete_nvidia(), crate::host::on_wine())) else {
+        crate::cardmem::note_own_pool(own, figures);
         if crate::hostmem::telemetry_enabled() {
             tracing::info!(target: "vram_telemetry", own_bytes = own, "alias_pool_layout: own backing");
         }
