@@ -1,0 +1,2 @@
+# Python's own files: build-engine.ps1 takes any other file here for a change of the source.
+__pycache__/

@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! VIctory Suspect's own folders (`%LOCALAPPDATA%\VIctorySuspect`) and the launcher's settings file.
+//! Scuba Private's own folders (`%LOCALAPPDATA%\ScubaPrivate`) and the launcher's settings file.
 //!
 //! Nothing of another edition is read or written here.
 //!
-//! `VICTORY_SUSPECT_HOME=<absolute folder>` moves everything (tests and benchmark runs with
+//! `SCUBA_PRIVATE_HOME=<absolute folder>` moves everything (tests and benchmark runs with
 //! separate data).
 
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-pub const FOLDER: &str = "VIctorySuspect";
+pub const FOLDER: &str = "ScubaPrivate";
 pub const ENGINE_EXE: &str = "victory-suspect.exe";
 /// The same engine built for AMD's Zen 5 alone, beside the other in the packages that have it.
 pub const ENGINE_ZEN5: &str = "victory-suspect-znver5.exe";
@@ -26,10 +26,10 @@ pub struct Home {
 
 impl Home {
     pub fn find() -> Result<Home, String> {
-        if let Some(asked) = std::env::var_os("VICTORY_SUSPECT_HOME").filter(|v| !v.is_empty()) {
+        if let Some(asked) = std::env::var_os("SCUBA_PRIVATE_HOME").filter(|v| !v.is_empty()) {
             let root = PathBuf::from(asked);
             if !root.is_absolute() {
-                return Err("VICTORY_SUSPECT_HOME must be an absolute folder".into());
+                return Err("SCUBA_PRIVATE_HOME must be an absolute folder".into());
             }
             return Ok(Home { root });
         }
@@ -154,6 +154,8 @@ pub struct Config {
     /// The menu in the game (`mods.rs`): on for every player (the owner's choice), who can turn it
     /// off on the Mods page.
     pub mod_menu: bool,
+    /// Scuba Private's DLSS 5 color fix (`scuba.rs`).
+    pub dlss5_fix: bool,
     /// The last round of new defaults this file was given ([`DEFAULTS_ROUND`]). Missing from a
     /// saved file means 0, not the new file's round.
     #[serde(default)]
@@ -187,6 +189,7 @@ impl Default for Config {
             fsr4xyz_enabled: false,
             skip_intro: true,
             mod_menu: true,
+            dlss5_fix: true,
             defaults_round: DEFAULTS_ROUND,
             measure: true,
             dred: false,

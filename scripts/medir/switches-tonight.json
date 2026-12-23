@@ -1,0 +1,51 @@
+{
+ "about": "Upstream switches that are off by default, change no picture by their own notes, and could help a PC with six cores and an 8 GB NVIDIA card. Read from the source, never measured here. Every one is read once at start. 'source' is the switch and its parser, 'used' where it acts; paths from engine\\, lines of commit 66c759d.",
+ "switches": [
+  {"name": "SUSPECT_OPT_FENCE_WAIT", "value": 1, "source": "crates/suspect-gpu/src/perf_flags.rs:271", "used": "apps/suspect/src/hooks.rs:21",
+   "why": "The game waits for the card by spinning. With it: 64 looks, then the thread sleeps until the engine wakes it. A freed processor thread matters more with six cores.",
+   "care": "docs/merge-instructions.md:84 lists 'fence_wait changes' among parts of an older line left out for being slower on an 8-core PC. The previous engine of this project had it on for everybody."},
+  {"name": "SUSPECT_HOST_OFFLOCK_PREP", "value": 1, "source": "crates/suspect-gpu/src/perf_flags.rs:252", "used": "crates/suspect-gpu/src/host.rs:15362",
+   "why": "Plans what a submission has to copy when the list closes, on the thread that recorded it, and not while it holds the lock every submission needs."},
+  {"name": "SUSPECT_SUBMIT_POST_OFFLOAD", "value": 1, "source": "crates/suspect-gpu/src/perf_flags.rs:819", "used": "crates/suspect-gpu/src/host.rs:2931",
+   "why": "Finished allocators are given back by a thread of their own (submit_workers.rs), not by the one that submits."},
+  {"name": "SUSPECT_ASYNC_METER", "value": 1, "source": "crates/suspect-gpu/src/perf_flags.rs:458", "used": "crates/suspect-gpu/src/host.rs:22056",
+   "why": "The 5-second report (memory queries, locks, log) leaves the thread that shows the frames. Look at the 0.1 % low, not at the average."},
+  {"name": "SUSPECT_SHADOW_FAST_LOOKUP", "value": 1, "source": "crates/suspect-gpu/src/perf_flags.rs:433", "used": "crates/suspect-gpu/src/shadow.rs:3131",
+   "why": "Title memory is read into buffers that are not filled with zeros first. A read that fails leaves the buffer unused, as before."},
+  {"name": "SUSPECT_COPY_MEMO", "value": 1, "source": "crates/suspect-gpu/src/descriptor/host.rs:4523", "used": "crates/suspect-gpu/src/draw.rs:6451",
+   "why": "Repeated searches of the same buffer within a draw are remembered for the list. A test holds it to the same answers with and without (shadow.rs:7702)."},
+  {"name": "SUSPECT_PLACED_BUFFER_FAST", "value": 1, "source": "crates/suspect-gpu/src/perf_flags.rs:908", "used": "crates/suspect-gpu/src/descriptor.rs:3667",
+   "why": "Views of placed buffers are written without the shared counters that all recording threads fight for. Tested against the usual way (descriptor/kept_view_tests.rs:186)."},
+  {"name": "SUSPECT_BARRIERS_SORTED_RT", "value": 1, "source": "crates/suspect-gpu/src/perf_flags.rs:409", "used": "crates/suspect-gpu/src/barriers.rs:2581",
+   "why": "Ray tracing batches look for overlaps in a sorted list instead of comparing everything with everything. The same answer, less work in dense places."},
+  {"name": "SUSPECT_ASYNC_RESIDENT", "value": 1, "source": "crates/suspect-gpu/src/perf_flags.rs:849", "used": "crates/suspect-gpu/src/residency.rs:305",
+   "why": "New textures are brought into the card by its paging queue and the game's thread does not wait. For cards that fill up, and for the fast flight. When the card has no room it goes back to the usual way by itself.",
+   "care": "The previous engine of this project had it on for everybody."},
+  {"name": "SUSPECT_RESIDENCY_PRIORITY", "value": 1, "source": "crates/suspect-gpu/src/residency.rs:97", "used": "crates/suspect-gpu/src/residency.rs:114",
+   "why": "Tells Windows what to keep in the card when it fills: render targets first, streamed textures last. Its own notes name 6 to 12 GB cards, yet 'auto' is off under 10 GB (residency.rs:133) and does not say why."}
+ ],
+ "another_night": [
+  {"name": "SUSPECT_TEXTURE_AT_CACHE", "source": "crates/suspect-gpu/src/resource.rs:4992", "why": "A cache per thread for finding textures; up to 1 MB each."},
+  {"name": "SUSPECT_WHOLE_ATOMIC", "source": "crates/suspect-gpu/src/perf_flags.rs:421", "why": "Both ways already go through the same per-copy gate (shadow.rs:2328): little can change."},
+  {"name": "SUSPECT_SUBMIT_SPARE_PREFILL", "source": "crates/suspect-gpu/src/perf_flags.rs:825", "why": "One upload buffer made ahead."},
+  {"name": "SUSPECT_ECL_COALESCE", "source": "crates/suspect-gpu/src/perf_flags.rs:807", "why": "Saves two small lists per submission."},
+  {"name": "SUSPECT_INLINE_GFX_PIECES", "source": "crates/suspect-gpu/src/perf_flags.rs:507", "why": "Moves geometry copies from the copy queue to the graphics one: it can go either way."},
+  {"name": "SUSPECT_REBAR_UPLOADED", "source": "crates/suspect-gpu/src/perf_flags.rs:937", "why": "Writes small buffers straight to the card, with Resizable BAR. It takes card memory, which 8 GB do not have to spare."},
+  {"name": "SUSPECT_OWNED_SLAB_BUDGET", "source": "crates/suspect-gpu/src/perf_flags.rs:943", "why": "Holds back a memory pool when the card is full."},
+  {"name": "SUSPECT_FAST_VALUE_WATCH", "source": "crates/suspect-gpu/src/perf_flags.rs:495", "why": "Spins up to 250 microseconds before it sleeps: with six cores that time is taken from the game."}
+ ],
+ "left_out": [
+  {"name": "SUSPECT_DEFER_LISTS", "source": "crates/suspect-gpu/src/list/thin.rs:72", "why": "Crashes: docs/merge-instructions.md:106 tells of a use after free inside NVIDIA's driver in a sister version. The previous engine of this project had it on, and its source speaks of +6.8 % in the city: it deserves an A/B of its own and hours of play."},
+  {"name": "SUSPECT_HEAP_PASS_CLAIM", "source": "crates/suspect-gpu/src/perf_flags.rs:289", "why": "Wrong pictures: the other threads go on while the first still copies descriptors, and the note beside it says that is what must not happen (draw.rs:7601)."},
+  {"name": "SUSPECT_PRECISE_COPY_WAIT", "source": "crates/suspect-gpu/src/perf_flags.rs:483", "why": "Wrong pictures: a queue waits only for the copies its lists name, and a copy nobody named would be read half done."},
+  {"name": "SUSPECT_NATIVE_FENCE_WAIT", "source": "crates/suspect-gpu/src/perf_flags.rs:265", "why": "Changes how the card's queues wait for each other."},
+  {"name": "SUSPECT_DEEP_BARRIERS", "source": "crates/suspect-gpu/src/perf_flags.rs:349", "why": "Narrows what the card synchronises: a mistake there is corruption."},
+  {"name": "SUSPECT_COPY_BATCH_BARRIERS", "source": "crates/suspect-gpu/src/perf_flags.rs:359", "why": "The same."},
+  {"name": "SUSPECT_STORE_PROVENANCE", "source": "crates/suspect-gpu/src/perf_flags.rs:339", "why": "The same: leaves out barriers (barriers.rs:3132)."},
+  {"name": "SUSPECT_SMART_SPLIT", "source": "crates/suspect-gpu/src/perf_flags.rs:369", "why": "Leaves out work it reckons empty from the resolution; if the reckoning is off, part of the picture is missing. SUSPECT_FIX_BOUND_SPLIT_RENDER_RES only corrects it."},
+  {"name": "SUSPECT_TABLE_REUSE_V3", "source": "crates/suspect-gpu/src/w4.rs:62", "why": "Reuses descriptor tables; the notes beside it tell of carried tables that did not match (draw.rs:11575). SUSPECT_W4_MEMO_V2 goes with it."},
+  {"name": "SUSPECT_MEMORY_ORPHANS", "source": "crates/suspect-gpu/src/memory.rs:159", "why": "A shader may read zeros for a frame; its own note says nobody has checked it in play."},
+  {"name": "SUSPECT_SENDPREP", "source": "crates/suspect-gpu/src/perf_flags.rs:813", "why": "docs/merge-instructions.md:80 left it out for being slower, and it changes the order in which work is sent."},
+  {"name": "SUSPECT_SUBMIT_PHASE_CLOCKS", "source": "crates/suspect-gpu/src/perf_flags.rs:259", "why": "It only measures."}
+ ]
+}

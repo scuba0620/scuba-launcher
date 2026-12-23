@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! VIctory Suspect's launcher (NVIDIA Edition): the window's commands. Each is a thin layer over
+//! Scuba Private, a launcher after VIctory Suspect's (NVIDIA Edition): the window's commands. Each is a thin layer over
 //! the modules; the same start is used by the window, by `--play` and by the benchmarks.
 
 mod addons;
@@ -29,6 +29,7 @@ mod redact;
 mod report;
 mod saves;
 mod screen;
+mod scuba;
 mod selfupdate;
 mod startup;
 mod sessions;
@@ -360,6 +361,8 @@ pub(crate) fn planned(home: &Home, cfg: &Config, pc: &gpu::Pc, extra: &Extra) ->
     if !extra.safe && !extra.clean && engine::running_game() != "suspect" && !engine::radio_helpers_busy() {
         if let Ok(_busy) = engine::Busy::take() {
             mods::settle(home, cfg);
+            // A color fix that cannot be put in is no reason not to play.
+            let _ = scuba::settle_fix(home, cfg.dlss5_fix);
         }
     }
     engine::plan(home, cfg, pc, extra)
@@ -834,7 +837,8 @@ async fn update_check() -> Answer<UpdateView> {
     let home = Home::find()?;
     let cfg = Config::load(&home);
     let manifest = update::fetch(&home, &cfg.channel).await?;
-    let launcher_newer = manifest.launcher.as_ref().is_some_and(|l| engine::version_key(&l.version) > engine::version_key(VERSION));
+    // The channel's launcher is VIctory Suspect's: it would take the place of this one.
+    let launcher_newer = false;
     let chosen = engine::chosen(&home, &cfg);
     let engine_tag = update::offered(&manifest, chosen.as_ref(), update::own_engine().as_ref()).map(|r| r.tag.clone());
     let cache = cachesize::toml_cache_in(&home.root);
@@ -1002,24 +1006,42 @@ fn cancel_download() {
     update::cancel();
 }
 
+// ---- Scuba Private's own ----
+
 #[tauri::command]
-async fn launcher_update(app: AppHandle) -> Answer<()> {
-    let _operation = UPDATE_ACTION.try_lock().map_err(|_| "busy")?;
-    let home = Home::find()?;
-    let guard = component::reserve(&home)?;
-    let m = component::checked_manifest(&home)?;
-    let r = m.launcher.clone().ok_or("no_release")?;
-    if engine::version_key(&r.version) <= engine::version_key(VERSION) {
-        return Err("no_release".into());
-    }
-    let file = update::download(&home, &r, &teller(app.clone(), "launcher".into())).await?;
+async fn scuba_state() -> Answer<scuba::State> {
+    off(|| {
+        let home = Home::find()?;
+        Ok(scuba::state(&home, &Config::load(&home)))
+    }).await
+}
+
+#[tauri::command]
+async fn scuba_fix(on: bool) -> Answer<()> {
     off(move || {
-        let _guard = guard;
-        update::current(&home, &m, &Config::load(&home).channel)?;
-        component::replace_launcher(&home, &r, &file)
-    }).await?;
-    app.exit(0);
-    Ok(())
+        let _busy = engine::Busy::take()?;
+        if !engine::running_game().is_empty() {
+            return Err("busy".into());
+        }
+        let home = Home::find()?;
+        scuba::settle_fix(&home, on)?;
+        let mut cfg = Config::load(&home);
+        cfg.dlss5_fix = on;
+        cfg.save(&home)
+    }).await
+}
+
+#[tauri::command]
+async fn scuba_bring(app: AppHandle, shaders: bool) -> Answer<()> {
+    let _operation = UPDATE_ACTION.try_lock().map_err(|_| "busy")?;
+    off(move || {
+        let _busy = engine::Busy::take()?;
+        if !engine::running_game().is_empty() {
+            return Err("busy".into());
+        }
+        let say = teller(app, "VIctory Suspect".into());
+        scuba::bring(&Home::find()?, shaders, &say)
+    }).await
 }
 
 // ---- NVIDIA's files and driver profile ----
@@ -1418,7 +1440,6 @@ pub fn run() {
             engine_remove,
             cancel_download,
             engine_download,
-            launcher_update,
             nvidia_files_add,
             driver_profile,
             saves_list,
@@ -1431,6 +1452,9 @@ pub fn run() {
             music_from,
             music_remove,
             game_on,
+            scuba_state,
+            scuba_fix,
+            scuba_bring,
             open_link,
             open_folder,
             quick_reason,

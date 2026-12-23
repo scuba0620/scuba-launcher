@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>SUSPECT</title>
+  <title>Scuba Private</title>
   <style>
     html, body { background: transparent !important; width: 100%; height: 100%; margin: 0; overflow: hidden; }
     body { display: grid; place-items: center; user-select: none; }
@@ -10,14 +10,14 @@
     img { display: block; width: 100%; height: 100%; opacity: .23; }
     .mask {
       position: absolute; inset: 0; overflow: hidden;
-      -webkit-mask: url("suspect-mark.svg") center / contain no-repeat;
-      mask: url("suspect-mark.svg") center / contain no-repeat;
+      -webkit-mask: url("mark.svg") center / contain no-repeat;
+      mask: url("mark.svg") center / contain no-repeat;
     }
     .level {
-      position: absolute; inset: 0 0 -10px; background: #b9f529;
+      position: absolute; inset: 0 0 -10px; background: #E4402F;
       transform: translateY(100%);
     }
-    .wave { position: absolute; top: -10px; width: 200%; height: 12px; fill: #b9f529; }
+    .wave { position: absolute; top: -10px; width: 200%; height: 12px; fill: #E4402F; }
     .filling .level { animation: rise 1550ms cubic-bezier(.33,.09,.55,.95) forwards; }
     .filling .wave { animation: drift 1200ms linear infinite; }
     @keyframes rise { to { transform: translateY(0); } }
@@ -30,7 +30,7 @@
 </head>
 <body>
   <div class="mark">
-    <img alt="SUSPECT" src="suspect-mark.svg" draggable="false">
+    <img alt="" src="mark.svg" draggable="false">
     <div class="mask" aria-hidden="true">
       <div class="level">
         <svg class="wave" viewBox="0 0 248 12" xmlns="http://www.w3.org/2000/svg">

@@ -422,7 +422,7 @@ function playButton() {
         h('div', { class: 'spread' }, h('div', { class: 'meter', style: 'flex:1' }, h('i', { style: `width:${pct}%` })), btn(say('cancel'), () => attempt('cancel_prepare'), 'quiet')))];
   }
   if (working()) return [h('button', { class: 'play', disabled: true }, h('span', null, say('playing')))];
-  if (S.down) return [h('button', {class:'play',disabled:true},h('span',null,say('v_getting'))),downPanel()];
+  if (S.down) return [h('button', {class:'play',disabled:true},h('span',null,S.copying?'Copying':say('v_getting'))),downPanel()];
   if (!b.chosen && (b.updates_configured || b.engine_online)) {
     const retry = S.updateError || releases.pending || (S.update && !recommended()) || !compatibleRelease(recommended());
     const redirect = retry && !b.engine_online;
@@ -439,6 +439,7 @@ function playText() {
   const b = S.boot;
   if (S.engine.state === 'preparing') return say(toml() ? 'play_build' : 'play_first');
   if (working()) return say('play_running');
+  if (S.copying) return 'Copying your setup. Victory Suspect is only read.';
   if (S.down) return say('downloading', S.down.what);
   if (!b.chosen && (b.updates_configured || b.engine_online)) {
     const release = recommended() || b.engine_online;
@@ -504,24 +505,13 @@ PAGES.play = async () => {
   const sessions = (await attempt('session_list')) || [];
   S.latestSession = sessions[0];
   const bad = b.last_bad && !working() && b.game_ok && b.chosen;
-  return [
-    vsHome(b,sessions[0]),
-    h('div',{class:'vs-warnings'},
+  let curve = null;
+  if (sessions[0]) try { curve = await call('session_curve', { id: sessions[0].id }); } catch { /* the page says there is none */ }
+  if (toml()) await loadView();
+  return homePage(b, sessions[0], curve, [
     h('div',{id:'vs-update'},updateNotice()),
-    S.quick && h('div', { class: `callout ${S.quick === 'prepare_first' ? '' : 'bad'}`, style: 'margin-top:16px' }, h('span', null, S.quick === 'prepare_first' ? say('quick_prepare') : say('quick_failed', errorText(S.quick)))),
-    bad && h('div', { class: 'callout bad', style: 'margin-top:16px' }, h('span', null, say('play_safe_why', say(`end_${b.last_bad.outcome}`).toLowerCase())), h('div', { class: 'row-flex', style: 'flex-shrink:0' }, b.stable && btn(say('stable_go'), backToStable, 'quiet'), btn(say('play_safe'), () => doPlay(true))))),
-    h('div',{id:'vs-info',hidden:true},h('div',{class:'vs-info-inner'},
-      h('button',{type:'button',class:'vs-back','aria-label':say('close'),onclick:()=>vsToggleInfo(false)},'×'),
-      h('div', { class: 'cols dashboard' },
-      h('section', { class: 'panel' }, h('h2', null, say('before_play')), h('ul', { class: 'checks' }, S.checks.map(checkLine)),
-        b.chosen && b.game_ok && !b.prepared && !working() && h('div', { style: 'margin-top:16px' }, btn(say('prepare_now'), async () => {
-          S.engine = { state: 'preparing', stage: '' };
-          draw();
-          if ((await attempt('prepare')) === undefined) S.engine = { state: 'idle' };
-        })), onceButtons()),
-      pcPanel(), lastPanel(sessions[0]))))
-,
-  ];
+    S.quick && h('div', { class: `callout ${S.quick === 'prepare_first' ? '' : 'bad'}` }, h('span', null, S.quick === 'prepare_first' ? say('quick_prepare') : say('quick_failed', errorText(S.quick)))),
+    bad && h('div', { class: 'callout bad' }, h('span', null, say('play_safe_why', say(`end_${b.last_bad.outcome}`).toLowerCase())), h('div', { class: 'row-flex' }, b.stable && btn(say('stable_go'), backToStable, 'quiet'), btn(say('play_safe'), () => doPlay(true))))]);
 };
 
 function fsrProviderPanel() {
@@ -976,14 +966,15 @@ async function checkUpdates(quiet = false) {
 function downPanel() {
   if (!S.down) return null;
   const { what, done, total } = S.down;
+  const text = S.copying ? 'Copying from Victory Suspect' : say('downloading', what);
   const pct = total > 0 ? Math.min(100, Math.max(0, done * 100 / total)) : 0;
   return h('div', { id: 'down', class:'vu-progress' },
-    h('div', { class:'spread note num' }, h('span', null, say('downloading', what)), h('span', null, total > 0 ? bytes(done)+' / '+bytes(total) : bytes(done))),
+    h('div', { class:'spread note num' }, h('span', null, text), h('span', null, total > 0 ? bytes(done)+' / '+bytes(total) : bytes(done))),
     h('div', { class:'spread' },
-      h('div', { class:'meter', style:'flex:1', role:'progressbar', 'aria-label':say('downloading', what),
+      h('div', { class:'meter', style:'flex:1', role:'progressbar', 'aria-label':text,
         'aria-valuemin':'0', 'aria-valuemax':'100','aria-valuenow':total ? Math.round(pct) : null },
         h('i', { style:'width:'+pct+'%' })),
-      btn(say('cancel'), () => attempt('cancel_download'), 'quiet', { disabled:total>0 && done>=total })));
+      !S.copying && btn(say('cancel'), () => attempt('cancel_download'), 'quiet', { disabled:total>0 && done>=total })));
 }
 /** What an engine update does to the shaders the player has; '' when it is not known. */
 function shadersText(release) {
@@ -1138,7 +1129,7 @@ PAGES.versions = async () => {
     b.update_failed && h('div',{class:'callout'},say('v_failed',b.update_failed)),
     localPanel,
     updateControls(),
-    h('div',{class:'vu-grid'},updateCard(false),updateCard(true)),
+    updateCard(false),
     extras.length>0 && panel(say('v_other_versions'),null,extras.map(e=>optionRow(
       e.tag,!compatibleRelease(e)?say('e_launcher_old'):[releaseSizeText(e),shadersText(e),words(e.notes)].filter(Boolean).join(' · '),
       btn(say('v_install'),()=>installRelease(e===bundled?'engine_download':'engine_install',e),'',
@@ -1164,10 +1155,10 @@ function chart(values) {
   };
   const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none', role: 'img', 'aria-label': say('d_curve') });
   const marks = [0, 16.7, 33.3, top].filter((v, i, a) => v <= top && (i === 3 || v < top * 0.9) && a.indexOf(v) === i);
-  for (const v of marks) svg.append(el('line', { x1: L, x2: W, y1: y(v), y2: y(v), stroke: '#263322', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke' }));
-  svg.append(el('path', { d: values.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(''), stroke: '#bcf72e', 'stroke-width': 2, 'vector-effect': 'non-scaling-stroke' }));
-  values.forEach((v, i) => { if (v > top) svg.append(el('path', { d: `M${x(i) - 9} 8h18l-9-8z`, fill: '#F2B53C', stroke: 'none' })); });
-  const cross = el('line', { y1: 0, y2: B, stroke: '#A6B0A3', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke', visibility: 'hidden' });
+  for (const v of marks) svg.append(el('line', { x1: L, x2: W, y1: y(v), y2: y(v), stroke: '#223038', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke' }));
+  svg.append(el('path', { d: values.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(''), stroke: '#BFE3DA', 'stroke-width': 2, 'vector-effect': 'non-scaling-stroke' }));
+  values.forEach((v, i) => { if (v > top) svg.append(el('path', { d: `M${x(i) - 9} 8h18l-9-8z`, fill: '#E9B44C', stroke: 'none' })); });
+  const cross = el('line', { y1: 0, y2: B, stroke: '#93A6AC', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke', visibility: 'hidden' });
   svg.append(cross);
   const tip = h('div', { class: 'tip', hidden: true });
   const labels = marks.map((v) => h('span', { class: 'note num', style: `position:absolute;left:0;top:${y(v)}px;transform:translateY(-55%);font-size:clamp(11px,.83vw,15px)` }, num(v)));
@@ -1423,13 +1414,13 @@ const foldersPanel = () => panel(say('s_folders'), null, h('p', { class: 'path',
 
 function aboutPanel() {
   const b = S.boot;
-  return panel(say('s_about'), null, ['about_1', 'about_2', 'about_3'].map((k) => h('p', { class: 'sub', style: 'margin-top:8px' }, say(k))), h('p', { class: 'note num', style: 'margin-top:10px' }, `${say('v_launcher')} ${b.label || b.version}${b.chosen ? ` · ${say('engine')} ${b.chosen}` : ''}`));
+  return panel(say('s_about'), null, ['about_1', 'about_2', 'about_3'].map((k) => h('p', { class: 'sub', style: 'margin-top:8px' }, say(k))), h('p', { class: 'note num', style: 'margin-top:10px' }, `Scuba Private ${SCUBA} (from VIctory Suspect ${b.label || b.version})${b.chosen ? ` · ${say('engine')} ${b.chosen}` : ''}`));
 }
 
 PAGES.settings = async () => [head('settings'), h('div', { class: 'stack' }, launcherPanel(), await quickPanel(), addonsPanel(), S.boot.chosen && optionPanels('settings'), foldersPanel(), aboutPanel())];
 
 /** A button to one of our communities, with the mark that it has at the top of the window. */
-const community = (which, name) => btn([$(`btn-${which}`)?.querySelector('svg')?.cloneNode(true), name], () => attempt('open_link', { which }), 'marked');
+const community = (which, name) => btn(name, () => attempt('open_link', { which }), 'marked');
 
 PAGES.discord = async () => {
   const text = (await attempt('report_text', { id: null })) || '';
@@ -1451,138 +1442,10 @@ function pageOf(page) {
   return PAGES_TOOLS[page] || (toml() && PAGES_TOML[page]) || PAGES[page];
 }
 
-// Main destinations stay in the header. Each secondary destination keeps its
-// original click action, translated label and update marker.
-const vsCopy = {
- en:['Library','Tools','Launch options'],es:['Biblioteca','Herramientas','Opciones de inicio'],
- fr:['Bibliothèque','Outils','Options de lancement'],pt:['Biblioteca','Ferramentas','Opções de inicialização'],
- de:['Bibliothek','Tools','Startoptionen'],it:['Libreria','Strumenti','Opzioni di avvio'],
- ru:['Библиотека','Инструменты','Параметры запуска'],ro:['Bibliotecă','Unelte','Opțiuni de pornire'],
- ar:['المكتبة','الأدوات','خيارات التشغيل'],tr:['Kitaplık','Araçlar','Başlatma seçenekleri'],
- pl:['Biblioteka','Narzędzia','Opcje uruchamiania'],zh:['库','工具','启动选项'],ja:['ライブラリ','ツール','起動オプション']
-};
-const vsLabel=i=>(vsCopy[lang]||vsCopy.en)[i];
-function vsCloseMenus(except=null) {
-  for(const a of document.querySelectorAll('.vs-menu[aria-expanded=true]')) {
-    if(a===except) continue;
-    a.setAttribute('aria-expanded','false');
-    $(a.getAttribute('aria-controls')).hidden=true;
-  }
-}
-function vsToggleInfo(open){
-  const box=$('vs-info');
-  if(!box) return;
-  box.hidden=!open;
-  $('vs-status').setAttribute('aria-expanded',String(open));
-  if(open) { vsCloseMenus(); box.querySelector('.vs-back').focus({preventScroll:true}); }
-  else $('vs-status').focus({preventScroll:true});
-}
-document.addEventListener('pointerdown',e=>{
-  if(!e.target.closest('.vs-flyout')) vsCloseMenus();
-  if(e.target.id==='vs-info') vsToggleInfo(false);
-});
-document.addEventListener('focusin',e=>{if(!e.target.closest('.vs-flyout'))vsCloseMenus()});
-window.addEventListener('blur',()=>vsCloseMenus());
-document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){
-    const a=document.querySelector('.vs-menu[aria-expanded=true]');
-    if(a) { vsCloseMenus();a.focus();return; }
-    if($('modal').hidden&&$('vs-info')&&!$('vs-info').hidden) vsToggleInfo(false);
-    return;
-  }
-  const drop=e.target.closest?.('.vs-flyout');
-  if(!drop||!['ArrowDown','ArrowUp','Home','End'].includes(e.key))return;
-  e.preventDefault();
-  const a=drop.querySelector('.vs-menu');
-  if(a.getAttribute('aria-expanded')!=='true') a.click();
-  const list=[...drop.querySelectorAll('[data-view]')], n=list.indexOf(e.target);
-  const index=e.key==='Home'?0:e.key==='End'?list.length-1:e.key==='ArrowDown'?(n+1)%list.length:n<=0?list.length-1:n-1;
-  list[index].focus();
-});
-function vsArrangeNav(open){
- const root=$('nav');
- const byKey=Object.fromEntries([...root.querySelectorAll('[data-view]')].map(b=>[b.dataset.view,b]));
- const section=(id,label,pages)=>{
-   const panel=h('div',{class:'vs-pop'+(open===id?' vs-kept':''),id,hidden:open!==id},pages.map(p=>byKey[p]));
-   const selected=pages.includes(S.page);
-   const show=yes=>{
-     vsCloseMenus(button);
-     panel.hidden=!yes;
-     button.setAttribute('aria-expanded',String(yes));
-   };
-   // With one list open, passing over the other word opens that one, as in any menu bar.
-   const button=h('button',{class:'vs-menu',type:'button','data-text':label,'aria-controls':id,'aria-expanded':String(open===id),
-     'data-active':String(selected),onclick:()=>show(panel.hidden),
-     onpointerenter:e=>{if(e.pointerType==='mouse'&&panel.hidden&&root.querySelector('.vs-menu[aria-expanded=true]'))show(true)}
-     },h('span',null,label),h('i',{class:'vs-chevron','aria-hidden':'true'}),panel.querySelector('.dot')&&h('i',{class:'dot'}));
-   return h('div',{class:'vs-flyout'},button,panel);
- };
- const direct=['play','graphics','performance','mods'].map(k=>byKey[k]);
- root.replaceChildren(...direct,section('vs-library',vsLabel(0),['saves','achievements','storage','versions'].filter(pageThere)),
-   section('vs-tools',vsLabel(1),['diag','pc','news','discord']));
- const gear=byKey.settings.querySelector('svg');
- gear.querySelector('path').setAttribute('d','M9.3 2.7 10 1h4l.7 2.3 2.1.9 2.2-1.1 2.8 2.8-1 2.2.9 2.1 2.1.6v3.7l-2.2.7-.9 2 1 2.2-2.8 2.8-2.2-1.1-2.1.9-.6 2h-4l-.7-2.1-2.1-.9-2.2 1-2.8-2.8 1.1-2.2-.9-2.1-2.2-.7v-3.7l2.2-.7.9-2-1-2.2L5 3l2.1 1.1zM15.8 12.4a3.8 3.8 0 1 1-7.6 0 3.8 3.8 0 1 1 7.6 0');
- gear.setAttribute('viewBox','-1 -1 26 27');
- $('vs-settings').replaceChildren(byKey.settings);
- for(const b of direct) b.classList.add('vs-top');
- if(['nvidia','display'].includes(S.page)) byKey.graphics.setAttribute('aria-current','page');
- if(S.page==='bench') byKey.performance.setAttribute('aria-current','page');
- if(garageGroups.settings.includes(S.page)) byKey.settings.setAttribute('aria-current','page');
- document.body.classList.toggle('vs-play',S.page==='play');
- document.documentElement.dataset.vsPage=S.page;
- vsFit();
-}
-function vsFit(){
- const host=$('nav');
- if(!host||!host.childElementCount)return;
- host.style.removeProperty('--vs-scale');
- const space=host.clientWidth;
- const required=host.scrollWidth;
- if(required>space+1) host.style.setProperty('--vs-scale',String(Math.max(.61,(space-8)/required)));
-}
-window.addEventListener('resize',vsFit);
-document.fonts.ready.then(vsFit);
-function vsIcon(path,cls){
- const svg=icon('play');svg.setAttribute('class',cls);svg.querySelector('path').setAttribute('d',path);return svg;
-}
-function vsHome(b,session){
- const card=b.pc?.card;
- const gpuName=card?.name?.replace(/^NVIDIA\s+(?=GeForce)/i,'')||say('no_card');
- const fps=session?.stats?.avg_fps??session?.summary?.real_fps;
- const hasFPS=Number.isFinite(fps)&&fps>0;
- const ready=b.game_ok&&b.chosen&&b.prepared&&!working()&&!S.checks.some(c=>c.level==='block');
- const version=String(b.version||b.label||'').replace(/^v/i,'');
- const label='v'+version.replace('2.0.0-beta','2.0.0 Beta');
- return h('section',{class:'vs-home'},
-   h('div',{class:'vs-brand'},
-     h('div',{class:'vs-edition'},h('img',{src:'eye.svg',alt:''}),'NVIDIA EDITION'),
-     h('h1',{class:'vs-title'},h('img',{src:'wordmark.svg',alt:'VICTORY SUSPECT'})),
-     h('div',{class:'vs-actions'},
-       h('div',{id:'play-slot'},playButton()),
-       b.chosen&&h('button',{type:'button',class:'vs-options',onclick:async()=>{await go('settings');$('o-start')?.scrollIntoView({block:'start'})}},
-         vsIcon('M2 5h10m4 0h6M2 12h3m4 0h13M2 19h12m4 0h4M16 5a2 2 0 1 1-4 0 2 2 0 0 1 4 0M9 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0M18 19a2 2 0 1 1-4 0 2 2 0 0 1 4 0','vs-sliders'),
-         h('span',null,vsLabel(2))))),
-   h('footer',{class:'vs-footer'},
-     h('button',{type:'button',id:'vs-status','aria-expanded':'false','aria-controls':'vs-info',title:playText(),onclick:()=>vsToggleInfo(true)},
-       h('i',{class:'vs-led'+(ready?' live':'')}),h('span',{id:'play-text'},playText().split(/(?<=\.)\s|(?<=。)/)[0].replace(/[.。]$/,''))),
-     h('button',{type:'button',class:'vs-version',title:[say('v_launcher')+' '+label,b.chosen&&say('engine')+' '+b.chosen].filter(Boolean).join(' · '),onclick:()=>go('versions')},label),
-     h('button',{type:'button',class:'vs-device',title:gpuName,onclick:()=>vsToggleInfo(true)},
-       vsIcon('M1 6h21v12H1zM3 18v2m3-2v2m4-2v2M10.5 12a3.3 3.3 0 1 1-6.6 0 3.3 3.3 0 0 1 6.6 0M19.5 12a3.3 3.3 0 1 1-6.6 0 3.3 3.3 0 0 1 6.6 0M6 13l2-2m7 2 2-2','vs-gpuchip'),h('span',null,gpuName)),
-     session&&h('button',{type:'button',class:'vs-history',title:say('m_real_fps'),onclick:()=>{S.open=session.id;go('diag')}},
-       h('span',null,say('last_session')),hasFPS&&h('b',null,num(fps,1)+' FPS'),
-       vsIcon('M6 18 18 6M6 6h12v12','vs-external'))));
-}
-
 function nav() {
   const news = S.update?.manifest.news?.[0];
   const dots = { versions: Object.values(newer()).some(Boolean), news: news && cfg().news_seen !== news.id };
-  const c = S.boot.pc.card;
-  // Drawn again in the background: a list that is open stays open.
-  const open = document.querySelector('#nav .vs-menu[aria-expanded=true]')?.getAttribute('aria-controls');
-  $('nav').replaceChildren(...ORDER.flatMap((p) => [h('button', { type: 'button', 'data-view': p, 'aria-label': say(`nav_${p}`), title: say(`nav_${p}`), 'aria-current': p === S.page ? 'page' : null, onclick: () => go(p) }, icon(p), h('span', { 'data-text': say(`nav_${p}`) }, say(`nav_${p}`)), dots[p] && h('i', { class: 'dot' })),
-    p === 'discord' && languageSelect({ class: 'nav-lang', 'aria-label': say('s_language'), title: say('s_language') })].filter(Boolean)),
-    h('div', { class: 'gap' }), h('div', { class: 'nav-card' }, h('b', null, c ? c.name.replace('NVIDIA GeForce ', '') : say('no_card')), c && `${say('pc_driver')} ${c.driver}`));
-  vsArrangeNav(open);
+  sideBar(dots);
 }
 
 /** The window's own buttons, in the language chosen. */
@@ -1599,11 +1462,8 @@ function titleBar() {
 // The garage shell keeps the same actions and backend as the detailed pages.
 const garageGroups = {
  graphics: ['graphics','display','nvidia'], performance: ['performance','bench'], mods:['mods'],
- saves:['saves','achievements','storage','versions'], diag:['diag','pc','news','discord'], settings:['settings','controls','overlay','options','presets']
+ saves:['saves','achievements','storage','versions'], diag:['diag','pc','news'], settings:['settings','overlay','options','presets','discord'], controls:['controls']
 };
-// Pages without a picture of their own have that of their group.
-const artOf={display:'graphics',pc:'performance',achievements:'saves',controls:'settings',overlay:'settings',options:'settings',presets:'settings'};
-const artStarts={graphics:345,nvidia:345,performance:382,bench:382,mods:326,saves:359,storage:348,versions:326,diag:316,news:316,discord:316,settings:325};
 function supportsPro(){
  const v=String(chosenVersion()||S.boot.chosen||'').replace(/^v/,'');
  return v==='2.0.0-beta' || versionAtLeast(v,'2.0.0');
@@ -1702,15 +1562,12 @@ function garageEditor(page){
 function garage(page,parts){
  const group=Object.keys(garageGroups).find(k=>garageGroups[k].includes(page));
  const pages=garageGroups[group].filter(pageThere);
- const title=group==='saves'?vsLabel(0):group==='diag'?vsLabel(1):say('nav_'+group);
  const label=k=>k==='graphics'?say(toml()?'g_detail':'pro_quality'):k==='performance'?say('pro_tuning'):k==='settings'?say('tab_settings'):say('nav_'+k);
- const tabs=pages.length>1?h('div',{class:'g-tabs'},pages.map(k=>h('button',{type:'button','data-text':label(k),'aria-current':page===k?'page':null,onclick:()=>go(k)},label(k)))):null;
- const art=h('div',{class:'g-art','aria-hidden':'true'},h('img',{src:'garage/'+(artOf[page]||page)+'.jpg',alt:'',draggable:'false'}));
- art.style.setProperty('--start',(artStarts[artOf[page]||page]/7.2)+'%');
- const heading=h('h1',{class:'g-title','aria-label':title},lang==='en'?h('img',{alt:title,src:'garage/title-'+group+'.jpg'}):h('span',{class:/^A/i.test(title)?'lean':null,style:title.length>13?'font-size:min('+(62.4/title.length).toFixed(2)+'vw,'+(101.4/title.length).toFixed(2)+'vh)':null},title));
+ const tabs=group==='settings'&&pages.length>1?h('div',{class:'g-tabs'},pages.map(k=>h('button',{type:'button','data-text':label(k),'aria-current':page===k?'page':null,onclick:()=>go(k)},label(k)))):null;
+ const heading=h('h1',{class:'g-title'},pageName(page));
  const actions=parts[0]?.querySelector(':scope > .row-flex');
  const rest=parts.slice(1);
- const form=toml()?QUICK_OPTIONS[page]&&S.view:NEEDS_ENGINE.includes(page)&&S.boot.chosen;
+ const form=toml()?false:NEEDS_ENGINE.includes(page)&&S.boot.chosen;
  const more=form?h('details',{class:'g-more',open:S.advanced,ontoggle:e=>{if(S.page===page)S.advanced=e.target.open}},
    h('summary',null,say('pro_more')),h('p',{class:'note'},say('pro_autoSave')),rest):null;
  if(more)more.querySelector('summary').addEventListener('click',async e=>{
@@ -1718,14 +1575,15 @@ function garage(page,parts){
    e.preventDefault();
    if(await ask(say('pro_change'),{yes:say('pro_discard')})){S.draft=null;S.advanced=true;await draw();document.querySelector('.g-more')?.scrollIntoView({block:'start'})}
  });
- const content=h('div',{class:'g-scroll'},form?[toml()&&S.view.running&&runningNote(),toml()?optionEditor(page):garageEditor(page),more]:[actions,rest]);
+ if(page==='nvidia')rest.flat().find(n=>n?.classList?.contains('stack'))?.prepend(...[fixPanel()].filter(Boolean));
+ const content=h('div',{class:'g-scroll'},form?[garageEditor(page),more]:[actions,rest]);
  if(page==='news'){
    const fresh=toml()?[['options',say('nav_options'),say('news_options')],['achievements',say('nav_achievements'),say('news_achievements')],['pc',say('nav_pc'),say('news_pc')]]
      :[['graphics','PS5 Pro',say('pd_ps5-pro')],['nvidia','70%',say('v_70%')],['mods','Spotify Radio & VI Emotes',say('cm_title')]];
    content.prepend(h('div',{class:'g-news'},h('h2',null,'VIctory Suspect '+String(S.boot.version).replace('-beta',' Beta')),
      ...fresh.map(([p,k,d])=>h('button',{type:'button',onclick:()=>go(p)},icon(p),h('span',null,h('strong',null,k),h('small',null,d)),h('i',{class:'vs-chevron'})))));
  }
- return [art,h('section',{class:'g-inner'},heading,tabs,content)];
+ return [h('section',{class:'g-inner'},heading,tabs,content)];
 }
 
 // ---- the launcher's music: a song of the player's own, from this PC. The launcher brings none. ----
@@ -1848,6 +1706,7 @@ let drawing = 0;
 async function draw(top) {
   const mine = ++drawing;
   const page = S.page;
+  if (['play', 'nvidia'].includes(page)) S.scuba = (await attempt('scuba_state')) || null;
   const parts = await pageOf(page)();
   if (mine !== drawing) return;
   const main = $('main');
@@ -1859,11 +1718,6 @@ async function draw(top) {
   if(gameOpen()) hushMusic();
   S.musicLit?.();
   if(page==='play' && !S.musicInit) initMusic();
-  if(page!=='play') {
-    const foot=vsHome(S.boot,S.latestSession).querySelector('footer');
-    for (const b of foot.querySelectorAll('.vs-device,#vs-status')) b.addEventListener('click',async()=>{await go('play');if(S.page==='play')vsToggleInfo(true)});
-    el.append(foot);
-  }
   if (!top) el.style.animation = 'none';
   const previous = !top && window.SuspectMotion.capture();
   main.replaceChildren(el);
@@ -1876,7 +1730,6 @@ async function draw(top) {
 }
 
 async function go(page) {
-  vsCloseMenus();
   if (S.draft && S.page !== page && !(await ask(say('pro_change'), { yes: say('pro_discard') }))) return;
   if (S.page !== page) { S.draft=null; S.advanced=false; }
   if (!pageThere(page)) page = 'settings';
@@ -1891,14 +1744,10 @@ async function go(page) {
 
 async function start() {
   document.querySelector('.vs-mark').addEventListener('click',()=>go('play'));
-  const heroArt=new Image();
-  heroArt.src='vs-cover.png';
-  const picture=heroArt.decode().catch(()=>{});
   $('splash-text').textContent = say('loading');
   $('btn-min').addEventListener('click', () => win.minimize());
   $('btn-max').addEventListener('click', () => win.toggleMaximize());
   $('btn-close').addEventListener('click', () => win.close());
-  for (const which of ['x', 'tiktok', 'patreon', 'discord', 'fluxer']) $(`btn-${which}`).addEventListener('click', () => attempt('open_link', { which }));
   T.event.listen('engine', async ({ payload: p }) => {
     const old = S.engine;
     if (p.state === 'preparing' || p.state === 'running') {
@@ -1919,6 +1768,8 @@ async function start() {
   });
   T.event.listen('session', ({ payload }) => { S.open = payload.id; });
   T.event.listen('download', ({ payload }) => {
+    // The last word of a copy may come after its end.
+    if (payload.what === 'VIctory Suspect' && !S.copying) return;
     S.down = payload;
     if ($('down')) $('down').replaceWith(downPanel());
   });
@@ -1933,7 +1784,6 @@ async function start() {
   applyLanguage(cfg().lang || S.boot.windows_lang);
   titleBar();
   await go('play');
-  await Promise.race([picture,new Promise(resolve=>setTimeout(resolve,3000))]);
   $('splash').classList.add('gone');
   await attempt('ready');
   // Opened by a start from a desktop shortcut or Steam: why, and the preparation it needs is started here, with its progress.

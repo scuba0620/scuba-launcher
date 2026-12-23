@@ -1,0 +1,1 @@
+env -i PRESS=$PRESS WINEDLLOVERRIDES=d3dcompiler_47=n VKD3D_CONFIG=virtual_heaps DISPLAY=:77 HOME=/root PATH=/usr/bin:/bin WINEPREFIX=/home/claude/wp2 WINEARCH=win64 WINEDEBUG=${WD:--all} MOCKGAIN=$2 timeout 120 /usr/lib/wine/wine64 test.exe $1 ${3:-6} 2>&1 | tail -${4:-8}

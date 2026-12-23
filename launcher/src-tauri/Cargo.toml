@@ -1,9 +1,9 @@
 [package]
-name = "victory-suspect-launcher"
+name = "scuba-private"
 version = "2.0.1"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "VIctory Suspect launcher, NVIDIA edition"
+description = "Scuba Private"
 authors = ["Suspect"]
 
 # Its own workspace: not part of the engine's.
@@ -11,7 +11,7 @@ authors = ["Suspect"]
 
 [lib]
 name = "launcher_lib"
-crate-type = ["staticlib", "cdylib", "rlib"]
+crate-type = ["rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -37,6 +37,6 @@ suspect-settings-core = { path = "../../engine/crates/suspect-settings-core" }
 windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authentication_Identity", "Win32_Security_Authorization", "Win32_System_Power", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D12", "Win32_Graphics_Gdi", "Win32_System_Registry", "Win32_System_SystemInformation", "Win32_System_Time", "Win32_Storage_FileSystem", "Win32_System_Threading", "Win32_System_Diagnostics_ToolHelp", "Win32_System_Console", "Win32_System_Com", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 
 [profile.release]
-lto = true
-codegen-units = 1
+lto = false
+codegen-units = 8
 strip = true

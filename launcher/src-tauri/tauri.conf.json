@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "VIctory Suspect Launcher",
+  "productName": "Scuba Private",
   "version": "2.0.1",
-  "identifier": "com.suspect.victory.launcher",
+  "identifier": "com.scuba.private.launcher",
   "build": {
     "frontendDist": "../ui"
   },
@@ -10,7 +10,7 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "VIctory Suspect - NVIDIA Edition 2.0.0",
+        "title": "Scuba Private",
         "width": 1320,
         "height": 800,
         "minWidth": 980,
@@ -19,7 +19,7 @@
         "create": false,
         "visible": false,
         "transparent": false,
-        "backgroundColor": "#080A08",
+        "backgroundColor": "#0B1115",
         "center": true,
         "resizable": true
       }
@@ -31,7 +31,7 @@
   "bundle": {
     "active": false,
     "icon": ["icons/icon.ico"],
-    "publisher": "Suspect",
-    "copyright": "VIctory Suspect. GPL-3.0-or-later; credits in NOTICE.md"
+    "publisher": "Scuba",
+    "copyright": "Scuba Private, after VIctory Suspect. GPL-3.0-or-later; credits in NOTICE.md"
   }
 }

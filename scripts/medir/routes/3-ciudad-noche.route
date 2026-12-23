@@ -1,0 +1,14 @@
+# City by night: the streets of Little Cuba (low houses, many lights), and then towards Downtown, whose towers stay
+# in view. 45 s, ten at night, clear sky.
+#
+# x and y: as in 1-ciudad-dia.route, and as sure. Height: 35 m, chosen for this route and not checked.
+zone ciudad-noche 45
+settle 8
+clock 22 0 0
+weather CLEAR
+#     s     x        y       z   pitch yaw (180 south, -90 east)
+point 0     -1233.5  216.5   35  -10   -166    # L2368 Ajeja's Cafe
+point 5     -1216.1  148.1   35  -10   -175    # L4666 Little Cuba Visitors Center
+point 18    -1207.8  -41.7   35  -10   -165    # L3078 Farmacia
+point 25    -1164.0  -119.0  35  -10   -110    # L1369 Euroform Automotive
+point 45    -1017.0  148.7   35  -10   -60     # L4451 Las Palomas Restaurant

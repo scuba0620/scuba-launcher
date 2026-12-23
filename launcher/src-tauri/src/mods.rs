@@ -48,9 +48,9 @@ fn files(dir: &Path) -> Vec<String> {
     names
 }
 
-/// What the engine loads from the folder: its `.asi` and `.dll` files.
+/// What the engine loads from the folder: its `.asi` and `.dll` files, without our own color fix.
 fn there(dir: &Path) -> Vec<String> {
-    files(dir).into_iter().filter(|n| library(n)).collect()
+    files(dir).into_iter().filter(|n| library(n) && !n.eq_ignore_ascii_case(crate::scuba::FIX_DLL)).collect()
 }
 
 pub fn state(home: &Home, cfg: &Config) -> State {

@@ -1,0 +1,18 @@
+# City by day: along the beach of Ocean Beach at the pace of a slow car, looking at the hotels and the traffic of
+# Shore Dr. 45 s, midday, sun.
+#
+# x and y are places of menu\source\data\locations.txt ("Landmarks Data", CC BY 4.0, gtadb.org and contributors).
+# How sure: fairly, for the places. The mod menu takes the player there with the same numbers, but people put them on
+# the map by eye, so some may be tens of metres off. Not checked in the game for this route.
+# How sure: little, for the heights. The list has none. The sea is at 0 and a person on a street of this part of the
+# city at 3 (engine\apps\suspect\src\bench_route.rs, a rendered camera in its tests); 25 m should clear palms and
+# low houses, 45 m the hotels of Shore Dr. The camera has no body: at worst it goes through a wall for a moment.
+zone ciudad-dia 45
+settle 8
+clock 12 0 0
+weather SUNNY
+#     s    x       y      z   pitch yaw (0 north, 90 west)
+point 0    2023.9  337.8  25  -8    40      # L3352 Beach Volleyball
+point 7    2021.7  388.1  25  -8    45      # L1015 Muscle Sands
+point 35   2010.0  605.3  25  -8    60      # L38 Elliott Design Museum
+point 45   1945.8  649.1  45  -12   75      # L36 Ocean View Hotel, Shore Dr

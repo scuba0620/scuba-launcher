@@ -8,7 +8,7 @@
 use std::collections::BTreeSet;
 
 const CAPABILITY: &str = include_str!("../capabilities/default.json");
-const SCRIPTS: [(&str, &str); 3] = [("app.js", include_str!("../../ui/app.js")), ("settings.js", include_str!("../../ui/settings.js")), ("tools.js", include_str!("../../ui/tools.js"))];
+const SCRIPTS: [(&str, &str); 4] = [("app.js", include_str!("../../ui/app.js")), ("settings.js", include_str!("../../ui/settings.js")), ("tools.js", include_str!("../../ui/tools.js")), ("scuba.js", include_str!("../../ui/scuba.js"))];
 const INDEX_HTML: &str = include_str!("../../ui/index.html");
 
 /// What the script may call and the permission each one needs. Any `T.<ns>.<fn>` not listed fails

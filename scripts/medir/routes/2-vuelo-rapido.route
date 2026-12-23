@@ -1,0 +1,18 @@
+# Fast flight over the city, some 80 m/s (290 km/h): what the engine has to load and unload is the most here.
+# From Ocean Beach over the bay to the north of the city, and round to Little Cuba. 60 s, midday, sun.
+#
+# x and y: as in 1-ciudad-dia.route, and as sure. Height: 160 m, chosen for this route and not checked; the way keeps
+# away from the towers of Downtown, but one on the shore of the bay may be higher.
+zone vuelo-rapido 60
+settle 8
+clock 12 0 0
+weather SUNNY
+#     s     x        y       z    pitch yaw
+point 0     1945.8   649.1   160  -18   89      # L36 Ocean View Hotel
+point 12.8  906.3    661.1   160  -18   75      # L2731 Vercetti Estate, Starfish Island
+point 24.1  116.0    1140.3  160  -18   47      # L602 Vice Pass, Rialto Islands
+point 34.5  -356.4   1839.0  160  -18   65      # L1659 Block Books, Stockyard
+point 41.2  -879.2   1678.7  160  -18   115     # L2808 Junior's Storage & Shipping, La Perle
+point 44.8  -1012.5  1421.7  160  -18   145     # L703 Aline's Thrift Store, La Perle
+point 47.9  -1129.6  1199.3  160  -18   160     # L3262 Auto Shop, La Perle
+point 60    -1233.5  216.5   160  -18   174     # L2368 Ajeja's Cafe, Little Cuba

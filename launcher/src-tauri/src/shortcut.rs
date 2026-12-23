@@ -10,8 +10,8 @@ use std::path::{Path, PathBuf};
 /// What a shortcut (or Steam) gives this program: the same start as the window's Play.
 pub const ARG: &str = "--play";
 /// The names tried in turn: the second when the first is another file of the player's.
-const NAMES: [&str; 2] = ["VIctory Suspect.lnk", "VIctory Suspect - NVIDIA Edition.lnk"];
-const DESCRIPTION: &str = "VIctory Suspect - NVIDIA Edition";
+const NAMES: [&str; 2] = ["Scuba Private.lnk", "Scuba Private (2).lnk"];
+const DESCRIPTION: &str = "Scuba Private";
 
 /// The command a shortcut or Steam runs: the program quoted, then `--play`.
 pub fn command(exe: &Path) -> String {
@@ -164,14 +164,14 @@ mod tests {
     fn a_shortcut_starts_this_launcher_with_play_and_comes_and_goes_once() {
         let (_s, desktop, exe) = fixture("shortcut-round");
         assert_eq!(look(&desktop, &exe), None);
-        assert_eq!(make(&desktop, &exe).unwrap(), (true, "VIctory Suspect".to_string()));
+        assert_eq!(make(&desktop, &exe).unwrap(), (true, "Scuba Private".to_string()));
         let link = read(&desktop.join(NAMES[0])).unwrap();
         assert!(same(&link.target, &exe), "{link:?}");
         assert_eq!((link.args.as_str(), link.folder.as_path()), (ARG, exe.parent().unwrap()));
-        assert_eq!(look(&desktop, &exe).as_deref(), Some("VIctory Suspect"));
-        assert_eq!(make(&desktop, &exe).unwrap(), (false, "VIctory Suspect".to_string()));
+        assert_eq!(look(&desktop, &exe).as_deref(), Some("Scuba Private"));
+        assert_eq!(make(&desktop, &exe).unwrap(), (false, "Scuba Private".to_string()));
         assert!(!desktop.join(NAMES[1]).exists(), "no second shortcut");
-        assert_eq!(remove(&desktop, &exe).unwrap().as_deref(), Some("VIctory Suspect"));
+        assert_eq!(remove(&desktop, &exe).unwrap().as_deref(), Some("Scuba Private"));
         assert!(!desktop.join(NAMES[0]).exists());
         assert_eq!(remove(&desktop, &exe).unwrap(), None);
     }
@@ -180,8 +180,8 @@ mod tests {
     fn a_file_of_the_player_is_never_written_over_nor_removed() {
         let (_s, desktop, exe) = fixture("shortcut-taken");
         std::fs::write(desktop.join(NAMES[0]), "personal").unwrap();
-        assert_eq!(make(&desktop, &exe).unwrap(), (true, "VIctory Suspect - NVIDIA Edition".to_string()));
-        assert_eq!(remove(&desktop, &exe).unwrap().as_deref(), Some("VIctory Suspect - NVIDIA Edition"));
+        assert_eq!(make(&desktop, &exe).unwrap(), (true, "Scuba Private (2)".to_string()));
+        assert_eq!(remove(&desktop, &exe).unwrap().as_deref(), Some("Scuba Private (2)"));
         assert_eq!(std::fs::read(desktop.join(NAMES[0])).unwrap(), b"personal");
         // A shortcut to another program with --play is not ours either.
         let other = exe.with_file_name("other.exe");

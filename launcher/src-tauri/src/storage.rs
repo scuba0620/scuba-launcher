@@ -220,10 +220,10 @@ fn empty(dir: &Path) -> u64 {
     freed
 }
 
-/// `VIctory Suspect Saves 2026-12-08 21-30-05.zip`, or with `prefix` ("before restore").
+/// `Scuba Private Saves 2026-12-08 21-30-05.zip`, or with `prefix` ("before restore").
 pub fn backup_name(prefix: &str, now: std::time::SystemTime) -> String {
     let (y, mo, d, h, mi, s) = civil(seconds(now) as i64 + local_offset_s());
-    let head = if prefix.is_empty() { "VIctory Suspect Saves".to_string() } else { format!("VIctory Suspect Saves ({prefix})") };
+    let head = if prefix.is_empty() { "Scuba Private Saves".to_string() } else { format!("Scuba Private Saves ({prefix})") };
     format!("{head} {y:04}-{mo:02}-{d:02} {h:02}-{mi:02}-{s:02}.zip")
 }
 
@@ -406,7 +406,7 @@ pub fn documents() -> Option<PathBuf> {
 }
 
 pub fn default_backups() -> Option<PathBuf> {
-    documents().map(|d| d.join("VIctory Suspect Backups"))
+    documents().map(|d| d.join("Scuba Private Backups"))
 }
 
 #[cfg(test)]
@@ -442,11 +442,11 @@ mod tests {
     fn should_name_backups_by_the_date() {
         let t = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_796_752_945);
         let n = backup_name("", t);
-        assert!(n.starts_with("VIctory Suspect Saves 2026-12-0"), "{n}");
+        assert!(n.starts_with("Scuba Private Saves 2026-12-0"), "{n}");
         assert!(n.ends_with(".zip"));
         assert_eq!(civil(0), (1970, 1, 1, 0, 0, 0));
         assert_eq!(civil(951_782_400), (2000, 2, 29, 0, 0, 0));
-        assert!(backup_name("before restore", t).starts_with("VIctory Suspect Saves (before restore) "));
+        assert!(backup_name("before restore", t).starts_with("Scuba Private Saves (before restore) "));
     }
 
     #[test]

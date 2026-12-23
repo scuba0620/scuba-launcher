@@ -1,0 +1,34 @@
+VIctory Suspect - third-party files in this package
+==================================================
+
+The program (victory-suspect.exe) is GPL-3.0: see LICENSE, NOTICE.md, UPSTREAM-CREDITS.md and PREVIOUS-ENGINE-NOTICE.md
+(the GPL-3.0 programs it is based on and their authors).
+
+Files shipped as received from their makers (SHA-256 pinned in scripts\package-engine.ps1):
+
+Microsoft DirectX Agility SDK 1.620.2 - D3D12\D3D12Core.dll
+  Licence: DirectX-Agility-SDK-LICENSE.txt; distributable files: DirectX-Agility-SDK-distributable-files.txt.
+  Only D3D12Core.dll is shipped (not the debug layer d3d12SDKLayers.dll).
+
+AMD FidelityFX SDK 2.4.0 (FSR) - fsr\amd_fidelityfx_loader_dx12.dll, fsr\amd_fidelityfx_upscaler_dx12.dll,
+  fsr\amd_fidelityfx_framegeneration_dx12.dll (AMD's signed binaries): the upscaler of NVIDIA cards without
+  DLSS, and FSR frame generation (2x) where NVIDIA's DLSS frame generation does not run.
+  Licence: AMD-FidelityFX-SDK-2.4.0-license.md.
+
+NVIDIA DLSS, Reflex and Streamline - not included: the player gives NVIDIA's own files to the launcher.
+
+Intel XeSS SDK 3.0.2 - xess\libxess.dll, xess\libxess_fg.dll, xess\libxell.dll (Intel's unmodified libraries)
+  Licence: Intel-XeSS.txt.
+
+SDL 3 - SDL3.dll (zlib licence)
+  Licence: SDL3-LICENSE.txt.
+
+Microsoft Visual C++ Redistributable - not included: see VCRedist-NOTICE.txt.
+
+Compiled into the program: libdeflate 1.27 (libdeflate-LICENSE.txt), libopus 1.5.2 (Opus-LICENSE.txt), the D3D12
+Memory Allocator (D3D12MemoryAllocator-LICENSE.txt), and the tone mapping method and grading conventions of RenoDX
+(https://github.com/clshortfuse/renodx, MIT, Copyright (c) 2023-2026 Carlos Lopez (clshortfuse) and contributors)
+with its shader library (RenoDX-LICENSE.txt).
+
+All trademarks belong to their owners. VIctory Suspect is not affiliated with or endorsed by any game
+publisher, NVIDIA, AMD or Microsoft. No game files are included.

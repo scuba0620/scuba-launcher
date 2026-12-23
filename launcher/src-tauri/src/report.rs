@@ -170,7 +170,7 @@ pub fn write(folder: &Path, parts: &Parts, secrets: &[String], now: u64) -> Resu
     write_with_dump(folder, parts, secrets, now).map(|(path, _)| path)
 }
 
-/// Writes `folder\VIctory Suspect Report <time>.zip`, and what became of the dump.
+/// Writes `folder\Scuba Private Report <time>.zip`, and what became of the dump.
 pub fn write_with_dump(folder: &Path, parts: &Parts, secrets: &[String], now: u64) -> Result<(PathBuf, DumpState), String> {
     let (dump, state) = match &parts.dump {
         None => (None, DumpState::NotAsked),
@@ -196,7 +196,7 @@ pub fn write_with_dump(folder: &Path, parts: &Parts, secrets: &[String], now: u6
     texts.push(("crash.txt".into(), crash_info(&texts)));
     std::fs::create_dir_all(folder).map_err(|e| e.to_string())?;
     let path = (0..100)
-        .map(|n| folder.join(format!("VIctory Suspect Report {now}-{n}.zip")))
+        .map(|n| folder.join(format!("Scuba Private Report {now}-{n}.zip")))
         .find(|p| !p.exists())
         .ok_or("too many reports at once")?;
     let file = std::fs::File::create(&path).map_err(|e| e.to_string())?;

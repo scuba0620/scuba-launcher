@@ -27,7 +27,7 @@ async function open(query) {
   }
   const run = (name, source = text(name)) => vm.runInContext(source, context, { filename: name });
   run('mock.js');
-  for (const name of ['i18n.js', 'options.js', 'locales.js', 'settings.js', 'tools.js']) run(`../ui/${name}`);
+  for (const name of ['i18n.js', 'options.js', 'locales.js', 'settings.js', 'tools.js', 'scuba.js']) run(`../ui/${name}`);
   // The window's own start needs its page; here each part is asked for by itself.
   run('../ui/app.js', `${text('../ui/app.js').split('\nstart().catch(')[0]}\nglobalThis.app = { S, PAGES, ORDER, TOML_ONLY, TEXT, OPTION_TEXT, WORD_TEXT, REASON_TEXT, pageOf, pageThere, go, draw, reload, initMusic, applyLanguage, errorText, loadView, placeOf, offered };`);
   const missing = new Set();
@@ -201,16 +201,16 @@ const button = (label) => later.main.querySelectorAll('button').find((b) => b.te
   assert.deepEqual(asked('settings_change').at(-1), { changes: [{ id: 'addons.extra_ids', value: null }] });
   await later.go('graphics');
 
-  // The first list of a page is written with one press, together.
-  const before = asked('settings_change').length;
-  const list = later.main.querySelectorAll('.g-row').map((r) => r.querySelector('select')).filter(Boolean);
-  list[0].value = 'series-s';
-  await list[0].fire('change');
-  assert.equal(asked('settings_change').length, before, 'not before it is applied');
-  assert.deepEqual({ ...later.S.draft }, { 'suspect.picture_mode': 'series-s' });
-  await button(later.words.pro_apply[0]).fire('click');
-  assert.deepEqual(asked('settings_change').at(-1), { changes: [{ id: 'suspect.picture_mode', value: 'series-s' }] });
-  assert.equal(later.S.draft, null);
+  // Home has the DLSS 5 switch and the color fix, and each is saved as it is changed.
+  await later.go('play');
+  const nr = later.main.querySelectorAll('input').find((i) => i.getAttribute('data-focus') === 'graphics.dlss_nr' || i.dataset?.focus === 'graphics.dlss_nr');
+  nr.checked = true;
+  await nr.fire('change');
+  assert.deepEqual(asked('settings_change').at(-1), { changes: [{ id: 'graphics.dlss_nr', value: 'on' }] });
+  const fix = later.main.querySelectorAll('input').find((i) => i.getAttribute('data-focus') === 'scuba-fix');
+  fix.checked = false;
+  await fix.fire('change');
+  assert.deepEqual(asked('scuba_fix').at(-1), { on: false });
 
   // The search leaves what it finds.
   later.S.raw = false;

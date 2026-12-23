@@ -46,3 +46,7 @@ __pycache__/
 !/shared/payload/ViceHook.dll
 !/shared/payload/vise_core.dll
 !/shared/payload/xinput1_4.dll
+
+/build/
+/dist/
+launcher/src-tauri/gen/

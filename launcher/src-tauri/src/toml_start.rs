@@ -390,7 +390,7 @@ fn gpu_choice(present: Option<&str>) -> Option<String> {
 
 /// Windows' own list of games, which Game Mode and the core parking of the processors with two chiplets go by.
 fn game_entry(exe: &Path) -> String {
-    format!(r"System\GameConfigStore\Children\VIctorySuspect-{}", exe.file_name().unwrap_or_default().to_string_lossy().replace('.', "_"))
+    format!(r"System\GameConfigStore\Children\ScubaPrivate-{}", exe.file_name().unwrap_or_default().to_string_lossy().replace('.', "_"))
 }
 
 /// Tells Windows what the program is, for this user alone. A refusal changes nothing of the start.
@@ -981,7 +981,7 @@ mod tests {
         assert_eq!(gpu_choice(None).as_deref(), Some("GpuPreference=2;"));
         assert_eq!(gpu_choice(Some("SwapEffectUpgradeEnable=1;")).as_deref(), Some("SwapEffectUpgradeEnable=1;GpuPreference=2;"));
         assert_eq!(gpu_choice(Some("GpuPreference=1;")), None);
-        assert_eq!(game_entry(Path::new(r"C:\v\victory-suspect.exe")), r"System\GameConfigStore\Children\VIctorySuspect-victory-suspect_exe");
+        assert_eq!(game_entry(Path::new(r"C:\v\victory-suspect.exe")), r"System\GameConfigStore\Children\ScubaPrivate-victory-suspect_exe");
     }
 
     /// The whole of a first start as the window sees it, with a program that only waits in the engine's place.

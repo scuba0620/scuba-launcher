@@ -1,3 +1,10 @@
+# Scuba Private
+
+Modified from VIctory Suspect 2.0.1's launcher (https://github.com/DKSus17/Suspect, commit 13e3708) since 2026-12-22,
+GPL-3.0-or-later: its own folder and name, a new window design, a DLSS 5 color fix (`addon/`, with MinHook by Tsuda
+Kageyu, BSD-2-Clause) and copying a VIctory Suspect install. The Archivo typeface is under the SIL Open Font License
+(`ui/fonts/Archivo-OFL.txt`). VIctory Suspect's own notice follows.
+
 # VIctory Suspect Launcher — third-party notices
 
 VIctory Suspect, NVIDIA Edition, is developed by Suspect. This launcher is a version, modified by Suspect since
