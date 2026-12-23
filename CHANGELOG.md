@@ -2,7 +2,7 @@
 
 Notable changes in each version. The launcher and the engine have their own version numbers, because an update to one often leaves the other as it is.
 
-## 2.1.4 - 2026-12-23
+## 2.1.5 - 2026-12-23
 
 Scuba Private is now called **Scuba**. Includes engine 2.0.2.
 
@@ -12,6 +12,10 @@ Scuba Private is now called **Scuba**. Includes engine 2.0.2.
 ### Changed
 - The new name in the launcher, the in-game menu, the performance monitor and Discord.
 - The program to download is now `Scuba-Launcher.exe`. Existing installations update as before and keep their folders, saves, settings, mods, backups and shortcuts.
+
+## 2.1.4 - 2026-12-23
+
+Withdrawn. Its engine was published without a version number, so it could not be installed. Everything in it is part of 2.1.5.
 
 ## 2.1.3 - 2026-12-23
 
