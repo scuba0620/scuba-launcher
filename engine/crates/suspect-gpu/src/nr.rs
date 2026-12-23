@@ -112,8 +112,12 @@ fn number<T: std::str::FromStr>(name: &str, default: T) -> T {
 fn settings() -> Option<&'static Settings> {
     static S: OnceLock<Option<Settings>> = OnceLock::new();
     S.get_or_init(|| {
-        if !parse_enabled(std::env::var("SUSPECT_DLSS_NR").ok().as_deref()) {
+        let asked = asked_at_start();
+        if !asked && !parse_enabled(std::env::var(READY).ok().as_deref()) {
             return None;
+        }
+        if asked {
+            SWITCH.compare_exchange(0, SWITCHED_ON, Relaxed, Relaxed).ok();
         }
         let preset_raw = std::env::var("SUSPECT_DLSS_NR_PRESET")
             .ok()
@@ -140,17 +144,50 @@ fn settings() -> Option<&'static Settings> {
             preset = if s.preset == 1 { "A" } else { "B" },
             auto_mask = s.auto_mask,
             build = %s.build,
-            "DLSS 5 neural rendering (experimental): enabled (SUSPECT_DLSS_NR); initialized on first DLSS frame"
+            on = asked,
+            "DLSS 5 neural rendering (experimental): ready; initialized on the first DLSS frame it is switched on for"
         );
         Some(s)
     })
     .as_ref()
 }
 
-/// Whether DLSS 5 neural rendering was requested at startup.
+/// Set at the start where DLSS 5 is off and could run on this PC: the model's folder is given to NGX all the same, so
+/// that the menu can switch it on without a restart. Nothing of it is made or run until then.
+pub const READY: &str = "SUSPECT_DLSS_NR_READY";
+
+/// Off or on now; 0 until [`settings`] was read.
+static SWITCH: AtomicU32 = AtomicU32::new(0);
+const SWITCHED_ON: u32 = 1;
+const SWITCHED_OFF: u32 = 2;
+/// The model has not seen the last frames: its history is not of this picture.
+static STALE: AtomicBool = AtomicBool::new(false);
+
+fn asked_at_start() -> bool {
+    parse_enabled(std::env::var("SUSPECT_DLSS_NR").ok().as_deref())
+}
+
+/// Whether DLSS 5 neural rendering is switched on.
 #[inline]
 pub fn wanted() -> bool {
+    settings().is_some() && SWITCH.load(Relaxed) == SWITCHED_ON
+}
+
+/// Whether it can be switched on and off in this run.
+pub fn switchable() -> bool {
     settings().is_some()
+}
+
+/// Switches it on or off from the next frame on. `false` where this run started without it.
+pub fn switch(on: bool) -> bool {
+    if settings().is_none() {
+        return false;
+    }
+    if SWITCH.swap(if on { SWITCHED_ON } else { SWITCHED_OFF }, Relaxed) == SWITCHED_ON && !on {
+        STALE.store(true, Relaxed);
+    }
+    tracing::info!(on, "DLSS 5 neural rendering: switched");
+    true
 }
 
 fn find_dll_dir(
@@ -257,7 +294,7 @@ fn live(field: usize, start: f32) -> f32 {
 }
 
 pub(crate) fn on() -> bool {
-    settings().is_some() && GIVEN_UP.get().is_none()
+    wanted() && GIVEN_UP.get().is_none()
 }
 
 static GIVEN_UP: OnceLock<String> = OnceLock::new();
@@ -527,7 +564,7 @@ fn give(map: &Map, s: &Settings, frame: &Frame, [color, target]: [*mut c_void; 2
     map.set_f32(c"DLSSNR.MVecScaleY", scale(frame.vectors_scale[1]));
     map.set_f32(c"Jitter.Offset.X", frame.jitter[0]);
     map.set_f32(c"Jitter.Offset.Y", frame.jitter[1]);
-    map.set_i32(c"DLSSNR.Reset", i32::from(frame.reset));
+    map.set_i32(c"DLSSNR.Reset", i32::from(frame.reset || STALE.swap(false, Relaxed)));
     map.set_i32(c"DLSSNR.DepthInverted", i32::from(frame.depth_inverted));
     map.set_i32(c"DLSSNR.Enabled", 1);
     let auto_mask = live(5, if s.auto_mask { 1.0 } else { 0.0 }) >= 0.5;
@@ -543,7 +580,7 @@ fn give(map: &Map, s: &Settings, frame: &Frame, [color, target]: [*mut c_void; 2
 }
 
 pub(crate) fn record(list: &HostList, state: &mut crate::draw::State, ngx: &Ngx, frame: &Frame) {
-    let Some(s) = settings() else { return };
+    let Some(s) = settings().filter(|_| wanted()) else { return };
     if GIVEN_UP.get().is_some() {
         return;
     }
@@ -705,6 +742,9 @@ pub(crate) fn clear() {
 pub fn status() -> String {
     if settings().is_none() {
         return "Off (experimental): enable DLSS 5 Neural Rendering and restart to use.".to_owned();
+    }
+    if !wanted() {
+        return "DLSS 5 neural rendering is off; it can be switched on at once.".to_owned();
     }
     status_with(GIVEN_UP.get().map(String::as_str), RUNS.load(Relaxed), opennr::paused())
 }

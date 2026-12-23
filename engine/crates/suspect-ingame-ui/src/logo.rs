@@ -6,7 +6,7 @@ use suspect_ui::primitives::Rect;
 use suspect_ui::theme::Rgba;
 use suspect_ui::views::Painter;
 
-pub const INK: Rgba = Rgba::hex(0xB9F529);
+pub const INK: Rgba = Rgba::hex(0xBFE3DA);
 /// The drawing's own size, a tenth of the SVG's; [`paint`] scales it.
 pub const WIDE: f32 = 108.0;
 pub const HIGH: f32 = 61.6;

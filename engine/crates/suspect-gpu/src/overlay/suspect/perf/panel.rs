@@ -2,9 +2,7 @@
 //! Every figure has a place of its own that does not depend on the others or
 //! on its length, so nothing moves as the figures change.
 //!
-//! The mark's slanted cuts go through all of it: the field the logo stands
-//! on, the strokes between two figures and before a group's name, the marks a
-//! bar is made of, the corner cut from a panel. Few lines, and no frame.
+//! Straight panels, few lines and no frame.
 
 use super::super::font;
 use super::super::scene::{Align, Block, Fill, Item, LEAN, Part, Rgb, Scene, Weight, area};
@@ -22,8 +20,6 @@ const ADVANCED: f32 = 468.0;
 /// all it says is higher than a 1080p screen. The second has the longest words.
 const COLUMNS: [f32; 2] = [436.0, 468.0];
 const APART: f32 = 44.0;
-/// The corner cut from a panel, lower right: how far across and how far up.
-const CUT: [f32; 2] = [24.0, 35.0];
 
 // The type: small print, what a figure is, a row, a bar's line, a figure under
 // its name.
@@ -216,15 +212,13 @@ pub(super) fn draw(r: &Readout) -> Scene {
     sheet(p)
 }
 
-/// What is drawn on its sheet, as high as it came out: a green line at the
-/// top, and the corner cut away.
+/// What is drawn on its sheet, as high as it came out.
 fn sheet(p: Pen) -> Scene {
     // Whole pixels at the usual scale, so that the lower side is sharp.
     let h = ((p.y + PAD) / 4.0).ceil() * 4.0;
     let w = p.s.width;
     let mut s = Scene::new(w, h);
-    s.outline = vec![[0.0, 0.0], [w, 0.0], [w, h - CUT[1]], [w - CUT[0], h], [0.0, h]];
-    s.shape(vec![[0.0, 0.0], [196.0, 0.0], [192.0, 4.0], [0.0, 4.0]], Fill::solid(theme::GREEN));
+    s.outline = vec![[0.0, 0.0], [w, 0.0], [w, h], [0.0, h]];
     s.items.extend(p.s.items);
     s
 }
@@ -232,7 +226,7 @@ fn sheet(p: Pen) -> Scene {
 /// The logo at the right of the column; the developer's view has the name and
 /// the version beside it.
 fn brand(p: &mut Pen, named: bool) {
-    p.s.logo(area(p.right() - 61.0, 28.0, 61.0, 37.4));
+    p.s.flag(area(p.right() - 44.0, 30.0, 44.0, 32.0));
     if named {
         p.s.flow(p.x, 46.7, Align::Left, 8.0, vec![number(PRODUCT_NAME.into(), 20.0, theme::WHITE), small(LABEL, SMALL, theme::GREEN, 20.0)]);
         p.y = 88.0;
@@ -251,8 +245,7 @@ const LINES_WIDE: f32 = 504.0;
 /// between each two. A warning has a short line under it.
 fn strip(r: &Readout) -> Scene {
     let mut s = Scene::new(0.0, STRIP + LINE * r.alerts.len() as f32);
-    s.shape(vec![[0.0, 0.0], [85.0, 0.0], [85.0 - LEAN * STRIP, STRIP], [0.0, STRIP]], Fill::solid(theme::GREEN));
-    s.items.push(Item::Logo { area: area(16.0, 12.0, 45.0, 28.0), colour: theme::INK });
+    s.flag(area(18.0, 12.0, 38.0, 28.0));
     // Where the stroke before the next group stands.
     let mut x = 84.0;
     for (i, (lead, room, parts)) in figures(r).into_iter().enumerate() {

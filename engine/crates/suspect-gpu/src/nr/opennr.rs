@@ -262,7 +262,8 @@ static MARKED: AtomicBool = AtomicBool::new(false);
 /// well is taken away and keeps the model off for this run.
 pub fn session_mark(path: PathBuf) {
     // The variable itself: the engine's settings are read once, and not before the card is known.
-    if !wanted() || !super::parse_enabled(std::env::var("SUSPECT_DLSS_NR").ok().as_deref()) {
+    let ready = super::parse_enabled(std::env::var(super::READY).ok().as_deref());
+    if !wanted() || !(super::asked_at_start() || ready) {
         return;
     }
     if consume(&path) {

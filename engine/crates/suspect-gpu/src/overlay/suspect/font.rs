@@ -191,7 +191,7 @@ mod windows_gdi {
             return Some(hit.clone());
         }
         let [body, display, icons] = FACES.get_or_init(|| {
-            [installed(&["Segoe UI Variable Text", "Segoe UI", "Tahoma"]), installed(&["Bahnschrift", "Segoe UI", "Tahoma"]), installed(&["Segoe Fluent Icons", "Segoe MDL2 Assets"])]
+            [installed(&["Segoe UI Variable Text", "Segoe UI", "Tahoma"]), installed(&["Segoe UI Variable Display", "Segoe UI", "Tahoma"]), installed(&["Segoe Fluent Icons", "Segoe MDL2 Assets"])]
         });
         let (face, heavy) = match weight {
             Weight::Regular => (body, FW_NORMAL),

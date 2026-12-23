@@ -70,6 +70,7 @@ pub(super) enum Page {
     Achievements,
     Bench,
     Advanced,
+    Quick,
 }
 
 /// A category: its glyph in Windows' icon font, and the keys of its name and of the line under it.
@@ -85,22 +86,53 @@ const fn page(page: Page, icon: char, name: &'static str, about: &'static str) -
 }
 
 /// The side bar, in its order. The bar has no room for more.
-pub(super) const PAGES: [PageDef; 14] = [
-    page(Page::Optimize, '\u{E945}', "menu.page.optimize", "menu.page_about.optimize"),
+pub(super) const PAGES: [PageDef; 15] = [
+    page(Page::Quick, '\u{E7C1}', "menu.page.quick", "menu.page_about.quick"),
     page(Page::Display, '\u{E7F4}', "menu.cat.display", "menu.about.display"),
     page(Page::Upscaling, '\u{E740}', "menu.cat.upscaling", "menu.about.upscaling"),
-    page(Page::Performance, '\u{EC4A}', "menu.cat.performance", "menu.about.performance"),
     page(Page::Image, '\u{E91B}', "menu.cat.image", "menu.about.image"),
     page(Page::RayTracing, '\u{E706}', "menu.page.ray_tracing", "menu.page_about.ray_tracing"),
     page(Page::Textures, '\u{E81E}', "menu.page.textures", "menu.page_about.textures"),
+    page(Page::Performance, '\u{EC4A}', "menu.cat.performance", "menu.about.performance"),
     page(Page::Game, '\u{E768}', "menu.cat.game", "menu.about.game"),
     page(Page::Controller, '\u{E7FC}', "menu.page.controller", "menu.page_about.controller"),
     page(Page::Controls, '\u{E765}', "menu.page.controls", "menu.page_about.controls"),
-    page(Page::Monitor, '\u{E9D9}', "menu.page.monitor", "menu.page_about.monitor"),
     page(Page::Achievements, '\u{E734}', "menu.page.achievements", "menu.page_about.achievements"),
+    page(Page::Monitor, '\u{E9D9}', "menu.page.monitor", "menu.page_about.monitor"),
     page(Page::Bench, '\u{E916}', "menu.page.bench", "menu.page_about.bench"),
+    page(Page::Optimize, '\u{E945}', "menu.page.optimize", "menu.page_about.optimize"),
     page(Page::Advanced, '\u{E713}', "menu.page.untested", "menu.page_about.advanced"),
 ];
+
+/// The sections of the side bar: the category each starts with, and the key of its name.
+pub(super) const SECTIONS: [(usize, &str); 3] = [(1, "menu.section.picture"), (7, "menu.section.play"), (11, "menu.section.tools")];
+
+/// What one changes while playing, on the first page. Each of them is on its own category's page too, which is the one
+/// that counts as its place.
+const QUICK: [Name; 9] = [
+    E(SettingId::DlssNr),
+    E(SettingId::DlssNrIntensity),
+    O("neural_rendering_scale"),
+    E(SettingId::FrameGen),
+    E(SettingId::Reflex),
+    E(SettingId::Upscaler),
+    E(SettingId::UpscaleQuality),
+    E(SettingId::Sharpening),
+    O("monitor"),
+];
+/// The rows that begin a group on the first page: there is less of each there.
+pub(super) const QUICK_GROUPS: [(usize, &str); 4] = [(0, "menu.group.dlss5"), (3, "menu.group.generation"), (5, "menu.group.upscaler"), (8, "menu.page.monitor")];
+
+fn quick() -> Vec<Row> {
+    QUICK
+        .iter()
+        .filter_map(|name| match *name {
+            E(id) => Some(Row::Engine(id)),
+            O(key) => own(key),
+            P(press) => Some(Row::Press(press)),
+        })
+        .collect()
+}
 
 pub(super) fn def_of(page: Page) -> &'static PageDef {
     PAGES.iter().find(|def| def.page == page).unwrap_or(&PAGES[0])
@@ -407,6 +439,7 @@ pub(super) fn options() -> impl Iterator<Item = Row> {
 /// them: the menu lists the rest ([`optimize::lines`], [`bench::lines`]).
 pub(super) fn on_page(page: Page, raw: bool, medals: usize) -> Vec<Row> {
     let mut list: Vec<Row> = match page {
+        Page::Quick => return quick(),
         Page::Optimize => return vec![Row::Tune(optimize::Line::Profile)],
         Page::Bench => return vec![Row::Bench(bench::Line::Scene), Row::Bench(bench::Line::Start)],
         Page::Achievements => vec![Row::Engine(SettingId::Achievements)],
@@ -443,9 +476,8 @@ pub(super) fn on_page(page: Page, raw: bool, medals: usize) -> Vec<Row> {
     list
 }
 
-/// Whether a change of `row` is in force as soon as it is made, as one tries it: the keys and the mouse, the
-/// achievements, the field of view and the switch that lists the game's fields. The rest is prepared first and
-/// applied together.
+/// Whether a change of `row` does not go through what is prepared at all: the keys and the mouse, the achievements, the
+/// field of view and the switch that lists the game's fields.
 pub(super) fn at_once(row: Row) -> bool {
     matches!(row, Row::Engine(SettingId::FirstPersonFov | SettingId::RawTweaks))
         || matches!(page_of(row), Some(Page::Controls | Page::Achievements))
@@ -459,6 +491,12 @@ pub(super) fn of_the_screen(row: Row) -> bool {
         Row::Own(i) => matches!(OWN[i].key, "ultrawide" | "hdr_with_windows"),
         _ => false,
     }
+}
+
+/// Whether a change of `row` waits for "Apply": what can leave the player without a picture, and what sets many other
+/// options. The rest is in force, or saved for the next start, as soon as it is chosen.
+pub(super) fn is_asked(row: Row) -> bool {
+    of_the_screen(row) || is_a_set(row)
 }
 
 /// Whether `row` sets other options in the file, for the next start.
@@ -482,7 +520,7 @@ mod tests {
     fn every_row_of_the_engines_menu_is_on_one_page_but_those_of_its_first_hud() {
         for id in SettingId::ALL {
             let row = Row::Engine(id);
-            let pages: Vec<Page> = PAGES.iter().map(|def| def.page).filter(|&page| on_page(page, true, 0).contains(&row)).collect();
+            let pages: Vec<Page> = PAGES.iter().map(|def| def.page).filter(|&page| page != Page::Quick && on_page(page, true, 0).contains(&row)).collect();
             if LEFT_OUT.contains(&id) {
                 assert!(pages.is_empty(), "{id:?} is on {pages:?}");
             } else {
@@ -494,7 +532,7 @@ mod tests {
     #[test]
     fn every_option_of_the_suspect_section_is_on_one_page() {
         for (i, def) in OWN.iter().enumerate() {
-            let pages = PAGES.iter().filter(|page| on_page(page.page, false, 0).contains(&Row::Own(i))).count();
+            let pages = PAGES.iter().filter(|page| page.page != Page::Quick && on_page(page.page, false, 0).contains(&Row::Own(i))).count();
             assert_eq!(pages, 1, "{}", def.key);
         }
     }
@@ -502,7 +540,7 @@ mod tests {
     #[test]
     fn everything_to_press_is_on_one_page_and_no_page_lists_a_row_twice() {
         for press in Press::ALL {
-            let pages = PAGES.iter().filter(|page| on_page(page.page, true, 0).contains(&Row::Press(press))).count();
+            let pages = PAGES.iter().filter(|page| page.page != Page::Quick && on_page(page.page, true, 0).contains(&Row::Press(press))).count();
             assert_eq!(pages, 1, "{press:?}");
         }
         for page in &PAGES {
@@ -543,5 +581,8 @@ mod tests {
         for (i, def) in PAGES.iter().enumerate() {
             assert!(!PAGES[..i].iter().any(|other| other.page == def.page));
         }
+        assert!(SECTIONS.iter().all(|&(first, _)| first < PAGES.len()));
+        assert_eq!(quick().len(), QUICK.len(), "every name of the first page is a row");
+        assert!(quick().iter().all(|&row| page_of(row).is_some()) && QUICK_GROUPS.iter().all(|&(at, _)| at < QUICK.len()));
     }
 }

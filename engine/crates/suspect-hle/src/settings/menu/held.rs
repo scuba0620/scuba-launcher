@@ -456,6 +456,12 @@ impl Held {
         Ok(when)
     }
 
+    /// The engine keeps what a preview gave it; here the row has the value from before it again, so that choosing the
+    /// one seen is a change to make and to save.
+    pub(super) fn forget_preview(&mut self, id: SettingId, was: u16) {
+        self.engine.set(id, was);
+    }
+
     fn save(&mut self, id: SettingId, v: u16, when: When) -> Result<(), Failure> {
         self.rewritten.remove(id);
         if when == When::Start {

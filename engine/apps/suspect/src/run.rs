@@ -1263,6 +1263,7 @@ fn apply_pipeline(
     for (var, value) in env
         .into_iter()
         .chain(boot::beer_rr_env(&canonical, &effective))
+        .chain(boot::nr_ready_env(&exe_dir, nr_override.as_deref()))
     {
         if overridden.contains(var) {
             continue;

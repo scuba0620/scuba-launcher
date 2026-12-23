@@ -24,6 +24,9 @@ pub(super) const KEEP_WITHIN: Duration = Duration::from_secs(15);
 
 /// The value `row` shows: the prepared one, else the one held.
 pub(super) fn chosen(menu: &Menu, row: Row) -> Option<u16> {
+    if let Some(late) = menu.late.as_ref().filter(|late| late.row == row) {
+        return Some(late.v);
+    }
     menu.draft.iter().find(|(of, _)| *of == row).map(|(_, v)| *v).or_else(|| menu.held.value(row))
 }
 
@@ -247,6 +250,34 @@ fn commit_beside(menu: &mut Menu, keys: &[Loose], rows: &[(Row, u16)], outcome: 
     menu.held.read();
 }
 
+/// `row` becomes `v`, with the rows that go with it: in force now, or saved for the next start. What is prepared for
+/// others stays prepared.
+pub(super) fn choose(menu: &mut Menu, row: Row, v: u16) {
+    let kept = menu.draft.clone();
+    stage(menu, row, v);
+    let (mine, others): (Vec<_>, Vec<_>) = std::mem::take(&mut menu.draft).into_iter().partition(|change| change.0 == row || !kept.contains(change));
+    menu.draft = others;
+    if mine.is_empty() {
+        return;
+    }
+    let when = menu.held.timing(row, v);
+    let (before, before_beside) = way_back(menu, &mine, &[]);
+    let outcome = commit(menu, &mine);
+    menu.note = Some(if let Some(&row) = outcome.refused.first() {
+        say("menu.note.refused", &[&label(row)])
+    } else if outcome.unsaved > 0 {
+        t("menu.note.not_saved").to_owned()
+    } else {
+        let key = if when == When::Start { "menu.note.set_next" } else { "menu.note.set" };
+        say(key, &[&label(row), &menu.held.text(row, Some(v))])
+    });
+    // Several steps of one option are undone together.
+    let again = menu.undo.len() == before.len() && before.iter().all(|(of, _)| menu.undo.iter().any(|(undone, _)| undone == of));
+    if !again {
+        (menu.undo, menu.undo_beside) = (before, before_beside);
+    }
+}
+
 /// `row` becomes `v` at once ([`at_once`]).
 pub(super) fn change(menu: &mut Menu, row: Row, v: u16) {
     if let Some(lock) = menu.held.lock(row) {
@@ -356,7 +387,7 @@ pub(super) fn actions(menu: &Menu) -> Vec<Action> {
     ]
 }
 
-fn can_undo(menu: &Menu) -> bool {
+pub(super) fn can_undo(menu: &Menu) -> bool {
     !menu.undo.is_empty() || !menu.undo_beside.is_empty()
 }
 
@@ -396,10 +427,11 @@ fn prepare_stable(menu: &mut Menu) -> String {
 
 /// Action `bar` has the focus.
 pub(super) fn act_on_bar(menu: &mut Menu, bar: usize, held: u32) {
-    if held & LEFT != 0 {
-        menu.bar = Some((bar + ACTIONS - 1) % ACTIONS);
-    } else if held & RIGHT != 0 {
-        menu.bar = Some((bar + 1) % ACTIONS);
+    if held & (LEFT | RIGHT) != 0 {
+        // Over those there is nothing to do with now, which are not shown.
+        let by = if held & RIGHT != 0 { 1 } else { ACTIONS - 1 };
+        let shown = actions(menu);
+        menu.bar = (1..=ACTIONS).map(|n| (bar + by * n) % ACTIONS).find(|&i| shown[i].usable).or(Some(bar));
     } else if held & (UP | DOWN) != 0 {
         menu.bar = None;
         let last = menu.rows().len().saturating_sub(1);
@@ -562,7 +594,7 @@ pub(super) fn press(menu: &mut Menu, i: usize) {
 fn reset(menu: &mut Menu, only_page: bool) {
     let page = menu.page;
     let rows: Vec<Row> = match page {
-        Page::Achievements if only_page => menu.rows(),
+        Page::Achievements | Page::Quick if only_page => menu.rows(),
         _ => rows::options().filter(|&row| if only_page { page_of(row) == Some(page) } else { !at_once(row) }).collect(),
     };
     let picks: Vec<(Row, u16)> = rows.into_iter().filter_map(|row| Some((row, menu.held.default_of(row)?))).collect();

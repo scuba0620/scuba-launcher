@@ -1,7 +1,9 @@
 //! VIctory Suspect's visible identity. The notices of the projects it comes from stay unchanged.
 
 /// The product name shown to the player (overlay headers, message boxes).
-pub const PRODUCT_NAME: &str = "VICTORY SUSPECT";
+pub const PRODUCT_NAME: &str = "SCUBA PRIVATE";
+/// What it is made from, as the menu says it under its name.
+pub const BUILT_ON: &str = "on Victory Suspect 2.0.1";
 pub const EDITION: &str = "NVIDIA Edition";
 /// The release's, engine and launcher alike: the crates keep the number of the engine they come from.
 pub const VERSION: &str = "2.0.0";

@@ -20,8 +20,9 @@ pub const fn area(x: f32, y: f32, w: f32, h: f32) -> Area {
     Area { x, y, w, h }
 }
 
-/// How far a slanted side moves to the left for each unit down: the panels' cuts are the logo's, set steeper.
-pub const LEAN: f32 = 0.36;
+/// How far a slanted side moves to the left for each unit down. Scuba Private's panels stand straight; Victory Suspect
+/// has 0.36 here.
+pub const LEAN: f32 = 0.0;
 
 /// How a shape is filled: from one colour to the other, across it or down it, each covering what is under it by its
 /// share (1: all of it).
@@ -227,9 +228,18 @@ impl Scene {
         self.items.push(Item::Line { points, width, colour });
     }
 
-    /// The SUSPECT mark in `area`, in the brand's green.
+    /// The SUSPECT mark in `area`, in the accent.
     pub fn logo(&mut self, area: Area) {
         self.items.push(Item::Logo { area, colour: super::theme::GREEN });
+    }
+
+    /// Scuba Private's mark, the dive flag: red with a white band from its upper left to its lower right.
+    pub fn flag(&mut self, a: Area) {
+        use super::theme::{FLAG, WHITE};
+        let band = a.w * 0.26;
+        let (r, b) = (a.x + a.w, a.y + a.h);
+        self.rect(a, 0.0, FLAG);
+        self.shape(vec![[a.x, a.y], [a.x + band, a.y], [r, b - a.h * 0.26], [r, b], [r - band, b], [a.x, a.y + a.h * 0.26]], Fill::solid(WHITE));
     }
 
     /// Its size in pixels, drawn at `s` pixels to a unit.

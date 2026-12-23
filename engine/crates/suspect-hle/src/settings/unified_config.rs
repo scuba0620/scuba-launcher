@@ -2209,6 +2209,8 @@ pub fn build_startup_plan(doc: &UnifiedDocument, bench: bool) -> UnifiedStartupP
                     push("SUSPECT_DLSS_NR_BUILD", b);
                 }
             }
+        }
+        if dlss_nr_on || suspect_gpu::slfg::live_switches() {
             for (key, var) in [
                 ("dlss_nr_intensity", "SUSPECT_DLSS_NR_INTENSITY"),
                 ("dlss_nr_structure", "SUSPECT_DLSS_NR_STRUCTURE"),

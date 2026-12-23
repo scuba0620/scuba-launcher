@@ -119,11 +119,13 @@ fn actions(pads: &[Option<PadState>; PADS], keys: &[KeyState], chord: bool) -> u
         if pad.buttons & B != 0 {
             held |= menu::PAD_BACK << slot;
         }
+        // One way at a time: going down a list with the stick a little to a side changes no value.
+        let across = pad.left_x.abs() > pad.left_y.abs();
         let ways = [
-            (pad.left_y > STICK, menu::UP),
-            (pad.left_y < -STICK, menu::DOWN),
-            (pad.left_x < -STICK, menu::LEFT),
-            (pad.left_x > STICK, menu::RIGHT),
+            (!across && pad.left_y > STICK, menu::UP),
+            (!across && pad.left_y < -STICK, menu::DOWN),
+            (across && pad.left_x < -STICK, menu::LEFT),
+            (across && pad.left_x > STICK, menu::RIGHT),
         ];
         held |= ways.into_iter().filter(|(on, _)| *on).fold(0, |all, (_, action)| all | action);
     }

@@ -155,7 +155,7 @@ pub fn backend_streamline() -> bool {
         let preferred = PREFERRED.load(Acquire);
         let ask = backend_ask(env.as_deref());
         let wine = crate::host::on_wine();
-        let fg_asked = crate::dlssfg::asked_at_start();
+        let fg_asked = crate::dlssfg::asked_at_start() || live_switches();
         let external_mfg = crate::mfg::external_loaded();
         let upscaler_off = !crate::dlss::wanted();
         let dlss_generator = crate::dlssfg::dlss_generator_selected();
@@ -191,6 +191,15 @@ pub fn backend_streamline() -> bool {
             tracing::info!(?ask, fg_asked = inputs.fg_asked, external_mfg = inputs.external_mfg, dlss_generator = inputs.dlss_generator, nvidia = inputs.nvidia, wine = inputs.wine, runtime_found = inputs.runtime_found, "frame generation: native NGX backend");
         }
         active
+    })
+}
+
+/// `SUSPECT_LIVE_SWITCHES=1`: frame generation and DLSS 5 are made ready at the start even while they are off, so that
+/// the menu switches them without a restart. It costs what [`BackendInputs::fg_asked`] says while they are off.
+pub fn live_switches() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| {
+        std::env::var("SUSPECT_LIVE_SWITCHES").is_ok_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "on" | "true" | "yes"))
     })
 }
 

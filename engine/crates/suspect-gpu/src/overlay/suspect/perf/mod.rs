@@ -318,7 +318,7 @@ mod tests {
         assert_eq!(toggle(), Mode::Advanced);
         says(&["50\nFPS", "20.0 ms", "GPU\n81 %", "30 FPS"]);
         assert_eq!(toggle(), Mode::Developer);
-        says(&["VICTORY SUSPECT", "81 %    16.2 ms", "2 s, 120 frames", "Pipelines ready", "Memory zone"]);
+        says(&["SCUBA PRIVATE", "81 %    16.2 ms", "2 s, 120 frames", "Pipelines ready", "Memory zone"]);
         assert!(crate::drivertimes::wanted());
         assert_eq!(toggle(), Mode::Hidden);
         assert!(!shown() && crate::metrics::wanted() == 0 && !crate::drivertimes::wanted());

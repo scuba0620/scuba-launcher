@@ -95,14 +95,16 @@ fn hover(menu: &mut Menu, at: Option<Hit>) -> bool {
     match at {
         Some(Hit::Row(slot, _)) => {
             let row = menu.top[menu.page as usize] + slot;
-            if menu.cursor() != row || menu.bar.is_some() {
+            if menu.cursor() != row || menu.bar.is_some() || menu.side {
                 menu.set_cursor(row);
                 menu.bar = None;
+                menu.side = false;
                 return true;
             }
         }
         Some(Hit::Action(i)) if menu.bar != Some(i) => {
             menu.bar = Some(i);
+            menu.side = false;
             return true;
         }
         Some(Hit::Button(i)) => {
@@ -167,6 +169,7 @@ fn click(menu: &mut Menu, hit: Hit) {
             menu.leave_row();
             menu.note = None;
             menu.bar = None;
+            menu.side = false;
             if let Some(def) = PAGES.get(i) {
                 menu.page = def.page;
             }

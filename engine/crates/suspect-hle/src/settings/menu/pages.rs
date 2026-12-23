@@ -35,11 +35,19 @@ fn is_switch(menu: &Menu, row: Row) -> bool {
 
 /// The menu as it stands, drawn.
 pub(super) fn scene(menu: &mut Menu) -> Scene {
+    // An action that was pressed and has nothing more to do is not shown: the rows have the focus again.
+    if menu.bar.is_some_and(|bar| !draft::actions(menu).get(bar).is_some_and(|action| action.usable)) {
+        menu.bar = None;
+    }
     let list = menu.rows();
     // The list scrolls to the cursor, however it moved; a list that became shorter keeps it inside.
     let at = menu.cursor().min(list.len().saturating_sub(1));
     menu.set_cursor(at);
-    let groups: Vec<Option<&'static str>> = list.iter().map(|&row| group(row)).collect();
+    let groups: Vec<Option<&'static str>> = if menu.page == rows::Page::Quick {
+        (0..list.len()).map(|i| rows::QUICK_GROUPS.iter().find(|(at, _)| *at == i).map(|&(_, key)| t(key))).collect()
+    } else {
+        list.iter().map(|&row| group(row)).collect()
+    };
     let starts: Vec<bool> = groups.iter().map(Option::is_some).collect();
     let top = &mut menu.top[menu.page as usize];
     let (first, count) = view::window(&starts, *top, at);
@@ -108,6 +116,7 @@ fn frame(menu: &Menu, total: usize, first: usize) -> View {
         first,
         actions: draft::actions(menu),
         action: menu.bar,
+        in_side: menu.side,
         note: menu.note.clone().or_else(|| {
             let n = draft::prepared(menu);
             (n > 0).then(|| say("menu.note.waiting", &[&n]))
@@ -202,13 +211,19 @@ fn hints(menu: &Menu) -> Vec<(&'static str, &'static str)> {
             (menu_key, t("menu.hint.close")),
         ];
     }
+    if menu.side {
+        return vec![("\u{2191} \u{2193}", t("menu.hint.tab")), (confirm, t("menu.hint.open")), (back, t("menu.hint.close"))];
+    }
     let mut hints = vec![
-        ("\u{2191} \u{2193}", t("menu.hint.move")),
-        (arrows, t("menu.hint.change")),
         (by("LB RB", "Tab"), t("menu.hint.tab")),
+        (arrows, t("menu.hint.change")),
         (confirm, t("menu.hint.choose")),
-        (by("B", menu_key), t("menu.hint.close")),
+        (back, t("menu.hint.categories")),
+        (by("View + Menu", menu_key), t("menu.hint.close")),
     ];
+    if draft::prepared(menu) == 0 && draft::can_undo(menu) {
+        hints.push((by("Y", t("menu.key.backspace")), t("menu.hint.undo")));
+    }
     // Only while there is something to apply or to discard.
     if draft::prepared(menu) > 0 {
         hints.extend([(by("X", t("menu.key.space")), t("menu.hint.apply")), (by("Y", t("menu.key.backspace")), t("menu.hint.discard"))]);

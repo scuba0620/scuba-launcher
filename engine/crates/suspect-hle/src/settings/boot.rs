@@ -429,6 +429,28 @@ pub fn pipeline_env(
     env
 }
 
+/// Where DLSS 5 is off for this start and would run if it were asked for: what makes it ready to be switched on from
+/// the menu ([`suspect_gpu::nr::READY`]). Nothing without `SUSPECT_LIVE_SWITCHES`, or where the pipeline would block it.
+pub fn nr_ready_env(exe_dir: &Path, nr_override: Option<&Path>) -> Vec<(&'static str, String)> {
+    let Some(boot) = BOOT.get().filter(|boot| suspect_gpu::slfg::live_switches() && !boot.intent.dlss_nr) else { return Vec::new() };
+    nr_ready(&boot.intent, &boot.caps, exe_dir, nr_override)
+}
+
+fn nr_ready(intent: &PipelineIntent, caps: &SystemCaps, exe_dir: &Path, nr_override: Option<&Path>) -> Vec<(&'static str, String)> {
+    let with = PipelineIntent { dlss_nr: true, ..intent.clone() };
+    let nr = resolve_pipeline(&with, caps).dlss5_nr;
+    if matches!(nr.status, FeatureStatus::Blocked { .. }) || nr.effective == "off" {
+        return Vec::new();
+    }
+    let mut env = vec![(suspect_gpu::nr::READY, "1".to_owned()), ("SUSPECT_DLSS_NR_BUILD", nr.effective.clone())];
+    if nr_override.is_none()
+        && let Some(dir) = nr_model_dir(exe_dir, &nr.effective)
+    {
+        env.push(("SUSPECT_DLSS_NR_DIR", dir.display().to_string()));
+    }
+    env
+}
+
 /// Returns the Beer RR startup variables only when DLSS Ray Reconstruction resolved on.
 pub fn beer_rr_env(
     doc: &UnifiedDoc,

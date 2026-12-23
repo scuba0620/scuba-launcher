@@ -1081,7 +1081,7 @@ pub const CATALOG: [SettingSpec; SETTING_COUNT] = [
     },
     SettingSpec {
         id: SettingId::DlssNr,
-        label: "DLSS 5 Neural Rendering (Exp.)",
+        label: "DLSS 5",
         home: Tab::Experimental,
         advanced: true,
         when: When::Start,
@@ -1089,8 +1089,8 @@ pub const CATALOG: [SettingSpec; SETTING_COUNT] = [
         options: OFF_ON,
         default: 0,
         blurb: [
-            "Experimental: relights upscaled frames with NVIDIA DLSS 5.",
-            "Needs DLSS or RR and a supported driver; falls back if absent.",
+            "Relights and refines the picture with NVIDIA DLSS 5.",
+            "Needs DLSS or Ray Reconstruction as the upscaler.",
         ],
     },
     SettingSpec {
@@ -1883,7 +1883,7 @@ pub const CATALOG: [SettingSpec; SETTING_COUNT] = [
         control: Control::Choice,
         options: &["0%", "5%", "10%", "15%", "20%", "25%", "30%", "35%", "40%", "45%", "50%", "55%", "60%", "65%", "70%", "75%", "80%", "85%", "90%", "95%", "100%"],
         default: 20,
-        blurb: ["Overall strength of DLSS 5 neural rendering.", "Takes effect the next time the game starts."],
+        blurb: ["Overall strength of DLSS 5 neural rendering.", "Changes at once while DLSS 5 can be switched in the menu."],
     },
     SettingSpec {
         id: SettingId::DlssNrStructure,
@@ -1894,7 +1894,7 @@ pub const CATALOG: [SettingSpec; SETTING_COUNT] = [
         control: Control::Choice,
         options: &["0%", "5%", "10%", "15%", "20%", "25%", "30%", "35%", "40%", "45%", "50%", "55%", "60%", "65%", "70%", "75%", "80%", "85%", "90%", "95%", "100%"],
         default: 10,
-        blurb: ["How much DLSS 5 reshapes surface detail.", "Takes effect the next time the game starts."],
+        blurb: ["How much DLSS 5 reshapes surface detail.", "Changes at once while DLSS 5 can be switched in the menu."],
     },
     SettingSpec {
         id: SettingId::DlssNrTone,
@@ -1905,7 +1905,7 @@ pub const CATALOG: [SettingSpec; SETTING_COUNT] = [
         control: Control::Choice,
         options: &["0%", "5%", "10%", "15%", "20%", "25%", "30%", "35%", "40%", "45%", "50%", "55%", "60%", "65%", "70%", "75%", "80%", "85%", "90%", "95%", "100%"],
         default: 10,
-        blurb: ["How much DLSS 5 shifts colour and contrast.", "Takes effect the next time the game starts."],
+        blurb: ["How much DLSS 5 shifts colour and contrast.", "Changes at once while DLSS 5 can be switched in the menu."],
     },
     SettingSpec {
         id: SettingId::DlssNrSkin,
@@ -1916,7 +1916,7 @@ pub const CATALOG: [SettingSpec; SETTING_COUNT] = [
         control: Control::Choice,
         options: &["0%", "5%", "10%", "15%", "20%", "25%", "30%", "35%", "40%", "45%", "50%", "55%", "60%", "65%", "70%", "75%", "80%", "85%", "90%", "95%", "100%"],
         default: 10,
-        blurb: ["How much DLSS 5 changes skin rendering.", "Takes effect the next time the game starts."],
+        blurb: ["How much DLSS 5 changes skin rendering.", "Changes at once while DLSS 5 can be switched in the menu."],
     },
     SettingSpec {
         id: SettingId::DlssNrBuild,

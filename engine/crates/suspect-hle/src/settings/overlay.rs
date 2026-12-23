@@ -784,6 +784,9 @@ pub(super) fn apply(s: &mut State, id: SettingId, v: u16) -> Result<Takes, HostE
                 SettingId::RainFix => super::set_rain_fix_enabled(v == value::ON),
                 SettingId::TouchpadMap => crate::modules::gameinput::set_touchpad_map(v == value::ON),
                 SettingId::PadFirstPerson => crate::modules::gameinput::set_pad_first_person(v as u8),
+                SettingId::DlssNr => {
+                    let _ = suspect_gpu::nr::switch(v == value::ON);
+                }
                 SettingId::Vignette if vignette_live() => suspect_gpu::tonemap::set_vignette_off(v == value::OFF),
                 SettingId::HdrBrightness => {
                     suspect_gpu::tonemap::set_brightness(kept.parse().map_err(|_| HostError::Rejected)?);
@@ -850,6 +853,11 @@ pub(super) fn apply(s: &mut State, id: SettingId, v: u16) -> Result<Takes, HostE
                 }
             }
             s.store.canon_edits.insert(id.index(), v);
+            if let Some(field) = nr_field(id).filter(|_| suspect_gpu::nr::switchable()) {
+                let percent = canon_of(id).ok().and_then(|(canon, _)| canon.tokens.get(usize::from(v))?.parse::<f64>().ok());
+                suspect_gpu::nr::ask(field, percent.map(|p| p / 100.0));
+                return Ok(Takes::Now);
+            }
             Ok(Takes::Start)
         }
         Link::Session => {
@@ -1176,8 +1184,19 @@ pub(super) fn vignette_live() -> bool {
     suspect_gpu::tonemap::vignette_switchable_at_runtime()
 }
 
+/// The parameter of DLSS 5 that `id` is, as [`suspect_gpu::nr::ask`] counts them: the model reads them at each frame.
+fn nr_field(id: SettingId) -> Option<u8> {
+    match id {
+        SettingId::DlssNrIntensity => Some(0),
+        SettingId::DlssNrStructure => Some(1),
+        SettingId::DlssNrTone => Some(2),
+        SettingId::DlssNrSkin => Some(3),
+        _ => None,
+    }
+}
+
 fn kept_timing(id: SettingId, takes: Takes) -> Takes {
-    if id == SettingId::Vignette && vignette_live() {
+    if id == SettingId::Vignette && vignette_live() || id == SettingId::DlssNr && suspect_gpu::nr::switchable() {
         Takes::Now
     } else { takes }
 }
@@ -1191,6 +1210,7 @@ fn timing(s: &State, id: SettingId) -> Takes {
     match link(id) {
         Link::Kept { takes, .. } => kept_timing(id, takes),
         Link::KbmEnabled | Link::KeyboardDriving | Link::Achievements | Link::Session => Takes::Now,
+        Link::Canon if nr_field(id).is_some() && suspect_gpu::nr::switchable() => Takes::Now,
         Link::Start { .. } | Link::Canon | Link::Template => id.spec().when,
         Link::Opt { key, .. } => opt(s, key).map_or(id.spec().when, |o| takes(s.opts[o].when(s.live))),
         Link::Latency if frame_warp_on(s) => Takes::Start,
