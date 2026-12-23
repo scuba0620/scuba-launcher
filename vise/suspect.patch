@@ -1,0 +1,712 @@
+diff --git a/plugins/vise-menu/locales/tr.json b/plugins/vise-menu/locales/tr.json
+index c7eec6d..06377c4 100644
+--- a/plugins/vise-menu/locales/tr.json
++++ b/plugins/vise-menu/locales/tr.json
+@@ -1353,8 +1353,8 @@
+   "Live AUDIO::_GET_PLAYER_RADIO_STATION_HASH readout.": "Canlı AUDIO::_GET_PLAYER_RADIO_STATION_HASH okuması.",
+   "Active Luau Scripts": "Etkin Luau Betikleri",
+   "Active scripts in scripts/ out of vise-luau's configured active script limit.": "scripts/ klasöründeki etkin betikler, vise-luau'nun yapılandırılmış etkin betik sınırına göredir.",
+-  "VISE Menu Build": "VISE Menü Sürümü",
+-  "Loaded plugin version and target GTA VI build.": "Yüklü eklenti sürümü ve hedef GTA VI sürümü.",
++  "SUSPECT Menu Build": "SUSPECT Menü Sürümü",
++  "SUSPECT Menu is VISE Menu by letilav0 (MIT) with VIctory Suspect's name and colours. Loaded version and target GTA VI build.": "SUSPECT Menü, letilav0 tarafından yapılan VISE Menü'dür (MIT), VIctory Suspect adı ve renkleriyle. Yüklü eklenti sürümü ve hedef GTA VI sürümü.",
+   "Log Full Telemetry Snapshot": "Tam Telemetri Anlık Görüntüsünü Günlüğe Yaz",
+   "Writes a crisp one-line telemetry summary (protagonist, XYZ, region, vehicle, wanted, radio, Luau) to vise.log.": "vise.log dosyasına net, tek satırlık bir telemetri özeti yazar (başrol, XYZ, bölge, araç, aranma, radyo, Luau).",
+   "LOG": "GÜNLÜĞE YAZ",
+diff --git a/plugins/vise-menu/src/menu_banner.hpp b/plugins/vise-menu/src/menu_banner.hpp
+index fa99cac..e8cbf56 100644
+--- a/plugins/vise-menu/src/menu_banner.hpp
++++ b/plugins/vise-menu/src/menu_banner.hpp
+@@ -13,7 +13,7 @@
+ namespace vise_menu {
+ namespace banner {
+ 
+-inline constexpr int kMenuThemeCount = 5;
++inline constexpr int kMenuThemeCount = 6;
+ inline constexpr int kBannerBeamCount = 4;
+ inline constexpr int kBannerGridFanCount = 7;
+ inline constexpr int kBannerGridHorizCount = 3;
+@@ -179,6 +179,20 @@ constexpr Rgba mix(Rgba a, Rgba b, float t) noexcept {
+     return Rgba{ch(a.r, b.r, t), ch(a.g, b.g, t), ch(a.b, b.b, t), ch(a.a, b.a, t)};
+ }
+ 
++constexpr ThemeSource theme_suspect() noexcept {
++    return ThemeSource{
++        {9, 13, 7, 250},
++        {14, 21, 10, 250},
++        {9, 13, 7, 250},
++        {23, 31, 18, 250},
++        {185, 245, 41, 255},
++        {185, 245, 41, 115},
++        {5, 8, 4, 242},
++        {185, 245, 41, 255},
++        {62, 98, 0, 255},
++    };
++}
++
+ constexpr ThemeSource theme_classic() noexcept {
+     return ThemeSource{
+         {26, 84, 184, 250},
+@@ -249,7 +263,7 @@ constexpr ThemeSource theme_midnight() noexcept {
+     };
+ }
+ 
+-// theme_id matches ThemeId: 0 Classic, 1 Vice Dusk, 2 Crimson, 3 Emerald, 4 Midnight.
++// theme_id matches ThemeId: 0 Suspect, 1 Vice Dusk, 2 Crimson, 3 Emerald, 4 Midnight, 5 Classic.
+ constexpr ThemeSource theme_palette(int theme_id) noexcept {
+     switch (theme_id) {
+         case 1:
+@@ -260,9 +274,11 @@ constexpr ThemeSource theme_palette(int theme_id) noexcept {
+             return theme_emerald();
+         case 4:
+             return theme_midnight();
++        case 5:
++            return theme_classic();
+         case 0:
+         default:
+-            return theme_classic();
++            return theme_suspect();
+     }
+ }
+ 
+@@ -715,15 +731,16 @@ inline int collect_banner_points(const BannerGeometry& g, Vec2* out, int cap) no
+     return n;
+ }
+ 
+-static_assert(kMenuThemeCount == 5);
++static_assert(kMenuThemeCount == 6);
+ static_assert(kBannerMeshPoints > 64);
+ static_assert(kBannerMeshPoints < 256);
+-static_assert(theme_palette(0).accent.r == 78 && theme_palette(0).accent.b == 255);
++static_assert(theme_palette(0).accent.r == 185 && theme_palette(0).accent.g == 245 && theme_palette(0).accent.b == 41);
+ static_assert(theme_palette(1).accent.g == 232);
+ static_assert(theme_palette(2).accent.r == 255 && theme_palette(2).accent.g == 86);
+ static_assert(theme_palette(3).accent.g == 232);
+ static_assert(theme_palette(4).accent.r == 240 && theme_palette(4).accent.g == 194);
+-static_assert(derive_banner_colors(theme_palette(0)).neon.b == 255);
++static_assert(theme_palette(5).accent.r == 78 && theme_palette(5).accent.b == 255);
++static_assert(derive_banner_colors(theme_palette(5)).neon.b == 255);
+ static_assert(derive_banner_colors(theme_palette(2)).neon.r == 255);
+ static_assert(std::is_trivially_copyable_v<BannerGeometry>);
+ static_assert(std::is_trivially_copyable_v<BannerColors>);
+diff --git a/plugins/vise-menu/src/menu_ui.cpp b/plugins/vise-menu/src/menu_ui.cpp
+index b3eb37c..ffd3933 100644
+--- a/plugins/vise-menu/src/menu_ui.cpp
++++ b/plugins/vise-menu/src/menu_ui.cpp
+@@ -9,6 +9,7 @@
+ #include <algorithm>
+ #include <array>
+ #include <cmath>
++#include <iterator>
+ #include <cstdint>
+ #include <cstdio>
+ #include <mutex>
+@@ -1894,10 +1895,39 @@ void fill_banner_quad(ImDrawList* dl, const banner::Quad& q, ImU32 col) {
+     dl->AddConvexPolyFilled(p, 4, col);
+ }
+ 
++// The SUSPECT mark, an S of two halves: this is the upper one, clockwise, on a drawing of 108 by 61.6; the lower one is
++// the same turned half round.
++constexpr float kMarkWide = 108.0f;
++constexpr float kMarkHigh = 61.6f;
++constexpr float kMarkHalf[53][2] = {
++    {94.60f, 15.60f}, {38.40f, 15.60f}, {37.16f, 15.71f}, {35.95f, 16.01f}, {34.81f, 16.48f}, {33.76f, 17.07f},
++    {32.85f, 17.78f}, {32.11f, 18.55f}, {31.58f, 19.37f}, {31.30f, 20.20f}, {31.27f, 20.89f}, {31.45f, 21.50f},
++    {31.82f, 22.02f}, {32.38f, 22.43f}, {33.11f, 22.74f}, {34.02f, 22.93f}, {35.10f, 23.00f}, {59.60f, 23.00f},
++    {42.00f, 38.60f}, {24.30f, 38.60f}, {22.11f, 38.48f}, {20.04f, 38.11f}, {18.11f, 37.51f}, {16.33f, 36.70f},
++    {14.72f, 35.68f}, {13.28f, 34.48f}, {12.02f, 33.09f}, {10.97f, 31.53f}, {10.12f, 29.82f}, {9.51f, 27.98f},
++    {9.13f, 26.00f}, {9.00f, 23.90f}, {9.11f, 21.99f}, {9.43f, 20.12f}, {9.95f, 18.29f}, {10.66f, 16.50f},
++    {11.55f, 14.77f}, {12.59f, 13.09f}, {13.79f, 11.49f}, {15.13f, 9.96f}, {16.60f, 8.51f}, {18.19f, 7.15f},
++    {19.88f, 5.89f}, {21.66f, 4.73f}, {23.52f, 3.68f}, {25.45f, 2.74f}, {27.44f, 1.93f}, {29.47f, 1.26f},
++    {31.53f, 0.72f}, {33.62f, 0.32f}, {35.71f, 0.08f}, {37.80f, 0.00f}, {108.00f, 0.00f},
++};
++
++void draw_suspect_mark(ImDrawList* dl, ImVec2 at, float wide, ImU32 colour) {
++    const float s = wide / kMarkWide;
++    std::array<ImVec2, std::size(kMarkHalf)> half{};
++    for (const bool lower : {false, true}) {
++        for (std::size_t i = 0; i < half.size(); ++i) {
++            const float px = lower ? kMarkWide - kMarkHalf[i][0] : kMarkHalf[i][0];
++            const float py = lower ? kMarkHigh - kMarkHalf[i][1] : kMarkHalf[i][1];
++            half[i] = ImVec2(at.x + px * s, at.y + py * s);
++        }
++        dl->AddConcavePolyFilled(half.data(), static_cast<int>(half.size()), colour);
++    }
++}
++
+ // Editorial GTA-style header: deep theme dusk gradient, subtle horizon bloom,
+-// diagonal brushed-glass sheen, crisp recessed architectural frame + precision
+-// corner accents, centered VISE wordmark with flanked MOD MENU subhead, snug
+-// machined version tag, and luminous theme accent bottom rule.
++// diagonal brushed-glass sheen, the SUSPECT mark on a slanted field of the
++// theme's accent, the name and MOD MENU beside it, snug machined version tag,
++// and theme accent bottom rule.
+ void draw_vise_banner(ImDrawList* dl, float x, float y, float w, float h,
+                       const banner::BannerColors& tone, float bg_opacity,
+                       ImFont* title_font, ImFont* bold_font,
+@@ -1981,55 +2011,19 @@ void draw_vise_banner(ImDrawList* dl, float x, float y, float w, float h,
+         scale_alpha(IM_COL32(4, 6, 12, 96), op));
+     dl->PopClipRect();
+ 
+-    // 3. Outer framing outline, recessed inner architectural border, precision
+-    // corner ticks, and luminous bottom theme accent rule.
++    // 3. The theme's accent as a thin rule along the bottom, and the slanted field on the left with the mark on it.
+     const float accent_h = std::clamp(g.h * 0.024f, 1.5f, 2.5f);
+-    const float glow_h = std::clamp(g.h * 0.075f, 4.0f, 8.0f);
+-    dl->AddRectFilledMultiColor(
+-        ImVec2(g.x, span.y - accent_h - glow_h), ImVec2(span.x, span.y - accent_h),
+-        scale_alpha(imu(banner::with_alpha(tone.neon, 0)), op),
+-        scale_alpha(imu(banner::with_alpha(tone.neon, 0)), op),
+-        scale_alpha(imu(banner::with_alpha(tone.neon, 48)), op),
+-        scale_alpha(imu(banner::with_alpha(tone.neon, 48)), op));
+-
+-    // Crisp outer outline tying the banner to the menu frame.
+-    dl->AddRect(ImVec2(g.x + 0.5f, g.y + 0.5f), ImVec2(span.x - 0.5f, span.y - 0.5f),
+-                scale_alpha(imu(banner::with_alpha(tone.neon, 78)), punch), 0.0f, ImDrawFlags_None, 1.0f);
+-    // Razor-thin top specular highlight.
+-    dl->AddRectFilled(ImVec2(g.x + 1.0f, g.y + 1.0f), ImVec2(span.x - 1.0f, g.y + 2.0f),
+-                      scale_alpha(IM_COL32(255, 255, 255, 48), punch));
+-
+-    // Recessed inner architectural frame with delicate corner accent ticks.
+-    const float inset_x = snap_px(std::clamp(g.w * 0.026f, 6.0f, 10.0f));
+-    const float inset_y = snap_px(std::clamp(g.h * 0.075f, 5.0f, 8.0f));
+-    const float fx0 = g.x + inset_x;
+-    const float fy0 = g.y + inset_y;
+-    const float fx1 = span.x - inset_x;
+-    const float fy1 = span.y - accent_h - inset_y;
+-    if (fx1 - fx0 > 24.0f && fy1 - fy0 > 18.0f) {
+-        dl->AddRect(ImVec2(fx0 + 0.5f, fy0 + 0.5f), ImVec2(fx1 - 0.5f, fy1 - 0.5f),
+-                    scale_alpha(IM_COL32(255, 255, 255, 34), punch), 0.0f, ImDrawFlags_None, 1.0f);
+-
+-        // Precision 1.5px corner accent L-ticks on the inner frame (crisp, restrained).
+-        const float tick_len = snap_px(std::clamp(g.h * 0.11f, 7.0f, 11.0f));
+-        const float tick_w = 1.5f;
+-        const ImU32 tick_col = scale_alpha(imu(banner::with_alpha(tone.neon, 195)), punch);
+-        // Top-left
+-        dl->AddRectFilled(ImVec2(fx0, fy0), ImVec2(fx0 + tick_len, fy0 + tick_w), tick_col);
+-        dl->AddRectFilled(ImVec2(fx0, fy0), ImVec2(fx0 + tick_w, fy0 + tick_len), tick_col);
+-        // Bottom-left
+-        dl->AddRectFilled(ImVec2(fx0, fy1 - tick_w), ImVec2(fx0 + tick_len, fy1), tick_col);
+-        dl->AddRectFilled(ImVec2(fx0, fy1 - tick_len), ImVec2(fx0 + tick_w, fy1), tick_col);
+-        // Bottom-right
+-        dl->AddRectFilled(ImVec2(fx1 - tick_len, fy1 - tick_w), ImVec2(fx1, fy1), tick_col);
+-        dl->AddRectFilled(ImVec2(fx1 - tick_w, fy1 - tick_len), ImVec2(fx1, fy1), tick_col);
+-        // Top-right corner tick sits outside/below the version tag only if clear; keep top-right clean for badge.
+-    }
+-
+-    // Crisp bottom theme accent rule.
+     dl->AddRectFilled(ImVec2(g.x, span.y - accent_h), span, col(tone.neon, punch));
+-
+-    // 4. Typography: bold display "VISE" + tapered accent divider + flanked "MOD MENU".
++    const float field_w = snap_px(std::min(g.h * 1.22f, g.w * 0.36f));
++    const float lean = g.h * 0.36f;
++    const ImVec2 field[4] = {origin, ImVec2(g.x + field_w, g.y), ImVec2(g.x + field_w - lean, span.y), ImVec2(g.x, span.y)};
++    dl->AddConvexPolyFilled(field, 4, col(tone.neon, punch));
++    const float mark_w = (field_w - lean * 0.5f) * 0.72f;
++    const float mark_h = mark_w * kMarkHigh / kMarkWide;
++    draw_suspect_mark(dl, ImVec2(g.x + (field_w - lean * 0.5f - mark_w) * 0.5f, g.y + (g.h - mark_h) * 0.5f), mark_w,
++                      scale_alpha(IM_COL32(10, 20, 0, 255), punch));
++
++    // 4. Typography: the name, large, and MOD MENU in the accent under it.
+     float font_mul = 1.0f;
+     if (std::isfinite(text_scale) && std::isfinite(ui_scale) && ui_scale > 0.01f) {
+         font_mul = text_scale / ui_scale;
+@@ -2037,78 +2031,33 @@ void draw_vise_banner(ImDrawList* dl, float x, float y, float w, float h,
+     font_mul = std::clamp(std::isfinite(font_mul) ? font_mul : 1.0f, 0.50f, 1.85f);
+ 
+     if (title_font != nullptr) {
+-        float vise_px = g.h * 0.58f * font_mul;
+-        float vise_track = vise_px * 0.08f;
+-        const float max_title_w = g.w * 0.78f;
+-        for (int step = 0; step < 6; ++step) {
+-            const float vw = tracked_text_width(title_font, vise_px, "VISE", vise_track);
+-            const float vh = title_font->CalcTextSizeA(vise_px, FLT_MAX, 0.0f, "VISE").y;
+-            if (vw <= max_title_w && vh <= g.h * 0.64f) {
+-                break;
+-            }
+-            vise_px *= 0.90f;
+-            vise_track = vise_px * 0.08f;
+-            if (vise_px < 14.0f) {
+-                break;
+-            }
++        const char* name = "SUSPECT";
++        const float left = snap_px(g.x + field_w + g.h * 0.10f);
++        const float room = std::max(span.x - left - g.h * 0.12f, 1.0f);
++        float name_px = g.h * 0.46f * font_mul;
++        for (int step = 0; step < 10 && name_px > 12.0f && tracked_text_width(title_font, name_px, name, name_px * 0.04f) > room; ++step) {
++            name_px *= 0.93f;
+         }
+-        const float vise_w = tracked_text_width(title_font, vise_px, "VISE", vise_track);
+-        const float vise_h = title_font->CalcTextSizeA(vise_px, FLT_MAX, 0.0f, "VISE").y;
++        const float name_track = name_px * 0.04f;
++        const float name_h = title_font->CalcTextSizeA(name_px, FLT_MAX, 0.0f, name).y;
+ 
+         ImFont* sub_font = bold_font != nullptr ? bold_font : title_font;
+         const char* sub_label = "MOD MENU";
+-        const float sub_px = std::clamp(g.h * 0.165f * font_mul, 11.5f, 18.0f);
+-        const float sub_track = sub_px * 0.34f;
+-        const float sub_w = tracked_text_width(sub_font, sub_px, sub_label, sub_track);
++        const float sub_most = 18.0f * (std::isfinite(ui_scale) ? std::max(ui_scale, 1.0f) : 1.0f);
++        const float sub_px = std::clamp(g.h * 0.165f * font_mul, 11.5f, sub_most);
++        const float sub_track = sub_px * 0.24f;
+         const float sub_h = sub_font->CalcTextSizeA(sub_px, FLT_MAX, 0.0f, sub_label).y;
+ 
+-        const float rule_gap_top = std::max(1.5f, g.h * 0.022f);
+-        const float rule_gap_bot = std::max(2.5f, g.h * 0.036f);
+-        const float stack_h = vise_h + rule_gap_top + 1.0f + rule_gap_bot + sub_h;
+-        const float top_y = snap_px(g.y + (g.h - accent_h - stack_h) * 0.5f - g.h * 0.015f);
+-        const float title_x = snap_px(g.x + (g.w - vise_w) * 0.5f);
+-
+-        // Soft theme-tinted halo + crisp drop shadow + bright crisp white wordmark.
+-        const ImU32 drop = scale_alpha(IM_COL32(0, 0, 0, 195), punch);
+-        draw_tracked_text(dl, title_font, vise_px, title_x + 2.0f, top_y + 2.5f, drop, "VISE", vise_track);
+-        draw_tracked_text(dl, title_font, vise_px, title_x, top_y,
+-                          scale_alpha(IM_COL32(255, 255, 255, 255), punch), "VISE", vise_track);
+-
+-        // Fine tapered hairline centered beneath VISE with a crisp theme-colored center core.
+-        const float rule_y = snap_px(top_y + vise_h + rule_gap_top);
+-        const float rule_half = std::max(vise_w * 0.68f, g.w * 0.30f);
+-        const float core_half = std::min(rule_half * 0.28f, 26.0f);
+-        const ImU32 rule_mid = scale_alpha(IM_COL32(255, 255, 255, 145), punch);
+-        const ImU32 rule_end = IM_COL32(255, 255, 255, 0);
+-        dl->AddRectFilledMultiColor(ImVec2(cx - rule_half, rule_y), ImVec2(cx, rule_y + 1.0f),
+-                                    rule_end, rule_mid, rule_mid, rule_end);
+-        dl->AddRectFilledMultiColor(ImVec2(cx, rule_y), ImVec2(cx + rule_half, rule_y + 1.0f),
+-                                    rule_mid, rule_end, rule_end, rule_mid);
+-        dl->AddRectFilled(ImVec2(cx - core_half, rule_y), ImVec2(cx + core_half, rule_y + 1.0f),
+-                          scale_alpha(imu(banner::with_alpha(tone.neon, 220)), punch));
+-
+-        // Bold uppercase subtitle flanked by thin architectural wing hairlines.
+-        const float sub_x = snap_px(g.x + (g.w - sub_w) * 0.5f);
+-        const float sub_y = snap_px(rule_y + 1.0f + rule_gap_bot);
+-        const float sub_cy = snap_px(sub_y + sub_h * 0.5f);
+-        const float wing_gap = 8.0f;
+-        const float wing_len = std::min(std::max((sub_x - (fx0 + 10.0f) - wing_gap), 0.0f), g.w * 0.13f);
+-        if (wing_len >= 8.0f) {
+-            const ImU32 wing_near = scale_alpha(imu(banner::with_alpha(tone.neon, 165)), punch);
+-            const ImU32 wing_far = scale_alpha(imu(banner::with_alpha(tone.neon, 0)), punch);
+-            dl->AddRectFilledMultiColor(
+-                ImVec2(sub_x - wing_gap - wing_len, sub_cy),
+-                ImVec2(sub_x - wing_gap, sub_cy + 1.0f),
+-                wing_far, wing_near, wing_near, wing_far);
+-            dl->AddRectFilledMultiColor(
+-                ImVec2(sub_x + sub_w + wing_gap, sub_cy),
+-                ImVec2(sub_x + sub_w + wing_gap + wing_len, sub_cy + 1.0f),
+-                wing_near, wing_far, wing_far, wing_near);
++        const float gap = std::max(1.0f, g.h * 0.01f);
++        float top_y = snap_px(g.y + (g.h - accent_h - (name_h + gap + sub_h)) * 0.5f);
++        // A name that reaches the version badge starts below it: its capitals begin 17% down the line.
++        if (left + tracked_text_width(title_font, name_px, name, name_track) > g.badge.x0) {
++            top_y = std::max(top_y, snap_px(g.badge.y1 + 1.0f - name_px * 0.17f));
+         }
+-        draw_tracked_text(dl, sub_font, sub_px, sub_x + 1.0f, sub_y + 1.5f,
+-                          scale_alpha(IM_COL32(0, 0, 0, 155), punch), sub_label, sub_track);
+-        draw_tracked_text(dl, sub_font, sub_px, sub_x, sub_y,
+-                          scale_alpha(IM_COL32(242, 246, 252, 232), punch), sub_label, sub_track);
++        const float sub_y = snap_px(top_y + name_h + gap);
++        draw_tracked_text(dl, title_font, name_px, left + 1.0f, top_y + 1.5f, scale_alpha(IM_COL32(0, 0, 0, 170), punch), name, name_track);
++        draw_tracked_text(dl, title_font, name_px, left, top_y, scale_alpha(IM_COL32(246, 248, 245, 255), punch), name, name_track);
++        draw_tracked_text(dl, sub_font, sub_px, left + 1.0f, sub_y, col(tone.neon, punch), sub_label, sub_track);
+     }
+ 
+     // 5. Snug machined version badge in top-right (aligned to inner frame).
+diff --git a/plugins/vise-menu/src/menu_ui.hpp b/plugins/vise-menu/src/menu_ui.hpp
+index 116e5c5..6e9cbc5 100644
+--- a/plugins/vise-menu/src/menu_ui.hpp
++++ b/plugins/vise-menu/src/menu_ui.hpp
+@@ -28,12 +28,13 @@ struct ImFont;
+ namespace vise_menu {
+ 
+ enum class ThemeId : int {
+-    ClassicBlue = 0, // Iconic GTAVMenuBase royal blue banner + crisp white highlight
++    Suspect     = 0, // VIctory Suspect: near-black grounds and the green of its mark
+     ViceDusk    = 1, // Leonida sunset indigo-to-magenta gradient + cyan accent
+     Crimson     = 2, // Deep GTA red banner
+     Emerald     = 3, // Franklin green-inspired banner
+     Midnight    = 4, // Matte charcoal + gold accent
+-    Count       = 5,
++    ClassicBlue = 5, // Iconic GTAVMenuBase royal blue banner + crisp white highlight
++    Count       = 6,
+ };
+ 
+ enum class MenuSoundEvent {
+@@ -150,7 +151,7 @@ inline constexpr std::array<float, 4> kMenuOpacityPresets = {
+ }
+ 
+ struct MenuSettings {
+-    int theme = static_cast<int>(ThemeId::ClassicBlue);
++    int theme = static_cast<int>(ThemeId::Suspect);
+     float pos_x = 0.024f;
+     float pos_y = 0.036f;
+     float width = 0.225f; // Classic GTAVMenuBase 22.5% screen width
+diff --git a/plugins/vise-menu/src/menu_zh_extra.inl b/plugins/vise-menu/src/menu_zh_extra.inl
+index 9de2219..afa01c2 100644
+--- a/plugins/vise-menu/src/menu_zh_extra.inl
++++ b/plugins/vise-menu/src/menu_zh_extra.inl
+@@ -1514,8 +1514,8 @@
+         {"Active Luau Scripts", "运行中的 Luau 脚本"},
+         {"Active scripts in scripts/ out of vise-luau's 8-script limit.", "显示运行中的脚本数量及其上限。"},
+         {"Active gamepad controller & input backend (dynamic SDL3 PlayStation or Xbox XInput).", "显示当前使用的手柄和输入方式。"},
+-        {"VISE Menu Build", "VISE 菜单版本"},
+-        {"Loaded plugin version and target GTA VI build.", "显示插件及其适配的游戏版本。"},
++        {"SUSPECT Menu Build", "SUSPECT 菜单版本"},
++        {"SUSPECT Menu is VISE Menu by letilav0 (MIT) with VIctory Suspect's name and colours. Loaded version and target GTA VI build.", "SUSPECT 菜单即 letilav0 的 VISE 菜单（MIT），采用 VIctory Suspect 的名称与配色。显示插件及其适配的游戏版本。"},
+         {"Log Full Telemetry Snapshot", "记录完整遥测快照"},
+         {"Writes a crisp one-line telemetry summary (protagonist, XYZ, region, vehicle, wanted, radio, Luau) to vise.log.", "向日志写入一行当前遥测数据摘要。"},
+         {"LOG", "记录"},
+diff --git a/plugins/vise-menu/src/trainer.cpp b/plugins/vise-menu/src/trainer.cpp
+index 3de8595..9c3c540 100644
+--- a/plugins/vise-menu/src/trainer.cpp
++++ b/plugins/vise-menu/src/trainer.cpp
+@@ -18106,8 +18106,8 @@ MenuPage Trainer::build_live_diagnostics_page() {
+             ctrl_right));
+     }
+     p.rows.push_back(make_action(
+-        "VISE Menu Build",
+-        "Loaded plugin version and target GTA VI build.",
++        "SUSPECT Menu Build",
++        "SUSPECT Menu is VISE Menu by letilav0 (MIT) with VIctory Suspect's name and colours. Loaded version and target GTA VI build.",
+         {},
+         kViseMenuBuildInfo));
+ 
+@@ -18589,7 +18589,7 @@ MenuPage Trainer::build_settings_page() {
+     }
+ 
+     p.rows.push_back(make_choice("Theme", "Switches header banner and accent color palette.",
+-        {"Classic Blue", "Vice Dusk", "Crimson", "Emerald", "Midnight"}, cfg.theme,
++        {"Suspect", "Vice Dusk", "Crimson", "Emerald", "Midnight", "Classic Blue"}, cfg.theme,
+         [this](int idx) {
+             auto s = menu_settings();
+             s.theme = idx;
+diff --git a/plugins/vise-menu/tests/menu_ui_tests.cpp b/plugins/vise-menu/tests/menu_ui_tests.cpp
+index f7441aa..94bec2d 100644
+--- a/plugins/vise-menu/tests/menu_ui_tests.cpp
++++ b/plugins/vise-menu/tests/menu_ui_tests.cpp
+@@ -4336,7 +4336,7 @@ void test_menu_settings_and_bookmarks() {
+         write_raw("{\"version\": 1, \"ui\": {\"theme\": 2, \"pos_x\": 0.05");
+         MenuSettingsStore s_trunc(corrupt_file);
+         CHECK(!s_trunc.load());
+-        CHECK(s_trunc.data().ui.theme == static_cast<int>(ThemeId::ClassicBlue));
++        CHECK(s_trunc.data().ui.theme == static_cast<int>(ThemeId::Suspect));
+         CHECK(s_trunc.bookmarks().empty());
+ 
+         // Garbage bytes
+@@ -4353,7 +4353,7 @@ void test_menu_settings_and_bookmarks() {
+         // Missing file
+         MenuSettingsStore s_missing(temp_root / L"does-not-exist.json");
+         CHECK(!s_missing.load());
+-        CHECK(s_missing.data().ui.theme == static_cast<int>(ThemeId::ClassicBlue));
++        CHECK(s_missing.data().ui.theme == static_cast<int>(ThemeId::Suspect));
+     }
+ 
+     // 5. Max bookmark cap (64), non-finite rejection, and delete operations.
+@@ -4572,7 +4572,7 @@ void test_menu_settings_and_bookmarks() {
+         const MenuRow* r_wanted = find_row(diag_page, "Wanted Level");
+         const MenuRow* r_radio  = find_row(diag_page, "Active Radio Station");
+         const MenuRow* r_luau   = find_row(diag_page, "Active Luau Scripts");
+-        const MenuRow* r_build  = find_row(diag_page, "VISE Menu Build");
++        const MenuRow* r_build  = find_row(diag_page, "SUSPECT Menu Build");
+         const MenuRow* r_log    = find_row(diag_page, "Log Full Telemetry Snapshot");
+         const MenuRow* r_savebm = find_row(diag_page, "Save Current Spot to Bookmarks");
+ 
+@@ -4666,12 +4666,12 @@ void test_menu_settings_and_bookmarks() {
+         bm_row2->on_secondary();
+         CHECK(trainer2.custom_bookmarks().empty());
+ 
+-        // Reset Settings to Defaults restores ClassicBlue & Speedometer Off.
++        // Reset Settings to Defaults restores Suspect & Speedometer Off.
+         const MenuPage s2_reset_page = trainer2.build_page("settings");
+         const MenuRow* s2_reset = find_row(s2_reset_page, "Reset Settings to Defaults");
+         CHECK(s2_reset != nullptr && s2_reset->on_activate);
+         s2_reset->on_activate();
+-        CHECK(trainer2.menu_settings().theme == static_cast<int>(ThemeId::ClassicBlue));
++        CHECK(trainer2.menu_settings().theme == static_cast<int>(ThemeId::Suspect));
+ 
+         trainer.detach_host();
+     }
+diff --git a/plugins/vise-menu/tests/portable_logic_tests.cpp b/plugins/vise-menu/tests/portable_logic_tests.cpp
+index 9ef09d3..9593e0f 100644
+--- a/plugins/vise-menu/tests/portable_logic_tests.cpp
++++ b/plugins/vise-menu/tests/portable_logic_tests.cpp
+@@ -5286,7 +5286,7 @@ void test_menu_chrome_studio() {
+         CHECK(chrome.toggle_on.fill.r == src.toggle_on.r);
+         CHECK(chrome.slider_fill.fill.b == src.accent.b);
+     }
+-    CHECK(derive_menu_chrome(theme_palette(99)).row_selected.border.r == theme_classic().accent.r);
++    CHECK(derive_menu_chrome(theme_palette(99)).row_selected.border.r == vise_menu::banner::theme_suspect().accent.r);
+ 
+     vise_menu::chrome::ChromeKnobs lifted{};
+     lifted.accent_lift = 1.0f;
+diff --git a/plugins/vise-menu/tests/render_preview.cpp b/plugins/vise-menu/tests/render_preview.cpp
+index 36c87d4..7377ceb 100644
+--- a/plugins/vise-menu/tests/render_preview.cpp
++++ b/plugins/vise-menu/tests/render_preview.cpp
+@@ -32,16 +32,17 @@
+ 
+ namespace {
+ 
+-constexpr UINT kWidth = 1280;
+-constexpr UINT kHeight = 720;
++UINT kWidth = 1280; // --size changes both
++UINT kHeight = 720;
+ constexpr int kThemeCount = static_cast<int>(vise_menu::ThemeId::Count);
+ 
+ constexpr const char* kThemeNames[kThemeCount] = {
+-    "Classic Blue",
++    "Suspect",
+     "Vice Dusk",
+     "Crimson",
+     "Emerald",
+     "Midnight",
++    "Classic Blue",
+ };
+ 
+ #pragma pack(push, 1)
+@@ -104,6 +105,19 @@ bool parse_theme_arg(const char* raw, int& out_theme) noexcept {
+     return false;
+ }
+ 
++bool parse_size_arg(const char* raw) noexcept {
++    unsigned width = 0;
++    unsigned height = 0;
++    char rest = '\0';
++    if (!raw || sscanf_s(raw, "%ux%u%c", &width, &height, &rest, 1u) != 2 ||
++        width < 640 || width > 7680 || height < 360 || height > 4320) {
++        return false;
++    }
++    kWidth = width;
++    kHeight = height;
++    return true;
++}
++
+ std::wstring utf8_to_wide(const std::string& s) {
+     if (s.empty()) {
+         return {};
+@@ -361,7 +375,7 @@ vise_menu::MenuPage build_sample_page(const std::string& menu_id, int theme_inde
+         vise_menu::MenuRow r{};
+         r.kind = vise_menu::RowKind::Choice;
+         r.label = "Menu Theme";
+-        r.choices = {"Classic Blue", "Vice Dusk", "Crimson", "Emerald", "Midnight"};
++        r.choices = {"Suspect", "Vice Dusk", "Crimson", "Emerald", "Midnight", "Classic Blue"};
+         r.choice_index = theme_index;
+         r.description = "Select header banner gradient and accent color palette.";
+         page.rows.push_back(std::move(r));
+@@ -380,8 +394,8 @@ vise_menu::MenuPage build_sample_page(const std::string& menu_id, int theme_inde
+ 
+ void print_usage(const char* argv0) {
+     std::fprintf(stderr,
+-                 "Usage: %s [--theme <0..4>] [--out <path.png|path.bmp>]\n"
+-                 "Themes: 0=Classic Blue, 1=Vice Dusk, 2=Crimson, 3=Emerald, 4=Midnight\n",
++                 "Usage: %s [--theme <0..5>] [--size <width>x<height>] [--out <path.png|path.bmp>]\n"
++                 "Themes: 0=Suspect, 1=Vice Dusk, 2=Crimson, 3=Emerald, 4=Midnight, 5=Classic Blue\n",
+                  argv0 ? argv0 : "render_preview");
+ }
+ 
+@@ -389,7 +403,7 @@ void print_usage(const char* argv0) {
+ 
+ int main(int argc, char** argv) {
+     std::string out_path = "F:\\temp\\vise_menu_preview.png";
+-    int theme_index = static_cast<int>(vise_menu::ThemeId::ClassicBlue);
++    int theme_index = static_cast<int>(vise_menu::ThemeId::Suspect);
+ 
+     for (int i = 1; i < argc; ++i) {
+         const std::string_view arg(argv[i]);
+@@ -411,6 +425,13 @@ int main(int argc, char** argv) {
+                 print_usage(argv[0]);
+                 return 1;
+             }
++        } else if (arg == "--size") {
++            if (i + 1 >= argc || !parse_size_arg(argv[i + 1])) {
++                std::fprintf(stderr, "Invalid --size value (expected <width>x<height>)\n");
++                print_usage(argv[0]);
++                return 1;
++            }
++            ++i;
+         } else if (arg == "--theme") {
+             if (i + 1 >= argc || !parse_theme_arg(argv[i + 1], theme_index)) {
+                 std::fprintf(stderr, "Invalid --theme value (expected 0..%d)\n", kThemeCount - 1);
+@@ -537,7 +558,7 @@ int main(int argc, char** argv) {
+     const auto length = GetEnvironmentVariableA("VISE_TEST_FILTER", filter, sizeof(filter));
+     if (preview && length && length < sizeof(filter)) ui.set_filter_text(filter);
+     ui.push_toast(
+-        std::string("VISE Menu Loaded  |  Theme: ") + kThemeNames[theme_index],
++        std::string("SUSPECT Menu Loaded  |  Theme: ") + kThemeNames[theme_index],
+         3.0);
+ 
+     vise_menu::HudState hud{};
+diff --git a/plugins/vise-mnk/src/mnk_config.hpp b/plugins/vise-mnk/src/mnk_config.hpp
+index 88540e7..5af71f7 100644
+--- a/plugins/vise-mnk/src/mnk_config.hpp
++++ b/plugins/vise-mnk/src/mnk_config.hpp
+@@ -410,7 +410,7 @@ inline std::filesystem::path resolve_base_dir(const std::filesystem::path& plugi
+ }
+ 
+ // Signals that the host runner already provides native 1:1 PC mouse & keyboard
+-// (LarpCity, CNF-Larp, LARPSLOP, VODKA, VictoryBogdy, Tequila, NERR, PengVIn, …).
++// (LarpCity, CNF-Larp, LARPSLOP, VODKA, Tequila, NERR, PengVIn, …).
+ // On such runners, vise-mnk starts in standby (disabled, zero Raw Input hook,
+ // no ShowCursor / ClipCursor) unless the user explicitly opts in with
+ // `enabled = 1` or `force_enable = 1` in vise-mnk.ini.
+@@ -488,10 +488,11 @@ namespace detail {
+         return nullptr;
+     }
+ 
+-    // Longer names first so "victorybogdy" is not reported as "victory" or "bogdy".
+-    for (const char* runner : {"victorybogdy", "oceandrive", "kittygasm", "kelvaroq", "scarlett",
++    // A name counts alone or before a separator or a digit, so the order does not matter.
++    // VIctory Suspect (victory-suspect.exe) is met by "victory".
++    for (const char* runner : {"oceandrive", "kittygasm", "kelvaroq", "scarlett",
+                                "victory", "pengvin", "tequila", "gimzzy", "minixs",
+-                               "darner", "thanos", "vodka", "dilih", "bogdy", "jaxe",
++                               "darner", "thanos", "vodka", "dilih", "jaxe",
+                                "nerr", "vice"}) {
+         const std::string_view token(runner);
+         if (stem == token) {
+@@ -514,9 +515,9 @@ namespace detail {
+         stem.find("_larp") != std::string_view::npos) {
+         return "larp";
+     }
+-    // Embedded in a compound module or folder (BogdyMenu.asi, PengVIn, notpengvin).
++    // Embedded in a compound module or folder (PengVIn, notpengvin).
+     // "victory" is intentionally not a substring: "revictory" must stay active.
+-    for (const char* embedded : {"victorybogdy", "bogdy", "tequila", "pengvin"}) {
++    for (const char* embedded : {"tequila", "pengvin"}) {
+         if (stem.find(embedded) != std::string_view::npos) {
+             return embedded;
+         }
+@@ -581,7 +582,7 @@ namespace detail {
+ 
+ // Leaf names from the executable's directory upward (the exe filename itself is
+ // not included). Callers pass this as NativeMnkRunnerProbe::directory_hints so
+-// a renamed binary inside a Bogdy / Tequila / NERR / PengVIn tree still matches.
++// a renamed binary inside a Tequila / NERR / PengVIn tree still matches.
+ [[nodiscard]] inline std::string native_mnk_directory_hints(const std::filesystem::path& exe_or_dir) {
+     std::filesystem::path dir = exe_or_dir;
+     if (!dir.empty() && dir.has_parent_path()) {
+@@ -609,7 +610,7 @@ namespace detail {
+ }
+ 
+ // Marker files that mean the runner (or a native MnK pack beside it) already
+-// owns mouse-look. bindings.ini is Victory / VictoryBogdy / CNF. controls.ini
++// owns mouse-look. bindings.ini is Victory / CNF. controls.ini
+ // is the Larp family. truekeys.ini is the truekeys native MnK install.
+ [[nodiscard]] inline NativeMnkMarkerHits scan_native_mnk_markers(const std::filesystem::path& dir) {
+     NativeMnkMarkerHits hits{};
+diff --git a/plugins/vise-mnk/src/plugin_entry.cpp b/plugins/vise-mnk/src/plugin_entry.cpp
+index 08deaee..cb3ac5d 100644
+--- a/plugins/vise-mnk/src/plugin_entry.cpp
++++ b/plugins/vise-mnk/src/plugin_entry.cpp
+@@ -102,7 +102,7 @@ std::filesystem::path current_module_dir() {
+ }
+ 
+ // Basenames of modules loaded in this process. A renamed runner exe still
+-// standbys when bogdy / tequila / nerr / pengvin (or another native-MnK
++// standbys when tequila / nerr / pengvin (or another native-MnK
+ // runner) shows up as a loaded module.
+ std::string collect_process_module_names() {
+     std::string names;
+@@ -1266,7 +1266,7 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* host, vise_plugin_info_v1* info) {
+         }
+ 
+         // Detect runners that already provide native 1:1 PC mouse & keyboard
+-        // (LarpCity, CNF-Larp, LARPSLOP, VODKA, VictoryBogdy, Tequila, NERR, PengVIn)
++        // (LarpCity, CNF-Larp, LARPSLOP, VODKA, Tequila, NERR, PengVIn)
+         // and start in standby with zero Raw Input registration unless the user
+         // explicitly set `enabled = 1` or `force_enable = 1` in vise-mnk.ini.
+         std::string host_exe_name;
+diff --git a/plugins/vise-mnk/tests/mnk_tests.cpp b/plugins/vise-mnk/tests/mnk_tests.cpp
+index 3095dc2..38c3fd3 100644
+--- a/plugins/vise-mnk/tests/mnk_tests.cpp
++++ b/plugins/vise-mnk/tests/mnk_tests.cpp
+@@ -1102,19 +1102,16 @@ void test_modern_native_runners_and_standby_hooks() {
+             true, NativeMnkRunnerProbe{exe, false, false}));
+     }
+ 
+-    // VictoryBogdy: hyphenated exe, compound exe, and the short name.
++    // Hyphenated exe, VIctory Suspect's among them.
+     EXPECT(vise_mnk::should_auto_standby_for_native_runner(
+         false, NativeMnkRunnerProbe{"victory-amd.exe", false, false}, &reason));
+     EXPECT(reason_is(reason, "victory"));
+     EXPECT(vise_mnk::should_auto_standby_for_native_runner(
+-        false, NativeMnkRunnerProbe{"VIctoryBogdy.exe", false, false}, &reason));
+-    EXPECT(reason_is(reason, "victorybogdy"));
+-    EXPECT(vise_mnk::should_auto_standby_for_native_runner(
+-        false, NativeMnkRunnerProbe{"bogdy.exe", false, false}, &reason));
+-    EXPECT(reason_is(reason, "bogdy"));
++        false, NativeMnkRunnerProbe{"victory-suspect.exe", false, false}, &reason));
++    EXPECT(reason_is(reason, "victory"));
+     EXPECT(vise_mnk::should_auto_standby_for_native_runner(
+-        false, NativeMnkRunnerProbe{"BogdyMenu.asi", false, false}, &reason));
+-    EXPECT(reason_is(reason, "bogdy"));
++        false, NativeMnkRunnerProbe{"C:\\Games\\VIctorySuspect\\engine\\victory-suspect-znver5.exe", false, false}, &reason));
++    EXPECT(reason_is(reason, "victory"));
+ 
+     // Tequila, NERR, PengVIn, including version and case variants.
+     for (const char* exe : {"tequila.exe", "Tequila-2.exe", "tequila_v3.exe",
+@@ -1135,9 +1132,6 @@ void test_modern_native_runners_and_standby_hooks() {
+     EXPECT(reason_is(reason, "pengvin"));
+ 
+     // Renamed executable: directory components and loaded modules still match.
+-    EXPECT(vise_mnk::should_auto_standby_for_native_runner(
+-        false, NativeMnkRunnerProbe{"D:\\Games\\VIctoryBogdy\\bin\\renamed.exe", false, false}, &reason));
+-    EXPECT(reason_is(reason, "victorybogdy"));
+     EXPECT(vise_mnk::should_auto_standby_for_native_runner(
+         false, NativeMnkRunnerProbe{"/opt/Tequila/bin/custom", false, false}, &reason));
+     EXPECT(reason_is(reason, "tequila"));
+@@ -1150,9 +1144,9 @@ void test_modern_native_runners_and_standby_hooks() {
+ 
+     NativeMnkRunnerProbe mod_probe{};
+     mod_probe.exe_name = "renamed.exe";
+-    mod_probe.module_names = "kernel32.dll\nBogdyMenu.asi\nuser32.dll";
++    mod_probe.module_names = "kernel32.dll\nnotpengvin.asi\nuser32.dll";
+     EXPECT(vise_mnk::should_auto_standby_for_native_runner(false, mod_probe, &reason));
+-    EXPECT(reason_is(reason, "bogdy"));
++    EXPECT(reason_is(reason, "pengvin"));
+ 
+     mod_probe.module_names = "tequila.dll";
+     EXPECT(vise_mnk::should_auto_standby_for_native_runner(false, mod_probe, &reason));
+@@ -1163,20 +1157,20 @@ void test_modern_native_runners_and_standby_hooks() {
+     EXPECT(reason_is(reason, "nerr"));
+ 
+     mod_probe.module_names = {};
+-    mod_probe.directory_hints = "bin\nVIctoryBogdy\nGames";
++    mod_probe.directory_hints = "bin\nPengVIn\nGames";
+     EXPECT(vise_mnk::should_auto_standby_for_native_runner(false, mod_probe, &reason));
+-    EXPECT(reason_is(reason, "victorybogdy"));
++    EXPECT(reason_is(reason, "pengvin"));
+ 
+-    const auto synthetic = std::filesystem::path("Games") / "VIctoryBogdy" / "bin" / "renamed.exe";
++    const auto synthetic = std::filesystem::path("Games") / "PengVIn" / "bin" / "renamed.exe";
+     const std::string walked = vise_mnk::native_mnk_directory_hints(synthetic);
+-    EXPECT(walked.find("VIctoryBogdy") != std::string::npos);
++    EXPECT(walked.find("PengVIn") != std::string::npos);
+     NativeMnkRunnerProbe walked_probe{};
+     walked_probe.exe_name = "renamed.exe";
+     walked_probe.directory_hints = walked;
+     EXPECT(vise_mnk::should_auto_standby_for_native_runner(false, walked_probe, &reason));
+-    EXPECT(reason_is(reason, "victorybogdy"));
++    EXPECT(reason_is(reason, "pengvin"));
+ 
+-    // bindings.ini (VictoryBogdy / CNF) and other native MnK markers, even if the exe was renamed.
++    // bindings.ini (Victory / CNF) and other native MnK markers, even if the exe was renamed.
+     NativeMnkRunnerProbe marker_probe{};
+     marker_probe.exe_name = "gta6_host.exe";
+     marker_probe.has_bindings_ini = true;
+@@ -1203,7 +1197,7 @@ void test_modern_native_runners_and_standby_hooks() {
+     EXPECT(reason == nullptr);
+ 
+     // `enabled = 1` and `force_enable = 1` both opt out of auto-standby.
+-    for (const char* exe : {"victory-amd.exe", "VIctoryBogdy.exe", "bogdy.exe",
++    for (const char* exe : {"victory-amd.exe", "victory-suspect.exe",
+                             "tequila.exe", "nerr.exe", "PengVIn.exe"}) {
+         bool enabled_explicit = false;
+         const auto enabled_cfg = vise_mnk::parse_config_text(
+@@ -1227,7 +1221,7 @@ void test_modern_native_runners_and_standby_hooks() {
+         "[vise-mnk]\nenabled = 0\nforce_enable = 1\n", &explicit_flag);
+     EXPECT(explicit_flag && force_after_off.enabled);
+     EXPECT(!vise_mnk::should_auto_standby_for_native_runner(
+-        explicit_flag && force_after_off.enabled, NativeMnkRunnerProbe{"bogdy.exe", false, false}));
++        explicit_flag && force_after_off.enabled, NativeMnkRunnerProbe{"victory-suspect.exe", false, false}));
+ 
+     explicit_flag = false;
+     const auto force_before_off = vise_mnk::parse_config_text(

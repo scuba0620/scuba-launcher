@@ -1,0 +1,128 @@
+/* SUSPECT motion. The existing buttons and native form controls keep their semantics. */
+.seg[data-motion] {
+  --motion-ease:cubic-bezier(.22,.85,.25,1.08);
+  position:relative; isolation:isolate; border-radius:999px; padding:3px;
+  touch-action:pan-y; user-select:none; background:#0d0f11;
+}
+.seg[data-motion]::before {
+  content:""; position:absolute; z-index:0; pointer-events:none; opacity:0;
+  top:var(--thumb-top,3px); left:var(--thumb-left,3px);
+  width:var(--thumb-width,0px); height:var(--thumb-height,0px);
+  border-radius:999px; background:var(--green,#aef532);
+  box-shadow:inset 0 1px 0 #ffffff60,0 1px 4px #0005;
+  transition:left .29s var(--motion-ease),top .25s ease,width .28s var(--motion-ease),height .23s ease,opacity .12s;
+}
+.seg[data-motion][data-selected]::before {opacity:1}
+.seg[data-motion][data-initial]::before,.seg[data-motion][data-initial] button {transition:none!important}
+.seg[data-motion] button,.seg[data-motion] button.def[aria-pressed=true],
+.seg[data-motion] button[aria-pressed=true] {
+  position:relative; z-index:1; background:transparent; color:var(--text2,#c4cad2);
+  font-weight:550; border-radius:999px; transition:color .12s; padding:4px 13px;
+  touch-action:pan-y; cursor:pointer;
+}
+.seg[data-motion][data-selected]:not(:has(button:enabled))::before {opacity:.45}
+.seg[data-motion] button:not([data-highlight]):hover { color:var(--text,#fff);background:#ffffff09 }
+.seg[data-motion] button[data-highlight],
+.seg[data-motion] button[aria-pressed=true][data-highlight],
+.seg[data-motion] button.def[aria-pressed=true][data-highlight] {color:var(--ink,#0b1500);cursor:grab}
+.seg[data-motion].is-tracking button {cursor:grabbing;transition:none}
+.seg[data-motion].is-tracking::before {transition:width .11s ease,height .1s ease}
+.seg[data-motion] button:focus-visible {outline:2px solid #fff; outline-offset:0}
+.seg[data-motion] button:disabled {opacity:.5; cursor:not-allowed}
+select:not([multiple]) {border-radius:8px;transition:box-shadow .16s ease,border-color .16s ease;cursor:pointer}
+select:not([multiple]):focus-visible,select:not([multiple]):open {border-color:var(--green,#aef532);outline:none;box-shadow:0 0 0 3px #aef53220}
+@supports (appearance:base-select) and selector(select::picker(select)) {
+  select:not([multiple]):not([size]),select:not([multiple]):not([size])::picker(select) { appearance:base-select; }
+  select:not([multiple]):not([size]) {align-items:center;gap:14px}
+  select:not([multiple]):not([size])::picker-icon {
+    content:""; width:max(7px,.46em); height:max(7px,.46em); border-right:max(1.75px,.1em) solid currentColor; border-bottom:max(1.75px,.1em) solid currentColor;
+    margin-inline:5px 3px; flex-shrink:0; transform:translateY(-2px) rotate(45deg);
+    transition:transform .23s ease,color .2s ease;
+  }
+  select:not([multiple]):not([size]):open::picker-icon {transform:translateY(2px) rotate(225deg);color:var(--green,#aef532)}
+  select:not([multiple]):not([size])::picker(select) {
+    background:linear-gradient(#17191c,#101214); color:#d3d6d9; border:1px solid #ffffff1f; padding:5px;
+    margin-block:6px; border-radius:12px; box-shadow:0 18px 46px #000b;
+    max-block-size:min(47vh,432px); overflow:auto; overscroll-behavior:contain;
+    scrollbar-width:thin; scrollbar-color:#ffffff38 transparent;
+    /* Its right side on the control's, which is the page's; upwards when it does not fit below. */
+    position-area:self-block-end span-self-inline-start; position-try-order:normal;
+    position-try-fallbacks:self-block-start span-self-inline-start,self-block-end span-self-inline-end,self-block-start span-self-inline-end;
+  }
+  select:not([multiple]):not([size]):open::picker(select) {animation:suspect-picker-in .17s cubic-bezier(.22,.8,.25,1) both}
+  select:not([multiple]):not([size]) option {direction:inherit;text-align:start;padding:4px 12px;min-height:29px;border-radius:7px;cursor:pointer;gap:14px;white-space:normal;transition:background-color .12s,color .12s}
+  select:not([multiple]):not([size]) option:checked {background:#b9f52914;color:#fff;font-weight:600}
+  select:not([multiple]):not([size]) option:is(:hover,:focus-visible) {background:#ffffff12;color:#fff;outline:0}
+  select:not([multiple]):not([size]) option:checked:is(:hover,:focus-visible) {background:#b9f52920}
+  select:not([multiple]):not([size]) option::checkmark {order:1;margin-inline-start:auto;color:var(--green,#aef532)}
+}
+@keyframes suspect-picker-in {
+  from {opacity:0;transform:scale(.985,.97)}
+  to {opacity:1;transform:none}
+}
+@media (prefers-reduced-motion: reduce){
+  .seg[data-motion]::before,.seg[data-motion] button,select:not([multiple]),select::picker-icon {transition:none!important}
+  select:not([multiple]):not([size]):open::picker(select) {animation:none!important}
+}
+@media (forced-colors:active) { .seg[data-motion] button[data-highlight]{outline:2px solid Highlight} }
+/* Compact trigger. The open list may be wider than its selected value. */
+select:not([multiple]):not([size]) {
+  box-sizing:border-box; min-inline-size:0; max-inline-size:100%;
+  inline-size:fit-content; width:fit-content; padding-inline:11px 12px;
+}
+@supports (field-sizing:content) {
+  select:not([multiple]):not([size]) { field-sizing:content; width:auto; inline-size:auto; }
+}
+@supports (appearance:base-select) and selector(select::picker(select)) {
+  select:not([multiple]):not([size]) {
+    display:inline-flex; align-items:center; justify-content:space-between;
+    justify-self:end; gap:13px;
+  }
+  select:not([multiple]):not([size])::picker-icon {margin-inline:auto 1px}
+  select:not([multiple]):not([size])::picker(select) {
+    min-inline-size:anchor-size(width); inline-size:max-content; max-inline-size:calc(100vw - 28px);
+  }
+}
+/* Compact, content-sized controls in forms, option panels and the language menu. */
+.form select:not([multiple]):not([size]),select.nav-lang:not([multiple]):not([size]) {
+  inline-size:fit-content; width:fit-content; justify-self:start; max-width:100%;
+}
+select.nav-lang:not([multiple]):not([size]) {
+  align-self:flex-start; max-inline-size:calc(100% - 8px); text-overflow:ellipsis;
+}
+@supports(field-sizing:content) {
+  .form select:not([multiple]):not([size]),select.nav-lang:not([multiple]):not([size]) { width:auto;inline-size:auto; }
+}
+.form .field,.form label,.opt>*,.card,.opt .name { min-width:0; }
+.form .field .seg {justify-self:start}
+.seg[data-motion] { max-width:100%; align-content:start; }
+.seg[data-motion][data-multi] {border-radius:17px}
+.seg[data-motion] button { max-width:100%; overflow-wrap:anywhere; }
+.panel:not(.dashboard .panel,.g-scroll .panel),.dialog,.callout {border-radius:15px}
+.card {border-radius:10px}
+.btn,input[type="text"],input[type="number"] {border-radius:8px}
+.card,.btn,.switch,.switch::after,nav button,.suspect-social button {
+  transition-property:background-color,border-color,box-shadow,transform,color;
+  transition-duration:.2s;transition-timing-function:cubic-bezier(.22,.85,.25,1);
+}
+.btn:not(:disabled):active,.card:not(:disabled):active {transform:scale(.982)}
+.card[aria-pressed=true]{box-shadow:inset 0 0 0 .5px var(--green)}
+.switch {background:#35393c}
+.switch:checked {background:var(--green)}
+.switch::after {transition:transform .26s cubic-bezier(.2,.8,.25,1.14),background-color .16s}
+nav button {border-radius:10px}
+nav button[aria-current="page"]::before {top:7px;bottom:7px;border-radius:4px}
+.dialog {animation:suspect-dialog .22s cubic-bezier(.22,.85,.25,1) both}
+@keyframes suspect-dialog {from{opacity:0;transform:translateY(7px) scale(.972)}to{opacity:1;transform:none}}
+@media(max-width:1040px){
+  nav {padding-inline:6px;overflow-x:hidden;scrollbar-width:thin}
+  nav button {padding:10px 6px}
+  nav button[aria-current="page"]::before {left:-4px}
+  nav .nav-lang:not([multiple]):not([size]) { display:none }
+  main{padding-inline:24px}
+}
+@media (prefers-reduced-motion:reduce) {
+  .dialog,.switch::after, .btn,.card,nav button {animation:none!important;transition:none!important}
+}
+/* The mouse's trail (trail.js): over everything, and nothing to the clicks. */
+#trail {position:fixed;inset:0;width:100%;height:100%;z-index:2000;pointer-events:none}

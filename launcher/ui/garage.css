@@ -1,0 +1,193 @@
+/* SUSPECT garage. Photographs and wordmarks from the supplied 16:10 boards. */
+:root{--accent:#bcf72e;--gx:4.35vw;--foot:max(43px,6.6vh);--gtext:clamp(15px,min(1.59vw,2.52vh),27px)}
+body:not(.vs-play){background:#090909;color:#fafafa}
+body:not(.vs-play) .titlebar::after{background:#ffffffa1}
+body:not(.vs-play) main{padding:0;overflow:hidden;scrollbar-gutter:auto}
+body:not(.vs-play) main>.page{position:relative;height:100%;margin:0;max-width:none;animation:none;isolation:isolate}
+.g-art{position:absolute;inset:0 0 var(--foot) var(--start);z-index:-1;overflow:hidden;pointer-events:none;animation:garage-in .32s ease-out both}
+/* The last rows of some of the pictures are a light line: they stay outside. */
+.g-art img{height:100.5%;width:100%;object-fit:cover;object-position:center;mask-image:linear-gradient(to right,transparent,#000 17%)}
+@keyframes garage-in{from{opacity:.55}to{opacity:1}}
+.g-inner{position:absolute;top:6.4vh;bottom:calc(var(--foot) + 2.8vh);left:var(--gx);width:min(44vw,82vh);display:flex;flex-direction:column;align-items:stretch;min-height:0}
+.g-title{display:flex;align-items:center;margin:0 0 1.6vh -0.75vw;padding:0;height:8.66vh;flex:none;letter-spacing:-.04em}
+.g-title img{height:100%;max-width:51vw;object-fit:contain;object-position:left;mask-image:linear-gradient(to right,#000 95%,#000 99%,transparent);pointer-events:none}
+.g-title span{display:inline-block;font:italic 1000 min(4.8vw,7.8vh)/1 'Arial Black','Segoe UI Black',sans-serif;transform:skewX(-14deg) scaleX(1.09);transform-origin:left center;text-transform:uppercase;white-space:nowrap;letter-spacing:-.06em;margin-left:.65vw}
+/* The foot of an A has no room of its own. */
+.g-title span.lean{margin-left:1.1vw}
+.g-tabs{display:flex;align-items:stretch;flex:none;gap:min(3.2vw,5vh);margin-bottom:2.55vh;white-space:nowrap;width:max-content;max-width:min(50vw,96vh);overflow:auto;scrollbar-width:none}
+.g-tabs button,.music-key{border:none;background:none;cursor:pointer;color:#bbb;padding:0}
+.g-tabs button{font:450 var(--gtext)/1.4 'Segoe UI',sans-serif;min-height:0;padding:0 1px .79vh;border-radius:0;border-bottom:2px solid transparent}
+.g-tabs button[aria-current=page]{font-weight:650;color:white;border-color:var(--green)}
+.g-tabs button:hover,.music-key:hover{color:var(--accent)}
+.g-scroll{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:0 .9vw 10px 5px;margin:0 calc(-.9vw - 6px) 0 -5px}
+.g-scroll::-webkit-scrollbar{width:6px;height:6px}
+.g-scroll::-webkit-scrollbar-track{background:transparent}
+.g-scroll::-webkit-scrollbar-thumb{background:#ffffff2b;border:0;border-radius:3px}
+.g-scroll::-webkit-scrollbar-thumb:hover{background:#ffffff5c}
+.g-scroll>.stack,.g-more>.stack{gap:2.25vh;display:flex;flex-direction:column;align-items:stretch;min-width:0}
+.g-scroll .stack>*{flex:none}
+.g-scroll .panel{border:0;border-radius:0;box-shadow:none;background:transparent;padding:0;min-width:0}
+.g-scroll :is(.panel,.stack) + .panel,.g-scroll .panel + .stack{border-top:1px solid #ffffff36;padding-top:2vh}
+.g-scroll .cols>.panel + .panel,.g-scroll .stack>.o-news[hidden] + .panel{border-top:0;padding-top:0}
+.g-scroll .stack>.cols,.g-scroll .stack>.cols + .panel{border-top:1px solid #ffffff36;padding-top:2vh}
+.g-scroll .panel h2{color:white;font-weight:650;font-size:clamp(16px,1.52vw,28px);margin-bottom:1vh}
+.g-scroll .panel .spread>h2{margin-bottom:0}
+.g-scroll .opt{background:none;border-color:#ffffff2f;border-radius:0;min-height:6.1vh;gap:.45rem 1rem;padding:1vh 0;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.g-scroll .opt .name{font-size:clamp(14px,1.27vw,23px);font-weight:450}
+.g-scroll .opt .hint,.g-scroll .note,.g-scroll .sub{font-size:clamp(12px,1.04vw,18px);color:#c3c4c4}
+.g-scroll .opt .hint,.g-scroll .panel>.sub,.g-scroll .note{max-width:none}
+.g-scroll .panel>h2 + .sub{color:#c3c4c4}
+.g-scroll :is(.hint,.sub,.note,.checks li,.g-news small){text-wrap:pretty}
+.g-scroll .opt .name:before{display:none}
+.g-scroll .opt>.seg,.g-scroll .opt>select{max-width:23vw;justify-self:end}
+.g-scroll .opt>.seg{flex-wrap:wrap}
+.g-scroll .opt:has(.seg:has(button:nth-child(4))){grid-template-columns:1fr}
+.g-scroll .opt:has(.seg:has(button:nth-child(4)))>.seg{justify-self:start;max-width:100%}
+.g-scroll .vf-provider .opt{grid-template-columns:1fr}
+.g-scroll .vf-provider .opt>.seg{justify-self:start;max-width:100%}
+.g-scroll .btn{color:#fff;min-height:clamp(30px,4.3vh,52px);white-space:normal;height:auto;padding:.3em .95em;font-size:clamp(13px,1.1vw,21px);border-radius:8px;max-width:100%;line-height:1.25;justify-content:center}
+.g-scroll .btn.primary{background:var(--accent);color:#090909;border:0;font-weight:750}
+.g-scroll .btn.primary:hover{background:#d2ff68}
+/* Without a box there is no room around it: its text starts and ends where the rest of the page does. */
+.g-scroll .btn.quiet{color:white;padding-inline:0;background:none;border-inline-width:0}
+.g-scroll .btn.marked{gap:.6em}
+.btn.marked svg{width:1.3em;height:1.3em;flex:none;fill:currentColor;stroke:none}
+.g-scroll .row-flex{column-gap:clamp(14px,1.35vw,24px)}
+.g-scroll td>.btn+.btn{margin-inline-start:clamp(14px,1.35vw,24px)}
+.g-scroll :is(td,th):last-child{padding-inline-end:0}
+.g-scroll :is(td,th).r + :is(td,th):not(.r){padding-inline-start:clamp(8px,.9vw,18px)}
+@media(max-width:1160px){html[data-vs-page=diag] tr:has(>:nth-child(7))>:nth-child(3){display:none}}
+.g-scroll .btn.quiet:hover:not(:disabled){color:var(--accent);background:none}
+.g-scroll .btn.quiet.danger:hover:not(:disabled){color:var(--bad);border-color:transparent}
+.g-scroll .cards,.g-scroll .caps,.g-scroll .vu-grid,.g-scroll .cols{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* Each size beside its own title. */
+.g-scroll .cols .spread{justify-content:flex-start;gap:12px}
+.g-scroll .vu-hub,.g-scroll .vu-local,.g-scroll .vu-card{padding:12px;background:#111211b8}
+.g-scroll .panel:is(.vu-hub,.vu-card){border:1px solid #ffffff1c;border-radius:12px;padding:14px 16px}
+.g-scroll>.row-flex{margin-bottom:2vh}
+.g-scroll .spread,.g-scroll .row-flex{flex-wrap:wrap}
+.g-scroll .spread>*{min-width:0;max-width:100%}
+.g-scroll input:not([type=checkbox]),.g-scroll pre{max-width:100%}
+.g-scroll .facts{max-width:none!important;font-size:clamp(12px,1.04vw,18px)}
+.g-scroll{font-size:clamp(14px,1.06vw,20px)}
+.g-scroll table{font-size:clamp(12px,1vw,18px)}
+.g-scroll th{font-size:inherit}
+.g-scroll td:first-child{font-size:clamp(13px,1.1vw,21px)}
+.g-scroll td.r,.g-scroll tr.pick td:nth-child(2){white-space:nowrap}
+.g-scroll tr:first-child>th{position:sticky;top:0;background:#090909;z-index:1}
+.g-scroll .tw{overflow:auto;padding-inline-end:2px;margin-inline-end:-2px}
+.g-scroll .tw::-webkit-scrollbar{width:6px;height:6px}
+.g-scroll .tw::-webkit-scrollbar-thumb{background:#ffffff2b;border:0;border-radius:3px}
+.g-row{display:flex;align-items:center;justify-content:space-between;gap:.5em;min-height:6.07vh;border-bottom:1px solid #ffffff42;line-height:1.2;font-size:var(--gtext);font-weight:430}
+.g-row:first-child{border-top:1px solid #ffffff32}
+.g-row>span{min-width:0;flex-shrink:0;max-width:54%}
+.g-row>select:not([multiple]){font-family:inherit;font-size:.95em;color:white;background:transparent;box-shadow:none;border:0;min-height:0;height:auto;padding:.42em .36em;min-width:0;max-width:55%;border-radius:5px;text-align:end;cursor:pointer;text-overflow:ellipsis;justify-content:flex-end}
+.g-row>select:not([multiple]):hover,.g-row>select:not([multiple]):focus-visible{background:#ffffff13;color:var(--accent)}
+.g-row option{color:white;background:#151616;text-align:start}
+.g-notes{font-size:clamp(12px,1.01vw,18px);line-height:1.35;color:#ddd}
+.g-notes:not(:empty){padding-top:1.2vh}
+.g-actions{display:flex;gap:clamp(14px,1.35vw,24px);align-items:center;margin-top:3.3vh}
+.g-actions .btn.primary{font-size:clamp(14px,1.27vw,24px);min-height:clamp(34px,4.9vh,60px);padding:.3em 1.15em}
+.g-more{margin-top:1.35vh;color:#d4d4d4}
+/* A section that opens: its title in a row like the others, the arrow where theirs is, and it unfolds. */
+.g-scroll{interpolate-size:allow-keywords}
+.g-scroll details>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;cursor:pointer;border-radius:6px;color:#dcdedf;transition:color .15s}
+.g-scroll details>summary::-webkit-details-marker{display:none}
+.g-scroll details>summary::after{content:"";flex:none;box-sizing:border-box;width:max(7px,.46em);height:max(7px,.46em);margin:0 1px 0 0;border-right:max(1.6px,.095em) solid;border-bottom:max(1.6px,.095em) solid;transform:translateY(-2px) rotate(45deg);transition:transform .22s cubic-bezier(.22,.8,.25,1)}
+.g-scroll details[open]>summary::after{transform:translateY(1px) rotate(225deg);color:var(--accent)}
+.g-scroll details>summary:hover{color:var(--accent)}
+.g-scroll details::details-content{block-size:0;overflow:clip;overflow-clip-margin:3px;opacity:0;transition:block-size .24s cubic-bezier(.22,.8,.25,1),opacity .2s ease,content-visibility .24s allow-discrete}
+.g-scroll details[open]::details-content{block-size:auto;opacity:1}
+.g-scroll .g-more>summary{line-height:1.3;min-height:5.48vh;border-block:1px solid #ffffff32;border-radius:0;font-size:var(--gtext);font-weight:430}
+.g-more>.note{margin:1.4vh 0 16px}
+html:is([data-vs-page=diag],[data-vs-page=news],[data-vs-page=discord]) .g-inner{width:41vw}
+html[data-vs-page=mods] .g-inner{width:40.8vw}
+html[data-vs-page=saves] .g-inner{width:47vw}
+/* The two lists of the page line up. */
+html[data-vs-page=saves] td:first-child{width:38%}
+html[data-vs-page=saves] td:last-child{width:26%}
+html[data-vs-page=saves] td:nth-child(2){white-space:nowrap}
+html[data-vs-page=mods] .g-title{margin-bottom:4vh}
+html[data-vs-page=mods] .g-scroll>.stack>.panel:first-child .facts{grid-template-columns:auto 1fr;gap:0}
+html[data-vs-page=mods] .facts dt,html[data-vs-page=mods] .facts dd{padding:1.3vh 0;border-bottom:1px solid #ffffff38}
+html[data-vs-page=mods] .facts dt{font-weight:bold;color:var(--accent)}
+body:not(.vs-play) .vs-footer{height:var(--foot);bottom:0;padding:0;min-height:0;background:#090909}
+.titlebar .music-key{flex:none;margin-inline-start:var(--sign-gap)}
+.music-key svg{width:clamp(18px,1.6vw,32px)}
+.titlebar .music-key.listening{color:var(--accent)}
+#music-box{position:fixed;right:9vw;top:calc(var(--bar) + 5px);width:min(max(414px,31.4vw),90vw);font-size:clamp(14px,1.06vw,20px);border:1px solid #444;border-radius:14px;background:#121313;box-shadow:0 14px 45px #000b;padding:16px;z-index:60}
+#music-box[hidden]{display:none}
+#music-box .track-head b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#music-box input[type=range]{cursor:pointer;width:62%;height:4px;margin:0;accent-color:var(--accent)}
+#music-box .loud input[type=range]{flex:1;width:auto;min-width:0}
+#music-box .loud output{min-width:3.1em;text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
+#music-box .step{flex:none;width:1.9em;height:1.9em;padding:0;border:1px solid #3b3d40;border-radius:8px;background:#1c1e20;color:var(--accent);font-family:inherit;font-size:1.05em;font-weight:700;line-height:1;cursor:pointer}
+#music-box .step:hover{border-color:var(--accent);background:#24272a}
+#music-box input[type=text]{width:5.6em;padding:4px 8px;text-align:end;font-variant-numeric:tabular-nums}
+#music-box .note{margin:0 0 10px}
+#music-box .track-head{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:clamp(15px,1.06vw,20px);margin-bottom:8px}
+#music-box .btn{color:var(--accent)}
+#music-box .btn.quiet{padding-inline:0;padding-block:3px;border-inline-width:0;background:none}
+#music-box .btn.quiet:hover{color:#fff}
+#music-box .row-flex{gap:20px}
+@media (max-aspect-ratio:7/5){.g-inner{width:55vw!important}.g-art{left:52%}.g-art img{mask-image:linear-gradient(to right,transparent,#000 40%)}.g-title img{max-width:57vw}.g-row{min-height:5.6vh}}
+@media(max-width:1160px){.g-scroll .cols>.panel + .panel{border-top:1px solid #ffffff36;padding-top:2vh}.g-scroll :is(td,th):not(:last-child){padding-inline-end:8px}.g-scroll .vu-grid,.g-scroll .cols{grid-template-columns:1fr}.g-scroll .opt:has(.seg){grid-template-columns:1fr}.g-scroll .opt>.seg{max-width:100%;justify-self:start}}
+@media(prefers-reduced-motion:reduce){.g-art{animation:none}.g-scroll details::details-content,.g-scroll details>summary::after{transition:none}}
+
+.g-title img{filter:contrast(2.15);mix-blend-mode:screen;mask-image:none}
+.g-title{mix-blend-mode:screen}
+.g-row{min-height:5.48vh}
+.g-range{display:flex;align-items:center;justify-content:flex-end;gap:14px;width:53%}
+.g-range input[type=range]{cursor:pointer;width:100%;height:4px;accent-color:var(--accent)}
+.g-range output{flex:none;white-space:nowrap;min-width:3.3em;text-align:end;font-variant-numeric:tabular-nums}
+.g-row>select:not([multiple]){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.88em}
+.g-actions{margin-top:2.1vh}
+.g-scroll{padding-bottom:2px}
+.g-more{margin-top:2.1vh}
+.g-scroll .panel{border-radius:0}
+.g-scroll .vu-updates .vu-local{display:flex;align-items:center;justify-content:flex-start;gap:clamp(14px,1.35vw,24px);padding:0;background:transparent}
+.g-scroll .vu-local .btn:last-child{order:-1;background:var(--accent);border-color:var(--accent);color:#050505;font-weight:700}
+html[data-vs-page=mods] .facts dt{font-weight:450;color:#eee}
+html[data-vs-page=mods] .facts dd{font-weight:600;color:white}
+.g-news{margin:0 0 3vh}
+.g-news button{display:flex;align-items:center;gap:1em;width:100%;color:#fff;border:0;border-bottom:1px solid #fff4;padding-block:1.55vh;padding-inline:0 .2em;text-align:start;background:none;font-size:var(--gtext);cursor:pointer}
+.g-news button:hover{color:var(--green)}
+.g-news svg{width:2.2vw;flex:none;fill:none;stroke:currentColor;stroke-width:1.5}
+.g-news button span{flex:auto}
+.g-news button small{display:block;color:#c3c4c4;margin-top:.3em;font-size:clamp(12px,1.04vw,18px)}
+.g-news h2{color:#fff;font-weight:650;font-size:clamp(16px,1.52vw,28px)}
+.g-news .vs-chevron{transform:rotate(-45deg)}
+html[dir=rtl] .g-news .vs-chevron{transform:rotate(135deg)}
+#toasts{bottom:calc(var(--foot) + 10px);right:var(--end)}
+@media(max-height:670px){.g-inner{top:5.7vh;bottom:calc(var(--foot) + 1.5vh)}.g-tabs{margin-bottom:1.5vh}.g-row{min-height:5.2vh}.g-row>select:not([multiple]){padding:.32em}}
+
+.g-title{mix-blend-mode:normal}
+.g-title img{filter:contrast(1.7) brightness(.98) contrast(.93);mix-blend-mode:normal}
+.g-scroll .g-row>select:not([multiple]){max-width:56%}
+.g-scroll .g-row>select:not([multiple]):focus-visible{outline:2px solid var(--accent)}
+.g-scroll .g-row>select:not([multiple]) option{white-space:normal}
+.g-scroll .g-row .switch{flex-shrink:0}
+.g-scroll .opt .seg button{white-space:normal}
+html[dir=rtl] .g-inner{direction:rtl}
+html[dir=rtl] .g-title{margin-inline:-.75vw 0}
+html[dir=rtl] .g-title span{transform-origin:right center;margin-inline:.65vw 0}
+
+/* The arrows of the lists end where the rows do. */
+.g-scroll .g-row>select:not([multiple]){margin-inline-end:-.36em}
+/* The pictures of the titles, each with its own room around the letters. */
+.g-title img[src$="title-diag.jpg"]{margin-left:-.75vw}
+.g-title img[src$="title-saves.jpg"]{transform:translateX(.88vh)}
+.g-title img[src$="title-settings.jpg"]{transform:translateX(.5vh)}
+.g-title img[src*=performance]{transform:translate(.5vh,1.5vh);clip-path:polygon(0 0,100% 0,100% 55%,98.7% 55%,98.7% 100%,0 100%)}
+.g-scroll .card{display:flex;flex-direction:column;justify-content:flex-start}
+.g-scroll .panel>.note + .seg{margin-top:12px}
+.g-scroll .tag{font-size:clamp(12px,.92vw,17px)}
+.g-scroll .name .tag{margin-inline-start:4px;vertical-align:.08em}
+.g-scroll td>.tag:not(:first-child):not(bdi + .tag){margin-inline-start:4px}
+.g-scroll .vu-updates .vu-target{font-size:clamp(16px,1.27vw,23px)}
+/* Lists, boxes and the buttons side by side are as tall as any other button. */
+.g-scroll{--tall:clamp(30px,4.3vh,52px)}
+.g-scroll :is(select:not([multiple]),input[type=text],input[type=number]):not(.g-row *){height:var(--tall);padding-block:0}
+.g-scroll .seg button{font-size:clamp(13px,1.06vw,20px)}
+.g-scroll .seg[data-motion] button{line-height:1.25;padding-block:max(2px,calc((var(--tall) - 8px - 1.25em)/2))}
+.g-scroll .form select:not([multiple]):not([size]){width:100%;inline-size:100%}

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=VIctory Suspect
+Comment=The game's window, started by VIctory Suspect Launcher
+Exec="@PROGRAM@" --play
+Icon=victory-suspect-launcher
+Terminal=false
+NoDisplay=true
+StartupWMClass=victory-suspect.exe

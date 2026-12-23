@@ -1,0 +1,2 @@
+# SUSPECT update verification keys. No private material here.
+70f10669608fa983a493504bb2ab3bca3e06eabfff1b73509132df6d29eeb1c1

@@ -1,0 +1,48 @@
+# Build output
+/engine/target/
+/engine/target-*/
+/engine/target-*.log
+/engine/build/
+/engine/dist/
+/launcher/src-tauri/target/
+/launcher/src-tauri/icons/
+/launcher/src-tauri/gen/
+/target/
+/dist/
+/build/
+node_modules/
+
+# Local only: signing keys, measurements, private data
+/local/
+*.local.*
+.env
+.env.*
+*.key
+*.pem
+
+# Never in the repository: game files, proprietary runtimes, logs, dumps
+*.rpf
+*.xvd
+*.xs
+*.dll
+*.exe
+*.pdb
+*.dmp
+*.mdmp
+*.etl
+*.log
+*.part
+*.zip
+*.reg
+*.pow
+/launcher-linux/src-tauri/target/
+/launcher-linux/src-tauri/gen/
+/launcher-linux/src-tauri/icons/
+/publisher/target/
+*.dpapi
+__pycache__/
+
+# Licensed VISE components
+!/shared/payload/ViceHook.dll
+!/shared/payload/vise_core.dll
+!/shared/payload/xinput1_4.dll

@@ -1,0 +1,68 @@
+/* The pages of options and tools, in the garage's look (garage.css). */
+.o-rows{border:0;margin:0;padding:0;min-width:0}
+.quick-rows{border:0;margin:0;padding:0;min-width:0}
+.o-rows:disabled,.quick-rows:disabled{opacity:.55}
+.o-rows:disabled .seg[data-motion] button:disabled,.o-rows:disabled :is(.o-back,.btn,.switch),.quick-rows:disabled :is(.btn,.switch){opacity:1}
+.o-rows:disabled .seg[data-motion][data-selected]::before{opacity:1}
+.g-scroll .o-line{grid-template-columns:minmax(0,1fr) auto}
+.o-line[hidden],[data-section][hidden]{display:none}
+.o-control{display:flex;align-items:center;gap:8px;justify-self:end;max-width:23vw;min-width:0}
+.o-control>.seg,.o-control>select{justify-self:end;min-width:0;max-width:100%}
+.o-control>select{min-width:min(190px,14vw)}
+.o-control>input[type=text]{width:min(240px,20vw)}
+.g-scroll .o-line:has(.seg){grid-template-columns:minmax(0,1fr) auto}
+.g-scroll .o-line:has(.seg button:nth-child(3)){grid-template-columns:1fr}
+.g-scroll .o-line:has(.seg button:nth-child(3))>.o-control{justify-self:start;max-width:100%}
+.o-back{border:0;background:none;color:#bbb;font-size:1.15em;line-height:1;padding:.3em;border-radius:4px}
+.o-back:hover{color:var(--accent)}
+/* Before a short control, so that all of them end at the same edge. */
+.o-control:not(:has(.seg button:nth-child(3)))>.o-back{order:-1}
+.o-line.idle .o-control{opacity:.55}
+.o-note{margin-top:.25em}
+.g-scroll .warn-t,.g-scroll .opt .warn-t{color:var(--warn)}
+.o-range{width:clamp(140px,16vw,300px)}
+.o-range input[type=range]{accent-color:var(--accent);height:4px;cursor:pointer;min-width:0}
+.o-number{display:inline-flex;align-items:center;gap:5px}
+.g-row>.o-number{font-size:.88em}
+.g-row>.o-number input[type=number]{width:5.6em;text-align:end;background:none;border-color:transparent;padding:.42em .36em;color:#fff;appearance:textfield}
+.g-row>.o-number input[type=number]::-webkit-inner-spin-button{display:none}
+.g-row>.o-number input[type=number]:is(:hover,:focus){border-color:#ffffff42}
+.g-row>.o-number .note{color:inherit;font-size:inherit}
+/* In a box of its own the unit goes inside, so that all of them end at the same edge. */
+.opt .o-number{position:relative}
+.opt .o-number>.note{position:absolute;inset-inline-end:11px;pointer-events:none}
+.opt .o-number input{appearance:textfield}
+.opt .o-number input::-webkit-inner-spin-button{display:none}
+/* A 0 said in words has no unit after it, and looks like the other values. */
+.o-number input:placeholder-shown+.note{display:none}
+.o-number input:not(:focus)::placeholder{color:#fff;opacity:1}
+.g-row>.o-number:is(:not(:has(.note)),:has(input:placeholder-shown)){margin-inline-end:-.36em}
+.o-find{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.o-find input[type=text]{flex:1 1 200px;min-width:0;font-size:clamp(14px,1.16vw,21px)}
+.o-h3{font-size:clamp(14px,1.16vw,20px);font-weight:600;margin:12px 0 4px}
+.o-diff{margin:6px 0 0;padding-inline-start:1.3em;color:#c3c4c4;font-size:clamp(12px,1.04vw,18px);line-height:1.5}
+.g-scroll details.panel>summary h2{margin:0}
+.g-scroll details.hint>summary{justify-content:flex-start;color:#ddd}
+.g-tabs{flex-wrap:wrap;row-gap:.6vh}
+/* Four of them in one line, and five. */
+.g-tabs:has(button:nth-child(4)){column-gap:min(2.1vw,3.4vh)}
+.g-tabs:has(button:nth-child(5)){gap:.6vh min(1.35vw,2.3vh)}
+.g-tabs:has(button:nth-child(5)) button{font-size:clamp(12.5px,min(1.17vw,1.95vh),21px)}
+/* More words in a line than the first pages have. */
+html:is([data-vs-page=options],[data-vs-page=presets],[data-vs-page=controls],[data-vs-page=overlay],[data-vs-page=achievements],[data-vs-page=pc],[data-vs-page=settings]) .g-inner{width:min(50vw,96vh)}
+/* The picture begins where those lines end. */
+html:is([data-vs-page=settings],[data-vs-page=controls],[data-vs-page=overlay],[data-vs-page=options],[data-vs-page=presets]) .g-art img{mask-image:linear-gradient(to right,transparent 17%,#000 34%)}
+html[data-vs-page=achievements] .g-art img{mask-image:linear-gradient(to right,transparent 9%,#000 26%)}
+html:is([data-vs-page=diag],[data-vs-page=news],[data-vs-page=discord],[data-vs-page=pc]) .g-art img{mask-image:linear-gradient(to right,transparent 3%,#000 20%)}
+.trophy-side{text-align:end;white-space:nowrap}
+.trophy-side b{display:block;color:#fff;font-weight:600}
+.trophy.done .name{color:var(--accent)}
+/* A row with a file of the player’s: what it says, and its buttons under it. */
+.g-scroll .o-file{grid-template-columns:1fr;border-top:1px solid #ffffff2f}
+.g-scroll .o-file>.row-flex{justify-self:start}
+.tag.tier-bronze{background:#3b2616;color:#e0a77c}
+.tag.tier-silver{background:#2b2f34;color:#d4dce8}
+.tag.tier-gold{background:#3a2f0d;color:#ffcf5c}
+.tag.tier-mythic{background:#123038;color:#7fdcf0}
+@media (max-aspect-ratio:7/5){.o-control{max-width:30vw}}
+@media(max-width:1160px){.g-scroll .o-line:has(.seg){grid-template-columns:1fr}.g-scroll .o-line:has(.seg)>.o-control{justify-self:start;max-width:100%}}

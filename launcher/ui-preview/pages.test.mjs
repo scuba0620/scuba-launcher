@@ -1,0 +1,260 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// `node ui-preview/pages.test.mjs <options.json>`: draws every page of the window with the engine's present
+// options (the launcher's test `every_option_is_on_a_page_of_the_window` writes them and runs this) and checks
+// that each option is reached, that nothing lacks its words, and that a choice asks for what it should.
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
+import { Element_, makeDocument } from './dom.mjs';
+
+const at = (path) => fileURLToPath(new URL(path, import.meta.url));
+const text = (path) => readFileSync(at(path), 'utf8');
+const rows = JSON.parse(readFileSync(process.argv[2] || at('options.json'), 'utf8'));
+
+/** A window with the scripts loaded and a home that answers as `query` says (mock.js). */
+async function open(query) {
+  const document = makeDocument();
+  const context = vm.createContext({ document, console, URLSearchParams, structuredClone, setTimeout, clearTimeout, CSS: { escape: (s) => s }, navigator: { language: 'es' }, location: { search: query }, localStorage: { getItem: () => null, setItem() {} }, Image: class { decode() { return Promise.resolve(); } } });
+  context.window = context;
+  context.addEventListener = () => {};
+  context.SuspectMotion = { capture() {}, mount() {} };
+  context.PREVIEW_OPTIONS = rows;
+  for (const id of ['nav', 'main', 'toasts', 'modal', 'vs-settings', 'tb-version', 'music-key', 'music-box', 'splash', 'splash-text', 'btn-min', 'btn-max', 'btn-close']) {
+    const el = new Element_('div');
+    el.id = id;
+    document.body.append(el);
+  }
+  const run = (name, source = text(name)) => vm.runInContext(source, context, { filename: name });
+  run('mock.js');
+  for (const name of ['i18n.js', 'options.js', 'locales.js', 'settings.js', 'tools.js']) run(`../ui/${name}`);
+  // The window's own start needs its page; here each part is asked for by itself.
+  run('../ui/app.js', `${text('../ui/app.js').split('\nstart().catch(')[0]}\nglobalThis.app = { S, PAGES, ORDER, TOML_ONLY, TEXT, OPTION_TEXT, WORD_TEXT, REASON_TEXT, pageOf, pageThere, go, draw, reload, initMusic, applyLanguage, errorText, loadView, placeOf, offered };`);
+  const missing = new Set();
+  const words = context.TEXT;
+  context.TEXT = new Proxy(words, { get: (o, k) => { if (!(k in o)) missing.add(String(k)); return o[k]; } });
+  const { app } = context;
+  app.S.musicInit = true;
+  await app.reload();
+  return { ...app, app, missing, document, words, locales: context.SUSPECT_LOCALES, calls: context.PREVIEW_CALLS, main: document.getElementById('main'), use: (lang) => { context.PREVIEW_LANG = lang; app.applyLanguage(lang); } };
+}
+const drawn = (main) => main.querySelectorAll('[data-option]').map((el) => el.getAttribute('data-option'));
+
+// ---- every option is reached ----
+
+const later = await open('?later&menu&bad&updates');
+assert.equal(later.S.boot.settings_file, 'suspect.toml');
+later.S.raw = true;
+const place = new Map();
+for (const page of later.ORDER) {
+  await later.go(page);
+  assert.equal(later.S.page, page);
+  assert.ok(later.main.textContent.length > 40, `${page} is empty`);
+  if (page === 'options') {
+    assert.deepEqual([...drawn(later.main)].sort(), rows.filter(later.offered).map((r) => r.id).sort(), 'every option is in the search');
+    continue;
+  }
+  for (const id of drawn(later.main)) {
+    assert.ok(!place.has(id), `${id} is on ${place.get(id)} and on ${page}`);
+    place.set(id, page);
+  }
+}
+// The graphics presets are a list of their own, with what each one is.
+const lost = rows.filter((r) => later.offered(r) && !place.has(r.id) && r.id !== 'meta.profile').map((r) => r.id);
+assert.deepEqual(lost, [], 'options on no page');
+for (const r of rows) assert.ok(later.pageThere(later.placeOf(r)[0]) && later.ORDER.includes(later.placeOf(r)[0]), `${r.id}: a page that is there`);
+// One that this window does not know yet is on the page of its group.
+assert.deepEqual([...later.placeOf({ id: 'graphics.something_new', group: 'graphics' })], ['graphics', 'more']);
+assert.deepEqual([...later.placeOf({ id: 'other.thing', group: 'a new group' })], ['options', 'more']);
+
+// ---- words ----
+
+for (const r of rows) {
+  const words = later.OPTION_TEXT[r.id];
+  assert.ok(words?.[0] && words[2] && (words[1] || r.about), `${r.id} lacks its name or words in ui/options.js`);
+  for (const w of r.choices) {
+    const plain = /^[-+]?[\d./]+(x\d*|%)?$/.test(w) || /^\d+x\d+$/.test(w) || /^([A-Z\d]|[LR]B|F\d+)$/.test(w);
+    assert.ok(plain || later.WORD_TEXT[w] || later.WORD_TEXT[`${r.id}=${w}`], `${r.id}: the word "${w}" lacks its text in ui/options.js`);
+  }
+}
+for (const [id] of Object.entries(later.OPTION_TEXT)) assert.ok(rows.some((r) => r.id === id), `${id} is no option any more`);
+const resolver = text('../../engine/crates/suspect-settings-core/src/pipeline.rs').split('#[cfg(test)]')[0];
+const reasons = [...resolver.matchAll(/^\s*(?:Some\(|\(?.*, Some\(|return FeatureTruth::blocked\(requested, )?"([A-Z][^"]{20,})"/gm)].map((m) => m[1]);
+assert.ok(reasons.length > 20, 'the reasons of the resolver were not found');
+for (const r of reasons) assert.ok(later.REASON_TEXT[r], `the reason "${r}" lacks its text in ui/options.js`);
+for (const [k, pair] of Object.entries(later.words)) assert.ok(Array.isArray(pair) && pair.length === 2 && pair.every((t) => typeof t === 'string' && t), `${k}: English and Spanish`);
+// The other languages have the same texts each, none that the window does not know, with the same places to fill.
+const translated = Object.keys(later.locales.fr).sort();
+const fills = (t) => [...new Set(t.match(/\{\d\}/g))].sort().join();
+for (const [lang, texts] of Object.entries(later.locales)) {
+  assert.deepEqual(Object.keys(texts).sort(), translated, lang);
+  for (const [k, t] of Object.entries(texts)) assert.ok(t && later.words[k] && fills(t) === fills(later.words[k][0]), `${lang} ${k}`);
+}
+
+// The codes the program answers a failure with.
+const rust = '../src-tauri/src/';
+const sources = ['mods.rs', 'settings.rs', 'toml_start.rs', 'unlocker.rs', ...readdirSync(at(`${rust}tools`)).filter((f) => f.endsWith('.rs')).map((f) => `tools/${f}`)];
+const inside = new Set(['no folder', 'encoding', 'no name']);
+for (const file of sources) {
+  const code = text(rust + file).split('#[cfg(test)]')[0];
+  for (const m of code.matchAll(/(?:Err|ok_or|map_err\(\|\w*\|)\s*\(?\s*(?:format!\()?"([a-z][a-z_ ]+?)(?::\{?[^"]*)?"/g)) {
+    if (!inside.has(m[1])) assert.ok(`e_${m[1]}` in later.words, `${file}: the error "${m[1]}" has no text`);
+  }
+}
+
+// ---- languages, and the engines of before ----
+
+for (const query of ['?later&menu&rich&updates&stable', '?later&files&card=50&nr&dlc&mfg', '?later&running', '?menu&bad&stable', '?new', '?new&updates', '?mfggone&uw&nohags']) {
+  const w = await open(query);
+  for (const lang of ['en', 'es', 'ar']) {
+    w.use(lang);
+    for (const page of w.ORDER.filter(w.pageThere)) {
+      await w.go(page);
+      assert.equal(w.S.page, page, `${query} ${lang}`);
+      const said = w.main.textContent;
+      assert.ok(!/undefined|\[object|NaN|\{\d\}/.test(said), `${query} ${lang} ${page}: ${said.match(/.{0,60}(undefined|\[object|NaN|\{\d\}).{0,60}/)?.[0]}`);
+    }
+  }
+  assert.deepEqual([...w.missing].filter((k) => k !== 'undefined'), [], `${query}: keys without a text`);
+  if (!query.includes('later')) {
+    for (const page of w.TOML_ONLY) assert.ok(!w.pageThere(page), `${page} is of the later engines`);
+    await w.go('graphics');
+    assert.equal(drawn(w.main).length, 0);
+    const old = w.main.textContent.includes(w.words.o_heat_haze[1]) || w.main.textContent.includes(w.words.o_heat_haze[0]) || w.main.querySelectorAll('.g-row').length > 0;
+    assert.equal(old, !query.includes('new'), `${query}: the rows of the earlier engines only with one of them`);
+  }
+}
+{
+  // No row of the earlier engines beside the later ones' options.
+  await later.go('performance');
+  assert.ok(!later.main.textContent.includes(later.words.exp[1]) && !later.main.textContent.includes(later.words.vram_guard[1]));
+}
+
+// ---- the menu in the game ----
+
+{
+  const words = later.words;
+  const mods = async (query) => {
+    const w = await open(query);
+    w.use('en');
+    await w.go('mods');
+    const menu = () => w.main.querySelector('section.panel');
+    return { ...w, menu, state: () => menu().querySelector('[role=status]')?.textContent ?? '', put: () => menu().querySelectorAll('button').find((b) => b.textContent === words.mm_put[0]) };
+  };
+  const held = 'vise_shared:VISE conflict: xinput1_4.dll';
+  for (const [query, state, offered] of [
+    ['?later&menu&vise', words.mm_ready[0], false],
+    ['?later&menu', words.mm_next[0], true],
+    [`?later&menu&menuproblem=${held}`, words.e_vise_shared[0].replace('{0}', 'VISE conflict: xinput1_4.dll'), true],
+    // The menu of before is still there: this one waits.
+    ['?later&menu&menuproblem=mods:in use', words.e_mods[0].replace('{0}', 'in use'), false],
+    ['?later&vise&radio&menuproblem=mod_changed', words.mm_needed[0], false],
+    ['?later&vise&radio=off&menuproblem=mod_changed', words.mm_stuck[0], false],
+    ['?later&vise', '', false],
+    ['?later', '', false],
+    ['?new&menu', '', false],
+  ]) {
+    const w = await mods(query);
+    assert.equal(w.state(), state, query);
+    assert.equal(!!w.put(), offered, query);
+    assert.deepEqual(w.main.querySelectorAll('h2').map((t) => t.textContent), ['SUSPECT Menu', ...['cm_title', 'clean_title', 'mo_title', 'mm_credits'].map((k) => words[k][0])], query);
+    assert.equal(w.main.querySelectorAll('button').some((b) => b.textContent === words.mm_licences[0]), query.includes('&vise'), `${query}: its licences once they are there`);
+  }
+  // The button puts it there now; the switch is only noted, for the next start.
+  const w = await mods('?later&menu');
+  const asked = (name) => [...w.calls].filter((c) => c[0] === name).map((c) => JSON.parse(JSON.stringify(c[1])));
+  await w.put().fire('click');
+  assert.deepEqual(asked('community_bundle'), [{ tag: 'v2.0.0', action: 'shared' }]);
+  assert.deepEqual([w.state(), w.put()], [words.mm_ready[0], undefined]);
+  const box = w.menu().querySelector('input');
+  box.checked = false;
+  await box.fire('change');
+  assert.deepEqual([asked('save_config').at(-1).config.mod_menu, asked('community_bundle').length, w.state()], [false, 1, '']);
+}
+
+// ---- what a press asks for ----
+
+const asked = (name) => later.calls.filter((c) => c[0] === name).map((c) => JSON.parse(JSON.stringify(c[1])));
+const button = (label) => later.main.querySelectorAll('button').find((b) => b.textContent === label);
+{
+  later.use('en');
+  await later.go('graphics');
+  const line = later.main.querySelector('[data-option=graphics.vignette]');
+  const box = line.querySelector('input');
+  box.checked = false;
+  await box.fire('change');
+  assert.deepEqual(asked('settings_change').at(-1), { changes: [{ id: 'graphics.vignette', value: 'off' }] });
+  // Its default is no choice: the key leaves the file.
+  const again = later.main.querySelector('[data-option=graphics.vignette]').querySelector('input');
+  again.checked = true;
+  await again.fire('change');
+  assert.deepEqual(asked('settings_change').at(-1), { changes: [{ id: 'graphics.vignette', value: null }] });
+  // But an add-on's off is said: without its key one that is in the game folder comes back on.
+  await later.go('settings');
+  const addon = later.main.querySelector('[data-option=addons.ultimate_edition]').querySelector('input');
+  addon.checked = false;
+  await addon.fire('change');
+  assert.deepEqual(asked('settings_change').at(-1), { changes: [{ id: 'addons.ultimate_edition', value: 'off' }] });
+  const more = later.main.querySelector('[data-option=addons.extra_ids]').querySelector('input');
+  more.value = '';
+  await more.fire('change');
+  assert.deepEqual(asked('settings_change').at(-1), { changes: [{ id: 'addons.extra_ids', value: null }] });
+  await later.go('graphics');
+
+  // The first list of a page is written with one press, together.
+  const before = asked('settings_change').length;
+  const list = later.main.querySelectorAll('.g-row').map((r) => r.querySelector('select')).filter(Boolean);
+  list[0].value = 'series-s';
+  await list[0].fire('change');
+  assert.equal(asked('settings_change').length, before, 'not before it is applied');
+  assert.deepEqual({ ...later.S.draft }, { 'suspect.picture_mode': 'series-s' });
+  await button(later.words.pro_apply[0]).fire('click');
+  assert.deepEqual(asked('settings_change').at(-1), { changes: [{ id: 'suspect.picture_mode', value: 'series-s' }] });
+  assert.equal(later.S.draft, null);
+
+  // The search leaves what it finds.
+  later.S.raw = false;
+  await later.go('options');
+  const find = later.main.querySelector('#o-find');
+  find.value = 'motion blur';
+  await find.fire('input');
+  const left = later.main.querySelectorAll('.o-line').filter((l) => !l.hidden).map((l) => l.getAttribute('data-option'));
+  assert.deepEqual(left.sort(), ['graphics.motion_blur', 'graphics.motion_blur_limit', 'graphics.motion_blur_scale']);
+  assert.ok(!drawn(later.main).some((id) => id.startsWith('raw_block.')), 'the raw fields wait for their switch');
+  later.use('es');
+  await later.go('options');
+  const spanish = later.main.querySelector('#o-find');
+  spanish.value = 'nivel de NEGRO hdr';
+  await spanish.fire('input');
+  assert.deepEqual(later.main.querySelectorAll('.o-line').filter((l) => !l.hidden).map((l) => l.getAttribute('data-option')), ['suspect.game_hdr_black_level']);
+  spanish.value = 'videos';
+  await spanish.fire('input');
+  assert.ok(later.main.querySelectorAll('.o-line').filter((l) => !l.hidden).some((l) => l.getAttribute('data-option') === 'graphics.movies'), 'with or without accents');
+  later.use('en');
+
+  // A number stays within its range.
+  await later.go('display');
+  const limit = later.main.querySelector('[data-option=display.frame_rate]').querySelector('input');
+  limit.value = '5000';
+  await limit.fire('change');
+  assert.deepEqual(asked('settings_change').at(-1), { changes: [{ id: 'display.frame_rate', value: '1000' }] });
+
+  // The settings the engine played well with can be put back: from Diagnostics, and beside the notice of a crash.
+  const kept = await open('?later&bad&stable');
+  kept.use('en');
+  for (const page of ['diag', 'play']) {
+    await kept.go(page);
+    const press = kept.main.querySelectorAll('button').find((b) => b.textContent === kept.words.stable_go[0]);
+    assert.ok(press && press.getAttribute('disabled') == null, `${page}: the way back to the stable settings`);
+    const answered = press.fire('click');
+    const modal = kept.document.getElementById('modal');
+    assert.ok(modal.textContent.includes(kept.words.stable_q_later[0].split('{0}')[1]), `${page}: it says where the present ones stay`);
+    await modal.querySelectorAll('button').at(-1).fire('click');
+    await answered;
+  }
+  assert.equal(kept.calls.filter(([name]) => name === 'stable_restore').length, 2);
+
+  await later.go('pc');
+  assert.equal(asked('large_pages_allow').length + asked('pagefile_fix').length + asked('driver_profile').length, 0, 'looking at a page changes nothing of Windows');
+}
+console.log(`${rows.length} options on ${new Set(place.values()).size} pages`);

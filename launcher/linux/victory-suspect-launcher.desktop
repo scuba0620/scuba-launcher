@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=VIctory Suspect Launcher
+Comment=Install, set up and start VIctory Suspect, NVIDIA Edition (experimental on Linux)
+Exec="@PROGRAM@"
+Icon=victory-suspect-launcher
+Terminal=false
+Categories=Game;
+Actions=play;
+
+[Desktop Action play]
+Name=Play
+Name[es]=Jugar
+Exec="@PROGRAM@" --play

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="script-src 'self'; frame-src 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VIctory Suspect - NVIDIA Edition</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="motion.css">
+  <link rel="stylesheet" href="vs.css">
+  <link rel="stylesheet" href="garage.css">
+  <link rel="stylesheet" href="options.css">
+  <link rel="preload" href="vs-cover.png" as="image">
+</head>
+<body>
+  <div id="splash" role="status"><img src="suspect-mark.svg" alt="SUSPECT"><p id="splash-text" role="alert"></p></div>
+  <header class="titlebar" data-tauri-drag-region>
+    <button class="vs-mark" title="VIctory Suspect" type="button" aria-label="VIctory Suspect"><img src="suspect-mark.svg" alt="SUSPECT" draggable="false"></button>
+  <nav id="nav" data-tauri-drag-region></nav>
+  <span hidden id="tb-version"></span>
+  <div class="suspect-social" role="group" aria-label="SUSPECT">
+    <button id="btn-x" type="button" aria-label="X · @DKSuspect" title="X · @DKSuspect"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 2h5.94l5.08 6.8L19 2h2.5l-7.3 8.32L22.5 22h-6.04l-5.62-7.74L4.04 22H1.5l8.16-9.28L2 2zm3.68 1.8 11.7 16.4h1.53L7.06 3.8Z" fill-rule="evenodd"/></svg></button>
+    <button id="btn-tiktok" type="button" aria-label="TikTok · @dksuspect" title="TikTok · @dksuspect"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path transform="translate(-.78 -.65)" fill="#25f4ee" d="M14 2h3.25a5 5 0 0 0 4.65 4.55V10a8.6 8.6 0 0 1-4.6-1.42v7.06a6.65 6.65 0 1 1-7.8-6.55v3.52a3.24 3.24 0 1 0 4.5 3V2Z"/><path transform="translate(.78 .65)" fill="#fe2c55" d="M14 2h3.25a5 5 0 0 0 4.65 4.55V10a8.6 8.6 0 0 1-4.6-1.42v7.06a6.65 6.65 0 1 1-7.8-6.55v3.52a3.24 3.24 0 1 0 4.5 3V2Z"/><path d="M14 2h3.25a5 5 0 0 0 4.65 4.55V10a8.6 8.6 0 0 1-4.6-1.42v7.06a6.65 6.65 0 1 1-7.8-6.55v3.52a3.24 3.24 0 1 0 4.5 3V2Z"/></svg></button>
+    <button id="btn-patreon" type="button" aria-label="Patreon · SUSPECT" title="Patreon · SUSPECT"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M1 2.5h3.4v19H1z"/><circle cx="14.8" cy="10.6" r="8.14"/></svg></button>
+    <button id="btn-discord" type="button" aria-label="Discord · SUSPECT" title="Discord · SUSPECT"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.317 4.3698a19.7913 19.7913 0 0 0-4.8851-1.5152.0741.0741 0 0 0-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 0 0-.0785-.037 19.7363 19.7363 0 0 0-4.8852 1.515.0699.0699 0 0 0-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 0 0 .0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 0 0 .0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 0 0-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 0 1-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 0 1 .0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 0 1 .0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 0 1-.0066.1276 12.2986 12.2986 0 0 1-1.873.8914.0766.0766 0 0 0-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 0 0 .0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 0 0 .0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 0 0-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189z"/></svg></button>
+    <button id="btn-fluxer" type="button" aria-label="Fluxer · SUSPECT" title="Fluxer · SUSPECT"><svg viewBox="92 92 328 328" aria-hidden="true" focusable="false"><path d="M121.272 233.143c-13.443 0-24.674-10.866-23.02-24.208q2.683-21.627 11.107-36.821 13.028-23.085 33.828-33.6Q164.216 128 187.53 128t42.286 10.514q19.2 10.286 44.571 31.543 17.143 14.4 26.972 20.572 10.056 5.942 22.4 5.942 19.885 0 31.314-14.171 5.45-6.757 8.145-16.53c3.686-13.366 14.025-25.07 27.889-25.07 13.392 0 24.638 10.739 23.095 24.042q-2.522 21.735-11.129 36.987-13.029 23.085-34.057 33.6-21.029 10.514-44.343 10.514t-42.514-9.829q-19.2-10.056-44.343-32.228-16.458-14.4-26.743-20.343-10.286-6.172-22.629-6.172-18.514 0-30.628 12.8-6.306 6.663-9.143 18.031c-3.337 13.367-13.623 24.941-27.401 24.941m0 138.057c-13.443 0-24.674-10.866-23.02-24.207q2.683-21.628 11.107-36.822 13.028-23.085 33.828-33.6 21.029-10.514 44.343-10.514t42.286 10.514q19.2 10.287 44.571 31.543 17.143 14.4 26.972 20.572 10.056 5.943 22.4 5.943 19.885 0 31.314-14.172 5.45-6.757 8.145-16.53c3.686-13.366 14.025-25.07 27.889-25.07 13.392 0 24.638 10.74 23.095 24.042q-2.522 21.735-11.129 36.987-13.029 23.085-34.057 33.6Q347.987 384 324.673 384t-42.514-9.829q-19.2-10.056-44.343-32.228-16.458-14.4-26.743-20.343-10.286-6.171-22.629-6.171-18.514 0-30.628 12.8-6.306 6.662-9.143 18.03c-3.337 13.367-13.623 24.941-27.401 24.941"/></svg></button>
+  </div>
+  <button type="button" class="music-key" id="music-key" aria-controls="music-box" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 17V5l12-2v12M9 9l12-2"/><ellipse cx="6" cy="17" rx="3" ry="2.5"/><ellipse cx="18" cy="15" rx="3" ry="2.5"/></svg></button>
+    <div id="vs-settings"></div>
+  <div class="win-buttons">
+      <button id="btn-min" type="button"><svg viewBox="0 0 12 12"><path d="M2 6.5h8"/></svg></button>
+      <button id="btn-max" type="button"><svg viewBox="0 0 12 12"><path d="M2.5 2.5h7v7h-7z"/></svg></button>
+      <button id="btn-close" type="button" class="close"><svg viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button>
+    </div>
+  </header>
+
+  <div class="shell">
+
+    <main id="main" tabindex="-1"></main>
+  </div>
+
+  <aside id="music-box" hidden></aside>
+  <div id="toasts" aria-live="polite"></div>
+  <div id="modal" hidden></div>
+  <script src="i18n.js"></script>
+  <script src="options.js"></script>
+  <script src="locales.js"></script>
+  <script src="motion.js"></script>
+  <script src="trail.js"></script>
+  <script src="settings.js"></script>
+  <script src="tools.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "identifier": "default",
+  "description": "The launcher window: its own commands, pickers for a folder, a file or where to save one, yes/no questions and window controls only.",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-minimize",
+    "core:window:allow-close",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-start-dragging",
+    "dialog:allow-open",
+    "dialog:allow-save",
+    "dialog:allow-message"
+  ]
+}

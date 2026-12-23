@@ -1,0 +1,37 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "VIctory Suspect Launcher",
+  "version": "2.0.1",
+  "identifier": "com.suspect.victory.launcher",
+  "build": {
+    "frontendDist": "../ui"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "title": "VIctory Suspect - NVIDIA Edition 2.0.0",
+        "width": 1320,
+        "height": 800,
+        "minWidth": 980,
+        "minHeight": 620,
+        "decorations": false,
+        "create": false,
+        "visible": false,
+        "transparent": false,
+        "backgroundColor": "#080A08",
+        "center": true,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-src 'none'; media-src 'self' blob:; connect-src ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": false,
+    "icon": ["icons/icon.ico"],
+    "publisher": "Suspect",
+    "copyright": "VIctory Suspect. GPL-3.0-or-later; credits in NOTICE.md"
+  }
+}
