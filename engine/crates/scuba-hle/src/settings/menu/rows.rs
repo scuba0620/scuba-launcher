@@ -259,7 +259,7 @@ const ORDER: [(Page, &[Name]); 10] = [
     ),
     (
         Page::RayTracing,
-        &[O("ray_tracing"), O("host_ray_tracing"), E(SettingId::RtQuality), E(SettingId::RtGiUltra), E(SettingId::RrRtBlend)],
+        &[O("ray_tracing"), O("host_ray_tracing"), O("steady_reflections"), E(SettingId::RtQuality), E(SettingId::RtGiUltra), E(SettingId::RrRtBlend)],
     ),
     (
         Page::Textures,

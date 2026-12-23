@@ -135,6 +135,16 @@ fn blocked(why: &'static str) {
     }
 }
 
+thread_local! {
+    static MISSED: std::cell::Cell<&'static str> = const { std::cell::Cell::new("") };
+}
+
+/// Remembers, for the log, why the last binding of this thread could not be read.
+pub(crate) fn missed<T>(why: &'static str) -> Option<T> {
+    MISSED.set(why);
+    None
+}
+
 fn blocked_output(why: &'static str, (table, dword): Slot, detail: &'static str) {
     // Throttle the same reason independently from failures at other stages.
     static OUTPUT_BLOCKS: [AtomicU64; 4] = [const { AtomicU64::new(0) }; 4];
@@ -143,7 +153,7 @@ fn blocked_output(why: &'static str, (table, dword): Slot, detail: &'static str)
     let count = OUTPUT_BLOCKS[index].fetch_add(1, Relaxed) + 1;
     let n = BLOCKS.fetch_add(1, Relaxed) + 1;
     if said(count) {
-        tracing::warn!("SCUBA_RR_RAW_BLOCKED n={n} why=\"{why}\" table={table} dword={dword} detail=\"{detail}\"");
+        tracing::warn!("SCUBA_RR_RAW_BLOCKED n={n} why=\"{why}\" table={table} dword={dword} detail=\"{detail}\" missed=\"{}\"", MISSED.get());
     }
 }
 
@@ -581,6 +591,11 @@ pub(crate) fn dispatched(list: &HostList, program: u64, lookup: Lookup<'_>, boot
     let Some(role) = state::role_of(program) else {
         return false;
     };
+    let kept = capture_surfaces(list, program, lookup, boot);
+    dispatched_as(list, role, lookup, boot) | kept
+}
+
+fn capture_surfaces(list: &HostList, program: u64, lookup: Lookup<'_>, boot: Option<BootFrame>) -> bool {
     if surfaces::captures(program)
         && let Some(key) = surface_capture_frame(boot, lookup)
     {
@@ -588,7 +603,7 @@ pub(crate) fn dispatched(list: &HostList, program: u64, lookup: Lookup<'_>, boot
             // A zero-count indirect dispatch does not produce readable guides.
             surfaces::note_predicated_capture();
         } else {
-            surfaces::note(list, key, program, lookup, || {
+            return surfaces::note(list, key, program, lookup, live_render().ok(), || {
                 let (slot, dwords) = surfaces::FRAME;
                 match resolve_gpu_constant_slice::<{ surfaces::BIAS_BYTES }>(list, lookup(slot, dwords))? {
                     ConstantSlice::Cpu(bytes) => surfaces::Bias::of_bytes(&bytes),
@@ -603,6 +618,10 @@ pub(crate) fn dispatched(list: &HostList, program: u64, lookup: Lookup<'_>, boot
             });
         }
     }
+    false
+}
+
+fn dispatched_as(list: &HostList, role: Role, lookup: Lookup<'_>, boot: Option<BootFrame>) -> bool {
     if let Some(frame) = boot {
         return boot_dispatched(list, frame, role, lookup);
     }
@@ -1444,6 +1463,11 @@ pub(crate) fn guide_hit(
     }
     state::note_hit_bound(written.is_ok());
     written.is_ok()
+}
+
+/// The live `[scuba]` option `steady_reflections` ([`guides::kept`]).
+pub fn set_steady(on: bool) {
+    guides::kept::set(on);
 }
 
 /// Drops what the chain holds of the title's resources, on the teardown of ray reconstruction.

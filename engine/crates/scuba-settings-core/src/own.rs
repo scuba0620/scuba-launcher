@@ -369,6 +369,16 @@ pub const OWN: &[OwnDef] = &[
         Some("SCUBA_RT"),
     ),
     own(
+        RayTracing,
+        "steady_reflections",
+        "Steady water and glass",
+        "Keeps the reflections in water and glass from dropping out for single frames. Needs Ray Reconstruction with raw reflections. Costs very little.",
+        Live,
+        Kind::Bool,
+        "off",
+        Some("SCUBA_STEADY_REFLECTIONS"),
+    ),
+    own(
         Picture,
         PICTURE_MODE,
         "Picture mode",
