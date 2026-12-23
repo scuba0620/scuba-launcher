@@ -42,8 +42,8 @@ Updates are off until `launcher/src-tauri/update-repo.txt` names a GitHub reposi
 3. Commit, and give that build to people. Only builds made after this look for updates.
 
 For each update: raise `version` in `launcher/src-tauri/Cargo.toml`, `Cargo.lock` and `tauri.conf.json`, and `engine/SCUBA_VERSION` if the
-engine changed (players download it again only then). Commit, tag it `v<version>` and push the tag.
-`.github/workflows/release.yml` builds, signs and publishes it, and the app shows Update.
+engine changed (players download it again only then). Commit and push to `main`, then on GitHub: Actions > Release > Run workflow.
+`.github/workflows/release.yml` builds, signs, tags and publishes it, and the app shows Update.
 
 `scripts/release.ps1` is what it runs. On this PC, `-ToFolder "<where the app is>/Update"` hands the launcher over without GitHub.
 

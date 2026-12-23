@@ -1,8 +1,14 @@
-# Pushing a tag such as v2.2.0 builds that version, signs it and publishes it. The app then offers it (README.md).
+# Builds the version in launcher/src-tauri/Cargo.toml, signs it and publishes it; the app then offers it (README.md).
+# Started by hand: Actions > Release > Run workflow, on main. It makes the tag itself. A pushed tag such as v2.2.0 starts
+# it too, but slower next time: what a run on a tag keeps can only be used by that tag, what one on main keeps by all.
 name: Release
 on:
+  workflow_dispatch:
   push:
     tags: ['v[0-9]*']
+concurrency:
+  group: release
+  cancel-in-progress: false
 permissions:
   contents: write
 jobs:
@@ -11,16 +17,34 @@ jobs:
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
-      - name: The tag is the version
+      - name: The version, not published yet
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           $v = [regex]::Match((Get-Content launcher/src-tauri/Cargo.toml -Raw), '(?m)^version = "([^"]+)"').Groups[1].Value
-          if ("v$v" -ne $env:GITHUB_REF_NAME) { throw "The tag is $env:GITHUB_REF_NAME and the version v$v" }
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and "v$v" -ne $env:GITHUB_REF_NAME) { throw "The tag is $env:GITHUB_REF_NAME and the version v$v" }
+          if ($env:GITHUB_REF_TYPE -ne 'tag' -and $env:GITHUB_REF_NAME -ne 'main') { throw 'Releases are made from main' }
+          $there = gh release list --limit 200 --json tagName --jq '.[].tagName'
+          if ($LASTEXITCODE) { throw 'The releases could not be read' }
+          if ($there -contains "v$v") { throw "v$v is published already: raise the version first" }
+          "TAG=v$v" >> $env:GITHUB_ENV
       - name: Rust
         shell: pwsh
         run: |
           rustup toolchain install 1.98.1 --profile minimal --target x86_64-pc-windows-msvc
           rustup default 1.98.1
+      # The libraries, compiled: only another Cargo.lock or toolchain makes them again. Our own code is always compiled.
+      - name: What was compiled before
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            target/launcher
+            target/engine
+          key: windows-rust1.98.1-${{ hashFiles('launcher/src-tauri/Cargo.lock', 'engine/Cargo.lock') }}
+          restore-keys: windows-rust1.98.1-
       - name: What the build needs is here
         shell: pwsh
         run: |
@@ -49,4 +73,4 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create $env:GITHUB_REF_NAME (Get-ChildItem dist/release -File).FullName --title "Scuba Private $env:GITHUB_REF_NAME" --generate-notes --latest
+        run: gh release create $env:TAG --target $env:GITHUB_SHA (Get-ChildItem dist/release -File).FullName --title "Scuba Private $env:TAG" --generate-notes --latest
