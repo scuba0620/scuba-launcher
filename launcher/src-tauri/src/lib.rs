@@ -18,6 +18,7 @@ mod optiscaler;
 mod community;
 #[path = "../../../shared/vise.rs"]
 mod shared_vise;
+mod goback;
 mod gpu;
 mod home;
 mod logscan;
@@ -833,6 +834,11 @@ struct UpdateView {
     shaders: std::collections::BTreeMap<String, bool>,
 }
 
+/// Newer than this one, and not one the player went back from.
+fn launcher_offered(version: &str, cfg: &Config) -> bool {
+    engine::version_key(version) > engine::version_key(VERSION) && !goback::skipped(version, &cfg.skipped_launcher)
+}
+
 #[tauri::command]
 async fn update_check() -> Answer<UpdateView> {
     let _operation = UPDATE_ACTION.try_lock().map_err(|_| "busy")?;
@@ -840,9 +846,9 @@ async fn update_check() -> Answer<UpdateView> {
     let home = Home::find()?;
     let cfg = Config::load(&home);
     let manifest = update::fetch(&home, &cfg.channel).await?;
-    let launcher_newer = manifest.launcher.as_ref().is_some_and(|r| engine::version_key(&r.version) > engine::version_key(VERSION));
+    let launcher_newer = manifest.launcher.as_ref().is_some_and(|r| launcher_offered(&r.version, &cfg));
     let chosen = engine::chosen(&home, &cfg);
-    let engine_tag = update::offered(&manifest, chosen.as_ref(), update::own_engine().as_ref()).map(|r| r.tag.clone());
+    let engine_tag = update::offered(&manifest, chosen.as_ref(), update::own_engine().as_ref()).filter(|r| chosen.is_none() || !goback::skipped(&r.version, &cfg.skipped_engine)).map(|r| r.tag.clone());
     let cache = cachesize::toml_cache_in(&home.root);
     let shaders = manifest.engines.iter().filter(|_| chosen.is_some()).filter_map(|r| Some((r.tag.clone(), update::keeps_shaders(r, &cache)?))).collect();
     *held(&MANIFEST) = Some(manifest.clone());
@@ -1008,11 +1014,17 @@ async fn engine_remove(tag: String) -> Answer<()> {
 async fn update_all(app: AppHandle) -> Answer<()> {
     let home = Home::find()?;
     let m = component::checked_manifest(&home)?;
-    let chosen = engine::chosen(&home, &Config::load(&home));
-    if let Some(tag) = update::offered(&m, chosen.as_ref(), None).map(|r| r.tag.clone()) {
+    let cfg = Config::load(&home);
+    let chosen = engine::chosen(&home, &cfg);
+    let launcher = m.launcher.clone().filter(|r| launcher_offered(&r.version, &cfg));
+    if launcher.is_some() {
+        // Before the engine changes: this is what one goes back to.
+        keep_this(home.clone()).await?;
+    }
+    if let Some(tag) = update::offered(&m, chosen.as_ref(), None).filter(|r| chosen.is_none() || !goback::skipped(&r.version, &cfg.skipped_engine)).map(|r| r.tag.clone()) {
         install_component(home.clone(), Some(tag.clone()), false, &teller(app.clone(), "Scuba Engine".into())).await?;
     }
-    let Some(r) = m.launcher.clone().filter(|r| engine::version_key(&r.version) > engine::version_key(VERSION)) else { return Ok(()) };
+    let Some(r) = launcher else { return Ok(()) };
     let _operation = UPDATE_ACTION.try_lock().map_err(|_| "busy")?;
     let guard = component::reserve(&home)?;
     let file = update::download(&home, &r, &teller(app.clone(), "Scuba Private".into())).await?;
@@ -1025,6 +1037,41 @@ async fn update_all(app: AppHandle) -> Answer<()> {
     Ok(())
 }
 
+async fn keep_this(home: Home) -> Answer<()> {
+    off(move || goback::keep(&home, &std::env::current_exe().map_err(|e| e.to_string())?, VERSION)).await
+}
+
+/// The earlier launchers kept on this PC.
+#[tauri::command]
+async fn launcher_earlier() -> Answer<Vec<goback::Earlier>> {
+    off(|| Ok(goback::list(&Home::find()?, VERSION))).await
+}
+
+/// Goes to one of them; this program closes and that one opens.
+#[tauri::command]
+async fn launcher_go(app: AppHandle, version: String, settings: bool) -> Answer<()> {
+    let _operation = UPDATE_ACTION.try_lock().map_err(|_| "busy")?;
+    off(move || {
+        let home = Home::find()?;
+        let _guard = component::reserve(&home)?;
+        let program = std::env::current_exe().map_err(|e| e.to_string())?;
+        goback::go(&home, &program, VERSION, &version, settings, |r, file| component::replace_launcher(&home, r, file))
+    }).await?;
+    app.exit(0);
+    Ok(())
+}
+
+/// What was gone back from is offered again.
+#[tauri::command]
+async fn update_unskip() -> Answer<()> {
+    off(|| {
+        let home = Home::find()?;
+        let mut cfg = Config::load(&home);
+        (cfg.skipped_launcher, cfg.skipped_engine) = (String::new(), String::new());
+        cfg.save(&home)
+    }).await
+}
+
 /// A new program put in the `Update` folder beside this one's: its version, "" for none.
 #[tauri::command]
 async fn update_waiting() -> Answer<String> {
@@ -1032,8 +1079,9 @@ async fn update_waiting() -> Answer<String> {
 }
 
 fn waiting() -> Answer<Option<update::Release>> {
+    let cfg = Config::load(&Home::find()?);
     let program = std::env::current_exe().map_err(|e| e.to_string())?;
-    Ok(program.parent().and_then(Path::parent).and_then(|root| component::waiting_in(&root.join("Update"))).filter(|r| engine::version_key(&r.version) > engine::version_key(VERSION)))
+    Ok(program.parent().and_then(Path::parent).and_then(|root| component::waiting_in(&root.join("Update"))).filter(|r| launcher_offered(&r.version, &cfg)))
 }
 
 #[tauri::command]
@@ -1044,6 +1092,7 @@ async fn update_from_folder(app: AppHandle) -> Answer<()> {
         let _guard = component::reserve(&home)?;
         let r = waiting()?.ok_or("no_release")?;
         let file = PathBuf::from(&r.url);
+        goback::keep(&home, &std::env::current_exe().map_err(|e| e.to_string())?, VERSION)?;
         component::replace_launcher(&home, &r, &file)
     }).await?;
     app.exit(0);
@@ -1547,6 +1596,9 @@ pub fn run() {
             update_check,
             update_all,
             update_waiting,
+            update_unskip,
+            launcher_earlier,
+            launcher_go,
             update_from_folder,
             engine_install,
             engine_update,

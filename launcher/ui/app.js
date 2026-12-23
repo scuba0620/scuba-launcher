@@ -1106,6 +1106,7 @@ PAGES.versions = async () => {
     b.update_failed && h('div',{class:'callout'},say('v_failed',b.update_failed)),
     localPanel,
     b.updates_configured ? updatePanel() : engineBuilt(),
+    await earlierPanel(),
     extras.length>0 && panel(say('v_other_versions'),null,extras.map(e=>optionRow(
       e.tag,!compatibleRelease(e)?say('e_launcher_old'):[releaseSizeText(e),shadersText(e),words(e.notes)].filter(Boolean).join(' · '),
       btn(say('v_install'),()=>installRelease(e===bundled?'engine_download':'engine_install',e),'',

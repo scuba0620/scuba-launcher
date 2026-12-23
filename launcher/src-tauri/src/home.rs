@@ -198,6 +198,9 @@ pub struct Config {
     pub close_to_game: bool,
     /// The versions whose saved games were copied before their first start, and news already seen.
     pub news_seen: String,
+    /// What the player went back from (`goback.rs`): it is not offered again, the next version is.
+    pub skipped_launcher: String,
+    pub skipped_engine: String,
     /// What a later version keeps here and this one does not know: handed back as it was.
     #[serde(flatten)]
     pub later: BTreeMap<String, serde_json::Value>,
@@ -228,6 +231,8 @@ impl Default for Config {
             check_updates: true,
             close_to_game: false,
             news_seen: String::new(),
+            skipped_launcher: String::new(),
+            skipped_engine: String::new(),
             later: BTreeMap::new(),
         }
     }
