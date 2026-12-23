@@ -126,6 +126,7 @@ fn hitch_from_of(value: Option<&str>) -> u32 {
 /// over several threads, so they are not parts of a sum.
 #[inline]
 pub(crate) fn frame(us: u32, draws: u64, pso_us: u64, card_us: u64) {
+    crate::dlss::look_after_change(us, card_us);
     let from = hitch_from();
     if from == 0 || us < from || crate::pipeline::make::is_startup_held() {
         return;

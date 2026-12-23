@@ -1755,6 +1755,23 @@ pub(crate) fn drain_completed_retired() {
     }
 }
 
+/// Waits, `most` at the longest, until what the title released before this call is let go: the submissions started
+/// by now have finished and the reaper holds nothing. Returns whether all of it went.
+pub(crate) fn wait_for_released(most: Duration) -> bool {
+    let (from, started) = (Instant::now(), STARTED.load(Ordering::Acquire));
+    loop {
+        bury_released(finished());
+        let left = completion_reaper().is_some_and(|r| !r.flush_ready(Duration::from_millis(5)) || r.waiting() != 0);
+        if !left && FINISHED.load(Ordering::Acquire) >= started {
+            return true;
+        }
+        if from.elapsed() >= most {
+            return false;
+        }
+        std::thread::sleep(Duration::from_millis(1));
+    }
+}
+
 /// For the memory line (`crate::shadow::memory_line`): the objects that
 /// wait for a submission to finish now ([`RETIRED`], [`RETIRED_RELEASE`]).
 
