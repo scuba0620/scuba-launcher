@@ -1009,6 +1009,8 @@
     "own.discord_presence.label": "Discord Rich Presence",
     "own.draw_scale.about": "Scales the distance of object and grass detail, and below 100% leaves out more small objects, to save processor time.",
     "own.draw_scale.label": "Draw distance scale",
+    "own.driving_detail.about": "Loads street and building detail in the order the game asked for it, so it shows up sooner at speed. May cost a few FPS.",
+    "own.driving_detail.label": "Road detail in order",
     "own.ds_effects.about": "Always: the adaptive triggers and haptics you have on are ready from the start. Auto: only while a DualSense is connected, also when it connects later.",
     "own.ds_effects.label": "DualSense effects",
     "own.ds_lightbar_color.about": "One colour for the light bar in place of the game's own. The light bar switch turned off goes first.",

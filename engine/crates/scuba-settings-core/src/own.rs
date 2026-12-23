@@ -330,6 +330,16 @@ pub const OWN: &[OwnDef] = &[
     ),
     own(
         Performance,
+        "driving_detail",
+        "Road detail in order",
+        "Loads street and building detail in the order the game asked for it, so it shows up sooner at speed. May cost a few FPS.",
+        Live,
+        Kind::Bool,
+        "off",
+        Some("SCUBA_DRIVING_DETAIL"),
+    ),
+    own(
+        Performance,
         "draw_scale",
         "Draw distance scale",
         "Scales the distance of object and grass detail, and below 100% leaves out more small objects, to save processor time.",

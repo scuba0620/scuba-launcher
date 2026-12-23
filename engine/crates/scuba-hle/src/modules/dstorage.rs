@@ -38,10 +38,13 @@ use windows_sys::Win32::Storage::FileSystem::{
 
 mod destinations;
 mod inflate_cache;
+mod order;
 mod stats;
 mod store;
 
 use stats::{Phase, Served, Stamp};
+
+pub use order::set_in_order;
 
 use super::xasync::{E_INVALIDARG, E_NOTIMPL, E_PENDING};
 use super::xgameruntime::{Guid, HRESULT, Methods, Object, S_OK, add_ref, missing, put};
@@ -196,10 +199,9 @@ extern "system" fn create_status_array(
         iid = iid_text(iid),
         "dstorage: status array"
     );
-    let entries = (0..capacity).map(|_| AtomicI32::new(S_OK)).collect();
     let array = Instance::create(
         Object::new("dstorage status array", &STATUS_VTABLE),
-        StatusArray { entries },
+        StatusArray::new(capacity),
     );
     put(out, array)
 }
@@ -569,6 +571,17 @@ static FILE_VTABLE: Methods<8> = Methods([
 
 struct StatusArray {
     entries: Box<[AtomicI32]>,
+    /// How the title looks at each while it is pending (`order`).
+    polls: Box<[order::Polls]>,
+}
+
+impl StatusArray {
+    fn new(capacity: u32) -> Self {
+        Self {
+            entries: (0..capacity).map(|_| AtomicI32::new(S_OK)).collect(),
+            polls: (0..capacity).map(|_| order::Polls::default()).collect(),
+        }
+    }
 }
 
 type Array = *mut Instance<StatusArray>;
@@ -577,10 +590,15 @@ type Array = *mut Instance<StatusArray>;
 /// failure, or success.
 extern "system" fn status_result(this: Array, index: u32) -> HRESULT {
     // SAFETY: an array we created and the title still holds.
-    let entries = &unsafe { &*this }.state.entries;
-    entries
-        .get(index as usize)
-        .map_or(E_INVALIDARG, |e| e.load(Ordering::Acquire))
+    let state = &unsafe { &*this }.state;
+    let result = state.entries.get(index as usize).map_or(E_INVALIDARG, |e| e.load(Ordering::Acquire));
+    if result == E_PENDING
+        && order::in_order()
+        && let Some(polls) = state.polls.get(index as usize)
+    {
+        polls.look(order::now_us());
+    }
+    result
 }
 
 /// The title polls this (entry 0, a `Sleep(1)` loop) and never
@@ -658,6 +676,9 @@ struct Lanes {
     clock: [u64; PRIORITY_CLASSES],
     now: u64,
     lane_now: [u64; PRIORITY_CLASSES],
+    /// Reads in a row that went ahead of the real-time queues' order because the title waits for them (`order`).
+    jumps: u8,
+    waits: order::Waits,
 }
 
 /// A queue's requests in the scheduler.
@@ -671,7 +692,7 @@ struct Lane {
     /// Submitted, by sequence number: reads not started (with when they
     /// were submitted, and their destination: [`Command::Read`]), status
     /// entries not written, reads running, and failures not yet reported.
-    reads: VecDeque<(u64, QueuedRequest, Stamp, Option<Destination>)>,
+    reads: VecDeque<(u64, QueuedRequest, (Stamp, std::time::Instant), Option<Destination>)>,
     statuses: VecDeque<(u64, Status)>,
     /// Reads running, each with its destination range if it names an
     /// address ([`Request::address_destination`]).
@@ -757,6 +778,8 @@ fn scheduler() -> Option<&'static Scheduler> {
                     clock: [0; PRIORITY_CLASSES],
                     now: 0,
                     lane_now: [0; PRIORITY_CLASSES],
+                    jumps: 0,
+                    waits: order::Waits::new(),
                 }),
                 work: Condvar::new(),
                 finished: Condvar::new(),
@@ -932,7 +955,10 @@ impl Lanes {
         let clock = self.clock;
         let staged = self.staged;
         let staging = self.staging;
-        let key = |l: &Lane, seq: u64| (clock[l.class], l.class, l.clock, seq);
+        let in_order = order::in_order();
+        // In order, the real-time queues' lanes tie, and the submission order decides.
+        let turn = |l: &Lane| if in_order && l.class == order::REALTIME { 0 } else { l.clock };
+        let key = |l: &Lane, seq: u64| (clock[l.class], l.class, turn(l), seq);
         let fits = |bytes: u64| staged == 0 || staged.saturating_add(bytes) <= staging;
 
         let (_, winner_id, winner_seq, winner_staging) = self
@@ -944,11 +970,22 @@ impl Lanes {
             })
             .min_by_key(|&(k, _, _, _)| k)?;
 
+        let mut jumped = false;
         let id = if fits(winner_staging) {
             if self.blocked.is_some_and(|b| b.seq == winner_seq) {
                 self.blocked = None;
             }
-            winner_id
+            let waited = (in_order && self.lanes[&winner_id].class == order::REALTIME && self.jumps < order::MOST_JUMPS)
+                .then(|| self.waited_for(fits, order::now_us()))
+                .flatten()
+                .filter(|&id| id != winner_id);
+            jumped = waited.is_some();
+            if jumped {
+                self.jumps += 1;
+            } else if self.lanes[&winner_id].class == order::REALTIME {
+                self.jumps = 0;
+            }
+            waited.unwrap_or(winner_id)
         } else {
             // Preserve accumulated bypasses if another blocked leader takes
             // over while `staged > 0` so alternating leaders cannot starve.
@@ -986,7 +1023,11 @@ impl Lanes {
         };
         let lane = self.lanes.get_mut(&id)?;
         let class = lane.class;
-        let (seq, request, queued, into) = lane.reads.pop_front()?;
+        let (seq, request, (queued, submitted), into) = lane.reads.pop_front()?;
+        if class == order::REALTIME {
+            self.waits.add(submitted.elapsed(), jumped);
+            self.waits.say();
+        }
         let staging = staging_bytes(&request);
         lane.running.insert(seq, request.address_destination());
         self.staged += staging;
@@ -1005,6 +1046,23 @@ impl Lanes {
             staging,
             queued,
         })
+    }
+
+    /// The real-time lane whose front batch the title waits for longest, if it is short and its next read fits.
+    fn waited_for(&self, fits: impl Fn(u64) -> bool, now: u64) -> Option<u64> {
+        self.lanes
+            .iter()
+            .filter(|(_, lane)| lane.class == order::REALTIME)
+            .filter_map(|(&id, lane)| {
+                let (seq, request, ..) = lane.reads.front()?;
+                let (end, status) = lane.statuses.front()?;
+                let short = lane.reads.get(order::SHORT_BATCH).is_none_or(|read| read.0 > *end);
+                (seq < end && short && fits(staging_bytes(request)))
+                    .then(|| status.polls().waited(now))?
+                    .map(|since| (since, *seq, id))
+            })
+            .min()
+            .map(|(.., id)| id)
     }
 
     fn release_staging(&mut self, job: &mut Job) {
@@ -1044,12 +1102,12 @@ impl Lanes {
         if lane.reads.is_empty() {
             lane.clock = lane.clock.max(self.lane_now[class]);
         }
-        let now = Stamp::now();
+        let (now, at) = (Stamp::now(), std::time::Instant::now());
         for command in std::mem::take(&mut lane.unsubmitted) {
             let seq = self.next_seq;
             self.next_seq += 1;
             match command {
-                Command::Read(request, into) => lane.reads.push_back((seq, request, now, into)),
+                Command::Read(request, into) => lane.reads.push_back((seq, request, (now, at), into)),
                 Command::Status(mut status) => {
                     status.submitted = now;
                     lane.statuses.push_back((seq, status));
@@ -1351,6 +1409,11 @@ impl Status {
         // SAFETY: we hold a reference; the index was checked when enqueued.
         &unsafe { &*self.array }.state.entries[self.index as usize]
     }
+
+    fn polls(&self) -> &order::Polls {
+        // SAFETY: as in `entry`; both slices have the array's capacity.
+        &unsafe { &*self.array }.state.polls[self.index as usize]
+    }
 }
 
 extern "system" fn enqueue_request(this: QueueRef, request: *const RawRequest) {
@@ -1374,6 +1437,8 @@ extern "system" fn enqueue_status(this: QueueRef, array: Array, index: u32) {
         tracing::warn!(index, "dstorage: status entry out of range");
         return;
     };
+    // SAFETY: the array was read above; its slices have one length.
+    unsafe { &*array }.state.polls[index as usize].clear();
     entry.store(E_PENDING, Ordering::Release);
     add_ref_instance(array);
     queue(
@@ -3114,6 +3179,8 @@ mod queue_tests {
             clock: [0; PRIORITY_CLASSES],
             now: 0,
             lane_now: [0; PRIORITY_CLASSES],
+            jumps: 0,
+            waits: order::Waits::new(),
         }
     }
 
@@ -3148,6 +3215,99 @@ mod queue_tests {
         assert_eq!(classes, [0, 1, 2, 3]);
         assert_eq!(Lane::new(i8::MIN, 8).class, 0);
         assert_eq!(Lane::new(i8::MAX, 8).class, 3);
+    }
+
+    fn with_order<T>(on: bool, run: impl FnOnce() -> T) -> T {
+        static ONE: Mutex<()> = Mutex::new(());
+        let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+        order::set_in_order(on);
+        let result = run();
+        order::set_in_order(false);
+        result
+    }
+
+    /// The lanes the next `n` reads come from.
+    fn next_lanes(lanes: &mut Lanes, n: usize) -> Vec<u64> {
+        (0..n)
+            .map(|_| {
+                let job = lanes.start().unwrap();
+                lanes.finish(&job, Ok(()));
+                job.lane
+            })
+            .collect()
+    }
+
+    #[test]
+    fn realtime_reads_take_turns_unless_asked_to_go_in_order() {
+        for (on, expected) in [(false, [1, 2, 1, 1]), (true, [1, 1, 1, 2])] {
+            with_order(on, || {
+                let mut lanes = test_lanes(STAGING);
+                lanes.lanes.insert(1, Lane::new(2, 8));
+                lanes.lanes.insert(2, Lane::new(2, 8));
+                for id in [1, 1, 1, 2] {
+                    push_read(&mut lanes, id, 1 << 20);
+                }
+                assert_eq!(next_lanes(&mut lanes, 4), expected);
+            });
+        }
+    }
+
+    #[test]
+    fn a_short_batch_the_title_waits_for_goes_first_but_not_for_ever() {
+        with_order(true, || {
+            let array: Array = Instance::create(Object::new("dstorage status array", &STATUS_VTABLE), StatusArray::new(1)).cast();
+            let build = |waited_reads: usize, looks: u32| {
+                let mut lanes = test_lanes(STAGING);
+                lanes.lanes.insert(1, Lane::new(2, 128));
+                lanes.lanes.insert(2, Lane::new(2, 128));
+                for _ in 0..8 {
+                    push_read(&mut lanes, 1, 32);
+                }
+                for _ in 0..waited_reads {
+                    push_read(&mut lanes, 2, 32);
+                }
+                let status = Status { array, index: 0, submitted: Stamp::now() };
+                add_ref_instance(array);
+                status.polls().clear();
+                status.entry().store(E_PENDING, Ordering::Release);
+                lanes.lanes.get_mut(&2).unwrap().unsubmitted.push(Command::Status(status));
+                lanes.submit(2);
+                for _ in 0..looks {
+                    assert!(!is_complete(array, 0));
+                }
+                lanes
+            };
+            assert_eq!(next_lanes(&mut build(5, 100), 8), [2, 2, 2, 1, 2, 2, 1, 1]);
+            assert_eq!(status_result(array, 0), S_OK);
+            // Looked at once, or too long: the order stands.
+            assert_eq!(next_lanes(&mut build(5, 1), 4), [1; 4]);
+            assert_eq!(next_lanes(&mut build(order::SHORT_BATCH + 1, 100), 4), [1; 4]);
+            release(array);
+        });
+    }
+
+    #[test]
+    fn a_waited_batch_never_passes_a_read_that_does_not_fit() {
+        with_order(true, || {
+            let mut lanes = test_lanes(64);
+            lanes.staged = 32;
+            for id in [1, 2] {
+                lanes.lanes.insert(id, Lane::new(2, 8));
+            }
+            push_read(&mut lanes, 1, 16);
+            push_read(&mut lanes, 2, 64);
+            let array: Array = Instance::create(Object::new("dstorage status array", &STATUS_VTABLE), StatusArray::new(1)).cast();
+            array_pending(array);
+            lanes.lanes.get_mut(&2).unwrap().unsubmitted.push(Command::Status(Status { array, index: 0, submitted: Stamp::now() }));
+            lanes.submit(2);
+            (0..10).for_each(|_| assert!(!is_complete(array, 0)));
+            assert_eq!(lanes.start().unwrap().lane, 1);
+        });
+    }
+
+    fn array_pending(array: Array) {
+        // SAFETY: a live array of the test's.
+        unsafe { &*array }.state.entries[0].store(E_PENDING, Ordering::Release);
     }
 
     #[test]
