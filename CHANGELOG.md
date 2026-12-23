@@ -2,6 +2,13 @@
 
 Notable changes in each version. The launcher and the engine have their own version numbers, because an update to one often leaves the other as it is.
 
+## 2.1.6 - 2026-12-23
+
+Includes engine 2.0.3.
+
+### Added
+- Ray tracing quality has a new choice, "Crisp, smooth light". It has the reflections of Crisp and the indirect light of the game, which is less grainy in dark places. Crisp is unchanged.
+
 ## 2.1.5 - 2026-12-23
 
 Scuba Private is now called **Scuba**. Includes engine 2.0.2.
