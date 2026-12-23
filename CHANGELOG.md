@@ -2,6 +2,15 @@
 
 Notable changes in each version. The launcher and the engine have their own version numbers, because an update to one often leaves the other as it is.
 
+## 2.1.9 - 2026-12-23
+
+Includes engine 2.0.5.
+
+### Fixed
+- Changing the DLSS mode during play could fill the video memory of a 16 GB card, and the game then ran at about 1 FPS until a restart. The old picture memory is now let go before the new is made. If the frames still crawl after a change, the change is made again once by itself.
+- Raw reflections stay on after more of these changes, also up to a larger mode when it fits.
+- Hair could flash grey or in another color at around 30 FPS.
+
 ## 2.1.8 - 2026-12-23
 
 Includes engine 2.0.4.

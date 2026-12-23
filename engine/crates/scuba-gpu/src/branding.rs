@@ -3,7 +3,7 @@
 /// The product name shown to the player (overlay headers, message boxes).
 pub const PRODUCT_NAME: &str = "SCUBA";
 /// The engine, as the menu says it under its name.
-pub const BUILT_ON: &str = "Engine 2.0.4";
+pub const BUILT_ON: &str = "Engine 2.0.5";
 pub const EDITION: &str = "NVIDIA Edition";
 /// The release's, engine and launcher alike: the crates keep the number of the engine they come from.
 pub const VERSION: &str = "2.0";
