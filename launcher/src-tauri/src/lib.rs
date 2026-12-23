@@ -27,6 +27,7 @@ mod nvfiles;
 mod options;
 mod redact;
 mod report;
+mod savefind;
 mod saves;
 mod screen;
 mod scuba;
@@ -238,7 +239,7 @@ fn boot_now(again: bool) -> Answer<Boot> {
         last_bad: last,
         stable: if toml { settings::stable_since(&home) } else { agree::stable_since(&home) },
         // The project this is made from has releases of its own engine and launcher: with other names, they are not for this one.
-        updates_configured: false,
+        updates_configured: update::configured(),
         update_failed: selfupdate::failed_version(&home.launcher()),
         cache: home.chosen_cache(&config).display().to_string(),
         backups: backups_dir(&config).display().to_string(),
@@ -839,8 +840,7 @@ async fn update_check() -> Answer<UpdateView> {
     let home = Home::find()?;
     let cfg = Config::load(&home);
     let manifest = update::fetch(&home, &cfg.channel).await?;
-    // The channel's launcher is Scuba Private's: it would take the place of this one.
-    let launcher_newer = false;
+    let launcher_newer = manifest.launcher.as_ref().is_some_and(|r| engine::version_key(&r.version) > engine::version_key(VERSION));
     let chosen = engine::chosen(&home, &cfg);
     let engine_tag = update::offered(&manifest, chosen.as_ref(), update::own_engine().as_ref()).map(|r| r.tag.clone());
     let cache = cachesize::toml_cache_in(&home.root);
@@ -1003,6 +1003,53 @@ async fn engine_remove(tag: String) -> Answer<()> {
     .await
 }
 
+/// Everything that is newer, with one press: the engine first, then this program, which opens again by itself.
+#[tauri::command]
+async fn update_all(app: AppHandle) -> Answer<()> {
+    let home = Home::find()?;
+    let m = component::checked_manifest(&home)?;
+    let chosen = engine::chosen(&home, &Config::load(&home));
+    if let Some(tag) = update::offered(&m, chosen.as_ref(), None).map(|r| r.tag.clone()) {
+        install_component(home.clone(), Some(tag.clone()), false, &teller(app.clone(), "Scuba Engine".into())).await?;
+    }
+    let Some(r) = m.launcher.clone().filter(|r| engine::version_key(&r.version) > engine::version_key(VERSION)) else { return Ok(()) };
+    let _operation = UPDATE_ACTION.try_lock().map_err(|_| "busy")?;
+    let guard = component::reserve(&home)?;
+    let file = update::download(&home, &r, &teller(app.clone(), "Scuba Private".into())).await?;
+    off(move || {
+        let _guard = guard;
+        update::current(&home, &m, &Config::load(&home).channel)?;
+        component::replace_launcher(&home, &r, &file)
+    }).await?;
+    app.exit(0);
+    Ok(())
+}
+
+/// A new program put in the `Update` folder beside this one's: its version, "" for none.
+#[tauri::command]
+async fn update_waiting() -> Answer<String> {
+    off(|| Ok(waiting()?.map(|r| r.version).unwrap_or_default())).await
+}
+
+fn waiting() -> Answer<Option<update::Release>> {
+    let program = std::env::current_exe().map_err(|e| e.to_string())?;
+    Ok(program.parent().and_then(Path::parent).and_then(|root| component::waiting_in(&root.join("Update"))).filter(|r| engine::version_key(&r.version) > engine::version_key(VERSION)))
+}
+
+#[tauri::command]
+async fn update_from_folder(app: AppHandle) -> Answer<()> {
+    let _operation = UPDATE_ACTION.try_lock().map_err(|_| "busy")?;
+    off(|| {
+        let home = Home::find()?;
+        let _guard = component::reserve(&home)?;
+        let r = waiting()?.ok_or("no_release")?;
+        let file = PathBuf::from(&r.url);
+        component::replace_launcher(&home, &r, &file)
+    }).await?;
+    app.exit(0);
+    Ok(())
+}
+
 #[tauri::command]
 fn cancel_download() {
     update::cancel();
@@ -1130,6 +1177,16 @@ async fn saves_list() -> Answer<saves::Saves> {
     off(|| Ok(saves::list(&saves::places(&Home::find()?.root)))).await
 }
 
+/// Every saved game on this PC, of this launcher and the others.
+#[tauri::command]
+async fn saves_found() -> Answer<savefind::Search> {
+    off(|| {
+        let home = Home::find()?;
+        Ok(savefind::search(&home.root, &Config::load(&home).game_dir))
+    })
+    .await
+}
+
 /// One change of the saved games: each keeps a copy of them first.
 #[tauri::command]
 async fn saves_do(what: String, id: String) -> Answer<()> {
@@ -1142,6 +1199,10 @@ async fn saves_do(what: String, id: String) -> Answer<()> {
             "restore" => saves::restore(&p, &id),
             "delete_copy" => saves::delete_copy(&p, &id),
             "import" => saves::import(&p, Path::new(&id)).map(drop),
+            "take" => {
+                let home = Home::find()?;
+                savefind::take(&p, &savefind::search(&home.root, &Config::load(&home).game_dir), &id)
+            }
             _ => Err("unknown".into()),
         }
     })
@@ -1367,7 +1428,8 @@ fn open_folder(which: String) -> Answer<()> {
         "reports" => home.reports(),
         "cache" => home.chosen_cache(&Config::load(&home)),
         "screenshots" => home.screenshots(&Config::load(&home)),
-        "saves" => storage::title_dir(&home.root),
+        "saves" => saves::places(&home.root).saves,
+        "save_copies" => saves::places(&home.root).library,
         "versions" => home.versions(),
         "mods" => home.mods(),
         // Put there with VISE, whose menu it is.
@@ -1445,6 +1507,9 @@ pub fn run() {
             log_problems,
             runtime_bytes,
             update_check,
+            update_all,
+            update_waiting,
+            update_from_folder,
             engine_install,
             engine_update,
             engine_select,
@@ -1455,6 +1520,7 @@ pub fn run() {
             nvidia_files_add,
             driver_profile,
             saves_list,
+            saves_found,
             saves_do,
             storage_state,
             storage_do,

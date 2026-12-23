@@ -60,7 +60,8 @@ if ($code) { Stop-With "The build stopped. What it said is in $log" }
 $exe = Join-Path $target "x86_64-pc-windows-msvc\$profileName\scuba-engine.exe"
 if (!(Test-Path -LiteralPath $exe)) { Stop-With "The build made no $exe" }
 
-$tag = "v2.0.0-scuba.$(Get-Date -Format 'yyyyMMdd-HHmm')"
+$version = (Get-Content -LiteralPath (Join-Path $engine 'SCUBA_VERSION') -Raw).Trim()
+$tag = "v$version-scuba.$(Get-Date -Format 'yyyyMMdd-HHmm')"
 $to = Join-Path $versions $tag
 $making = Join-Path $versions "making-$PID"
 Write-Host ''
@@ -78,8 +79,8 @@ $sha = (Get-FileHash -LiteralPath (Join-Path $making 'scuba-engine.exe') -Algori
 $before = Get-ChildItem -LiteralPath $from -Filter '*-install.json' | Select-Object -First 1
 $shaders = if ($before) { [string](Get-Content -LiteralPath $before.FullName -Raw | ConvertFrom-Json).shaders } else { '' }
 $now = [long]([DateTime]::UtcNow - [DateTime]'1970-01-01').TotalSeconds
-$note = [ordered]@{ tag = $tag; version = '2.0.0'; source = 'local'; exe_sha256 = $sha; installed = $now; settings = 'scuba.toml'; shaders = $shaders }
-$info = [ordered]@{ project = 'scuba-engine'; version = '2.0.0'; commit = 'scuba-private'; dirty = $false; cpuTarget = 'x86-64-v3'; profile = $profileName; sha256 = $sha; built = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ'); tag = 'scuba'; shaders = $shaders }
+$note = [ordered]@{ tag = $tag; version = $version; source = 'local'; exe_sha256 = $sha; installed = $now; settings = 'scuba.toml'; shaders = $shaders }
+$info = [ordered]@{ project = 'scuba-engine'; version = $version; commit = 'scuba-private'; dirty = $false; cpuTarget = 'x86-64-v3'; profile = $profileName; sha256 = $sha; built = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ'); tag = 'scuba'; shaders = $shaders }
 [IO.File]::WriteAllText((Join-Path $making 'scuba-install.json'), ($note | ConvertTo-Json))
 [IO.File]::WriteAllText((Join-Path $making 'build-info.json'), ($info | ConvertTo-Json))
 Move-Item -LiteralPath $making -Destination $to

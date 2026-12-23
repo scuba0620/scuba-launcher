@@ -1,0 +1,41 @@
+# Pushing a tag such as v2.2.0 builds that version, signs it and publishes it. The app then offers it (README.md).
+name: Release
+on:
+  push:
+    tags: ['v[0-9]*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-2022
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: The tag is the version
+        shell: pwsh
+        run: |
+          $v = [regex]::Match((Get-Content launcher/src-tauri/Cargo.toml -Raw), '(?m)^version = "([^"]+)"').Groups[1].Value
+          if ("v$v" -ne $env:GITHUB_REF_NAME) { throw "The tag is $env:GITHUB_REF_NAME and the version v$v" }
+      - name: Rust
+        shell: pwsh
+        run: |
+          rustup toolchain install 1.98.1 --profile minimal --target x86_64-pc-windows-msvc
+          rustup default 1.98.1
+      - name: The release before
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --pattern stable.json --dir before
+          if ($LASTEXITCODE) { Write-Host 'None: this is the first.' }
+          exit 0
+      - name: Build and sign
+        shell: pwsh
+        env:
+          UPDATE_KEY: ${{ secrets.UPDATE_KEY }}
+        run: ./scripts/release.ps1 -Previous before/stable.json
+      - name: Publish
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME (Get-ChildItem dist/release -File).FullName --title "Scuba Private $env:GITHUB_REF_NAME" --generate-notes --latest

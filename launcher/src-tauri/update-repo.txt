@@ -1,0 +1,1 @@
+# The GitHub repository updates come from, as owner/name. Empty: the app looks for none.

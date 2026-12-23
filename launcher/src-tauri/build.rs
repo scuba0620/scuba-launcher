@@ -13,6 +13,14 @@ fn main() {
     }
     println!("cargo:rerun-if-changed=../branding/scuba-private.ico");
     println!("cargo:rerun-if-changed=../ui");
+    // Where updates come from, "owner/name" on GitHub; with an empty file there are none.
+    println!("cargo:rerun-if-changed=update-repo.txt");
+    println!("cargo:rerun-if-changed=update-keys.txt");
+    let repo = std::fs::read_to_string("update-repo.txt").expect("update-repo.txt");
+    let repo = repo.lines().map(str::trim).find(|l| !l.is_empty() && !l.starts_with('#')).unwrap_or("none/none");
+    let part = |p: &str| !p.is_empty() && !p.starts_with('.') && p.bytes().all(|b| b.is_ascii_alphanumeric() || b"-._".contains(&b));
+    assert!(repo.split_once('/').is_some_and(|(owner, name)| part(owner) && part(name)), "update-repo.txt: owner/name");
+    println!("cargo:rustc-env=SCUBA_REPO={repo}");
     // The program's Windows manifest: Tauri's (Common Controls 6) plus asInvoker, Windows 10/11 and the
     // DPI mode tao asks for when it starts (windows-app-manifest.xml).
     println!("cargo:rerun-if-changed=windows-app-manifest.xml");

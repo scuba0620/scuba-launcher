@@ -134,7 +134,7 @@ fn put_aside(home: &Home, shaders: bool) -> Result<(), String> {
 }
 
 pub fn state(home: &Home, cfg: &Config) -> State {
-    let mut s = State { fix: cfg.dlss5_fix, live: cfg.live_switches, live_engine: engine::chosen(home, cfg).is_some_and(|i| i.tag.contains(BUILT)), fix_said: fix_said(home), can_bring: false, played: false, bring_bytes: 0, bring_shaders: 0 };
+    let mut s = State { fix: cfg.dlss5_fix, live: cfg.live_switches, live_engine: engine::chosen(home, cfg).is_some(), fix_said: fix_said(home), can_bring: false, played: false, bring_bytes: 0, bring_shaders: 0 };
     if let Some(from) = first().filter(|_| !brought(home).exists()) {
         s.played = home.launcher().join("sessions.json").exists();
         let files = plan(&from, home, false);

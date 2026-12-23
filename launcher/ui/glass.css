@@ -87,6 +87,14 @@ tr.pick:hover td { background: #ffffff0a; } tr.sel td { background: #8fe0d31a; }
 .home-tune .g-row, .bring .g-row { border-color: var(--line); }
 .home-cols { gap: 1.5rem 3rem; }
 
+/* saved games */
+.save-list { display: grid; margin-top: .5rem; }
+.save-row { display: grid; grid-template-columns: minmax(0, 1fr) 13rem 10.5rem; gap: .4rem 1.2rem; align-items: center; padding: .85rem 0; border-top: 1px solid var(--line); }
+.save-row:first-child { border-top: 0; } .save-what b { font-size: 1.09rem; font-weight: 600; } .save-tags { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .3rem; }
+.save-when b { display: block; font-weight: 600; } .save-do { justify-self: end; }
+.quick-folders { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.1rem; } .quick-folders svg, .head .btn svg, .row-flex .btn svg { width: 1.05em; height: 1.05em; }
+@media (max-width: 1080px) { .save-row { grid-template-columns: minmax(0, 1fr) auto; } .save-when { grid-row: 2; } .save-do { grid-row: 1 / 3; grid-column: 2; } }
+
 /* Play: red glass, lit from above */
 .play { height: 4.1rem; border-radius: 999px; background: linear-gradient(180deg, #ff8f79f2, #e2402ef0 46%, #b92a1cf2); box-shadow: inset 0 1.1rem 1.1rem -.95rem #ffffffb8, inset 0 -1rem 1.3rem -1rem #ffb3a08c, 0 .9rem 2.6rem #e4402f4d; text-shadow: 0 1px 2px #5a0f0799; }
 .play:hover:not(:disabled) { background: linear-gradient(180deg, #ffa18df5, #ee4f3cf2 46%, #c93323f2); box-shadow: inset 0 1.1rem 1.1rem -.95rem #ffffffd9, inset 0 -1rem 1.3rem -1rem #ffc4b4a6, 0 1rem 3.2rem #e4402f70; }

@@ -13,7 +13,7 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 
 /// The title's folder of the runtime's data.
-const TITLE: &str = "7952987A";
+pub const TITLE: &str = "7952987A";
 /// Copies the launcher made on its own that are kept (the player's own copies always are).
 const AUTOMATIC_KEPT: usize = 10;
 const AUTOMATIC: &str = "auto-";
@@ -64,11 +64,11 @@ fn seconds(t: std::time::SystemTime) -> u64 {
 }
 
 /// A folder that is really there, and not a link to somewhere else.
-fn plain_dir(path: &Path) -> bool {
+pub(crate) fn plain_dir(path: &Path) -> bool {
     std::fs::symlink_metadata(path).is_ok_and(|m| m.is_dir() && !m.file_type().is_symlink())
 }
 
-fn subdirs(path: &Path) -> Vec<PathBuf> {
+pub(crate) fn subdirs(path: &Path) -> Vec<PathBuf> {
     let Ok(entries) = std::fs::read_dir(path) else {
         return Vec::new();
     };
@@ -81,14 +81,14 @@ fn subdirs(path: &Path) -> Vec<PathBuf> {
     out
 }
 
-fn name_of(path: &Path) -> String {
+pub(crate) fn name_of(path: &Path) -> String {
     path.file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default()
 }
 
 /// The containers below `saves`: `<user>\<service>\<container>`.
-fn containers(saves: &Path) -> Vec<PathBuf> {
+pub(crate) fn containers(saves: &Path) -> Vec<PathBuf> {
     subdirs(saves)
         .iter()
         .flat_map(|user| subdirs(user))
@@ -97,7 +97,7 @@ fn containers(saves: &Path) -> Vec<PathBuf> {
 }
 
 /// `SARC0015` of `SARC0015~f3ad35e1a05a7da0`; nothing for the other containers.
-fn slot_name(container: &str) -> Option<&str> {
+pub(crate) fn slot_name(container: &str) -> Option<&str> {
     let (name, hash) = container.split_once('~')?;
     let digits = name.strip_prefix("SARC")?;
     (digits.len() == 4
@@ -113,7 +113,7 @@ fn story(container: &str) -> bool {
 }
 
 /// Size and newest change of what is below `dir`.
-fn measure(dir: &Path) -> (u64, u64) {
+pub(crate) fn measure(dir: &Path) -> (u64, u64) {
     let (mut bytes, mut newest) = (0, 0);
     let Ok(entries) = std::fs::read_dir(dir) else {
         return (0, 0);
@@ -132,7 +132,7 @@ fn measure(dir: &Path) -> (u64, u64) {
     (bytes, newest)
 }
 
-fn copy_tree(from: &Path, to: &Path) -> Result<(), String> {
+pub(crate) fn copy_tree(from: &Path, to: &Path) -> Result<(), String> {
     std::fs::create_dir_all(to).map_err(|e| e.to_string())?;
     for e in std::fs::read_dir(from).map_err(|e| e.to_string())? {
         let e = e.map_err(|e| e.to_string())?;

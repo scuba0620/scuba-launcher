@@ -4,7 +4,7 @@
 'use strict';
 
 /** This program's own version; S.boot.version is that of the release it is made from. */
-const SCUBA = '2.0.1';
+const SCUBA = '2.1';
 
 const SIDE = [
   [null, ['play']],
@@ -166,6 +166,7 @@ function bringPanel() {
 function homePage(b, session, curve, notices) {
   const wrong = S.checks.filter((c) => c.level === 'block' || c.level === 'warn');
   const bring = !S.scuba?.played && bringPanel();
+  if (S.waiting) notices = h('div', { id: 'vs-update' }, h('div', { class: 'vs-notice', role: 'status' }, h('span', null, `Scuba Private ${S.waiting} is ready to install`), btn('Update', updateAll, 'primary', { disabled: gameBusy() })));
   const [state, ...rest] = playText().split(/(?<=[.:])\s/);
   return [
     divePanel(session, curve),
@@ -181,7 +182,8 @@ function homePage(b, session, curve, notices) {
           draw();
           if ((await attempt('prepare')) === undefined) S.engine = { state: 'idle' };
         }),
-        b.chosen && onceButtons()),
+        b.chosen && onceButtons(),
+        h('div', { class: 'quick-folders' }, folderButton('saves', 'Saves folder'), folderButton('mods', 'Mods folder'), folderButton('screenshots', 'Screenshots'))),
       homeOptions()),
     h('details', { class: 'home-more' }, h('summary', null, 'This PC and all checks'), h('div', { class: 'cols' },
       panel(say('before_play'), null, h('ul', { class: 'checks' }, S.checks.map(checkLine))), pcPanel())),
@@ -192,11 +194,12 @@ function homePage(b, session, curve, notices) {
 
 /** In place of downloads: this engine is built on this PC. */
 function engineBuilt() {
-  return h('section', { class: 'panel' }, h('h2', null, 'Build the engine again'),
-    h('p', { class: 'sub' }, 'The Scuba Engine is built on this PC. Run “Build engine.bat”, beside the Scuba Private folder, after its source changes. The new one is used from then on and the one before stays here to go back to.'));
+  return [S.down && releases.installing && h('section', { class: 'panel' }, h('h2', null, 'Updating'), h('p', { class: 'sub' }, 'The app opens again by itself in a moment.')), h('section', { class: 'panel' }, h('h2', null, 'Build the engine again'),
+    h('p', { class: 'sub' }, 'The Scuba Engine is built on this PC. Run “Build engine.bat”, beside the Scuba Private folder, after its source changes. The new one is used from then on and the one before stays here to go back to.'))];
 }
 
 const NEWS = [
+  ['2.1', 'December 2026', ['Saved games: every launcher on this PC, the newest first, with the mission and the time', 'Copy a save from another launcher into this one', 'Buttons that open your saves and mods folders', 'Updates with one press']],
   ['2.0.1', 'December 2026', ['The button that brings your setup over from 1.1 shows up when the engine was built first']],
   ['2.0', 'December 2026', ['New look: black liquid glass in this window, the F10 menu and the F9 monitor', 'New logo: a Mini American Shepherd puppy with a dive mask',
     'Its own engine name, folders, settings and saves, apart from 1.1', 'Everything is called Scuba now']],
@@ -205,3 +208,113 @@ const NEWS = [
 ];
 const newsPage = () => [head('news'), h('div', { class: 'stack' }, NEWS.map(([version, date, lines]) =>
   panel(`Scuba Private ${version}`, date, h('ul', { class: 'checks' }, lines.map((line) => h('li', { class: 'ok-c' }, icon('ok'), h('span', null, line)))))))];
+
+// ---- folders anyone can find ----
+
+const folderButton = (which, name, style = '') => btn([icon('folder'), name], () => attempt('open_folder', { which }), style);
+const FOLDERS = [
+  ['saves', 'Saved games', 'The saves you are playing now'], ['save_copies', 'Save backups', 'Copies made before every change to your saves'],
+  ['mods', 'Mods', 'Put mod files (.dll, .asi) here, then restart the game'], ['screenshots', 'Screenshots', 'Pictures from the photo mode'],
+  ['logs', 'Logs', 'What the engine wrote during each game'], ['reports', 'Reports', 'ZIP files made for asking for help'], ['home', 'Everything', 'The folder that holds all of the above'],
+];
+const folderList = () => panel('Folders', S.boot.home, h('div', null, FOLDERS.map(([which, name, about]) =>
+  h('div', { class: 'opt' }, h('div', null, h('div', { class: 'name' }, name), h('div', { class: 'hint' }, about)), btn('Open', () => attempt('open_folder', { which }), '', { 'aria-label': `Open ${name}` })))));
+
+// ---- saved games of every launcher ----
+
+/** "Today, 11:30 PM", "Yesterday, 9:05 AM", "Sat, Dec 20, 6:53 PM". */
+function dayAndTime(s, now = new Date()) {
+  if (!s) return 'Unknown time';
+  const d = new Date(s * 1000), day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const days = Math.round((day(now) - day(d)) / 864e5);
+  const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  const date = days === 0 ? 'Today' : days === 1 ? 'Yesterday' : d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', ...(d.getFullYear() !== now.getFullYear() && { year: 'numeric' }) });
+  return `${date}, ${time}`;
+}
+function ago(s, now = Date.now()) {
+  const m = Math.floor((now / 1000 - s) / 60);
+  if (!s || m < 0) return '';
+  if (m < 1) return 'just now';
+  const [n, unit] = m < 60 ? [m, 'minute'] : m < 1440 ? [Math.floor(m / 60), 'hour'] : [Math.floor(m / 1440), 'day'];
+  return `${n} ${unit}${n === 1 ? '' : 's'} ago`;
+}
+const slotName = (g) => (g.autosave ? 'Autosave' : `Slot ${g.slot}`);
+const missionName = (g) => g.mission || 'Unnamed save';
+
+function saveRow(g, all) {
+  const busy = gameBusy();
+  const take = async () => {
+    const mine = all.find((x) => x.ours && x.slot === g.slot);
+    const over = mine ? `This replaces your ${slotName(mine)}, “${missionName(mine)}” from ${dayAndTime(mine.saved)}. A backup of all your saves is made first.` : 'It goes in its own slot. A backup of your saves is made first.';
+    if (!(await ask(`Copy “${missionName(g)}” from ${g.launchers[0]}? ${over}`, { yes: 'Copy' }))) return;
+    if ((await attempt('saves_do', { what: 'take', id: g.path })) !== undefined) toast(`Copied. Load ${slotName(g)} in the game.`);
+    draw();
+  };
+  return h('div', { class: `save-row${g.ours ? ' ours' : ''}` },
+    h('div', { class: 'save-what' }, h('b', null, missionName(g)),
+      h('div', { class: 'save-tags' }, h('span', { class: 'tag' }, slotName(g)), g.launchers.map((l, i) => h('span', { class: `tag${g.ours && i === 0 ? ' on' : ''}` }, g.ours && i === 0 ? 'Playable here' : l)))),
+    h('div', { class: 'save-when' }, h('b', { class: 'num' }, dayAndTime(g.saved)), h('span', { class: 'note' }, ago(g.saved))),
+    h('div', { class: 'save-do' }, g.ours ? btn(say('yes_delete'), () => savesDo('delete_slot', g.id, say('saves_q_slot', missionName(g)), true), 'quiet danger', { disabled: busy })
+      : btn('Copy to play here', take, '', { disabled: busy })));
+}
+
+async function savesPage() {
+  const [found, kept] = await Promise.all([attempt('saves_found'), attempt('saves_list')]);
+  const games = found?.games || [], copies = kept?.copies || [], others = (found?.launchers || []).filter((l) => l !== 'Scuba Private 2');
+  const bring = async (options) => {
+    const path = await T.dialog.open(options);
+    if (path) await savesDo('import', path);
+  };
+  const about = games.length ? `Newest first. ${others.length ? `Also found saves in ${others.join(', ')}.` : 'No other launcher on this PC has saves.'}` : 'No saves were found on this PC yet.';
+  return [head('saves', folderButton('saves', 'Open saves folder'), btn('Search again', () => draw(true), 'quiet')), h('div', { class: 'stack' },
+    gameBusy() && h('div', { class: 'callout' }, 'The game is running. Close it to copy or delete saves.'),
+    panel('All saves on this PC', about, h('div', { class: 'save-list' }, games.map((g) => saveRow(g, games)))),
+    panel('Backups', 'Made before every change to your saves. “Use” puts all the saves of one back.', h('div', { class: 'row-flex', style: 'margin-bottom:12px' },
+      btn('Back up now', async () => {
+        const name = await dialog(say('saves_copy_name'), { input: '' });
+        if (name != null) await savesDo('keep', name);
+      }, 'primary', { disabled: !games.some((g) => g.ours) }), folderButton('save_copies', 'Open backups folder'),
+      btn(say('saves_import_zip'), () => bring({ filters: [{ name: 'ZIP', extensions: ['zip'] }] }), 'quiet'), btn(say('saves_import'), () => bring({ directory: true }), 'quiet')),
+      copies.length ? h('div', { class: 'tw' }, h('table', null, copies.map((c) => h('tr', null, h('td', null, h('bdi', null, c.name), ' ', c.automatic && h('span', { class: 'tag' }, say('saves_auto'))),
+        h('td', { class: 'note' }, c.slots === 1 ? '1 save' : `${c.slots} saves`), h('td', { class: 'num' }, dayAndTime(c.created)),
+        h('td', { class: 'r' }, btn(say('v_use'), () => savesDo('restore', c.id, say('saves_q_use', c.name))), btn(say('yes_delete'), () => savesDo('delete_copy', c.id, say('saves_q_copy', c.name), true), 'quiet danger')))))) : h('p', { class: 'note' }, say('saves_no_copies'))),
+    games.some((g) => g.ours) && panel('Start over', 'Begin the story from the start. Your saves are backed up first.', btn(say('saves_start_over'), () => savesDo('start_over', '', say('saves_q_start')))))];
+}
+
+// ---- updates with one press ----
+
+/** Downloads what is newer and puts it in; the window opens again by itself when it was one of them. */
+async function updateAll() {
+  if (releaseBusy()) return;
+  if (gameBusy()) { toast('Close the game first, then update.', true); return; }
+  releases.installing = true;
+  releases.lastError = '';
+  S.down = { what: 'the update', done: 0, total: 0 };
+  await go('versions');
+  try {
+    if (S.waiting) await call('update_from_folder');
+    else await call('update_all');
+    resetReleases();
+    await reload();
+    toast('Updated.');
+  } catch (e) {
+    releases.lastError = String(e?.message ?? e);
+    toast(errorText(e), true);
+  } finally {
+    S.down = null;
+    releases.installing = false;
+    draw();
+  }
+}
+/** A new version put beside this one, in the Update folder. */
+async function updateWaiting() {
+  S.waiting = (await attempt('update_waiting')) || '';
+  if (S.waiting) draw();
+}
+function updatePanel() {
+  const all = newer(), text = [all.launcher && `Scuba Private ${all.launcher.replace(/^v/, '')}`, all.engine && `Scuba Engine ${all.engine.replace(/^v/, '')}`].filter(Boolean).join(' and ');
+  return h('section', { class: 'panel' }, h('h2', null, 'Updates'),
+    h('p', { class: 'sub' }, releases.installing ? 'Installing. The app opens again by itself.' : text ? `${text} is ready to install. Your saves and settings stay.` : S.update ? 'You have the newest version.' : releases.pending ? 'Nothing is published yet.' : 'Looks for new versions on GitHub.'),
+    releases.lastError && h('p', { class: 'badt' }, errorText(releases.lastError)), S.updateError && h('p', { class: 'badt' }, errorText(S.updateError)),
+    downPanel() || h('div', { class: 'row-flex', style: 'margin-top:12px' }, text && btn('Update', updateAll, 'primary', { disabled: releaseBusy() || gameBusy() }), btn(releases.checking ? 'Checking' : 'Check for updates', () => checkUpdates(), text ? 'quiet' : '', { disabled: releaseBusy() })));
+}

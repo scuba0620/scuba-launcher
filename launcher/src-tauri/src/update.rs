@@ -24,10 +24,10 @@ mod runtime;
 pub use runtime::Runtime;
 pub(crate) use runtime::{engine_package, install_package, runtime_bytes, runtime_installed};
 
-pub const BASE: &str = "https://github.com/DKSus17/Suspect/releases/latest/download/";
+pub const BASE: &str = concat!("https://github.com/", env!("SCUBA_REPO"), "/releases/latest/download/");
 pub const PROJECT: &str = "scuba-engine";
-/// Where the project publishes its releases.
-pub const RELEASES: &str = "https://github.com/DKSus17/Suspect/releases/download/";
+/// Where the project publishes its releases: the repository in `update-repo.txt` (`build.rs`).
+pub const RELEASES: &str = concat!("https://github.com/", env!("SCUBA_REPO"), "/releases/download/");
 /// The engine this launcher came out with. It needs no manifest: its size and SHA-256 are in the program.
 const ENGINE: &str = include_str!("../engine-release.json");
 /// The public keys (hex, one a line, `#` comments). Empty until the publisher makes theirs.
@@ -94,7 +94,7 @@ pub fn keys(text: &str) -> Vec<VerifyingKey> {
 
 /// Whether updates can work at all in this build.
 pub fn configured() -> bool {
-    !keys(KEYS).is_empty()
+    !env!("SCUBA_REPO").starts_with("none/") && !keys(KEYS).is_empty()
 }
 
 /// The engine this launcher can download by itself.
@@ -625,7 +625,7 @@ mod tests {
         r.url = format!("{RELEASES}v1.2.0/Scuba-Private-Launcher.exe");
         assert!(release_address(&r, RELEASES, false));
         assert!(!release_address(&r, RELEASES, true));
-        r.url = r.url.replace("DKSus17/", "other/");
+        r.url = r.url.replace("github.com/", "github.com/other-");
         assert!(!release_address(&r, RELEASES, false));
     }
 

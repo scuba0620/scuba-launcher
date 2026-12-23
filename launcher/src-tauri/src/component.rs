@@ -87,6 +87,18 @@ pub(super) fn restart_same(home: &Home) -> Answer<()> {
         || std::process::Command::new(program).spawn())
 }
 
+/// A program in `dir` with its version and SHA-256 beside it (`update.json`, by `scripts/release.ps1`): a release whose
+/// address is the file.
+pub(super) fn waiting_in(dir: &Path) -> Option<update::Release> {
+    let mut r: update::Release = serde_json::from_slice(&std::fs::read(dir.join("update.json")).ok()?).ok()?;
+    let file = dir.join("Scuba-Private-Launcher.exe");
+    if std::fs::metadata(&file).ok()?.len() != r.size {
+        return None;
+    }
+    r.url = file.display().to_string();
+    Some(r)
+}
+
 pub(super) fn replace_launcher(home: &Home, r: &update::Release, file: &Path) -> Answer<()> {
     let program = std::env::current_exe().map_err(|e| e.to_string())?;
     let new = selfupdate::new_of(&program);
@@ -124,6 +136,20 @@ mod tests {
         let dir = home.versions().join(tag);
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join(home::ENGINE_EXE), tag).unwrap();
+    }
+
+    #[test]
+    fn a_program_in_the_update_folder_counts_when_it_is_whole() {
+        let s = Scratch::new("component-waiting");
+        let dir = s.0.root.join("Update");
+        assert!(waiting_in(&dir).is_none());
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("update.json"), r#"{"version":"9.0.0","tag":"v9.0.0","url":"","size":3,"sha256":"x"}"#).unwrap();
+        assert!(waiting_in(&dir).is_none());
+        std::fs::write(dir.join("Scuba-Private-Launcher.exe"), "ab").unwrap();
+        assert!(waiting_in(&dir).is_none(), "still being copied");
+        std::fs::write(dir.join("Scuba-Private-Launcher.exe"), "abc").unwrap();
+        assert_eq!(waiting_in(&dir).unwrap().version, "9.0.0");
     }
 
     #[test]

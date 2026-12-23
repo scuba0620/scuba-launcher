@@ -22,10 +22,26 @@ Downloads of official engines and launchers are off: they would not fit the name
 
 ## Changes
 
+- 2.1: saved games of every launcher with mission and time, copying one in, buttons for the folders, updates with one press.
 - 2.0.1: the copy from 1.1 is offered also when the engine was built before the first start.
 - 2.0: own names, folders and engine beside 1.1; black liquid glass; the puppy.
 - 1.1: WorldSmith fix, DLSS 5 and frame generation switched in the game, new F10 menu, engine built from here.
 - 1.0: own launcher, DLSS 5 color fix.
+
+## Publishing an update
+
+Updates are off until `launcher/src-tauri/update-repo.txt` names a GitHub repository. Once:
+
+1. Make a public repository and push this one to it.
+2. Run `scripts/Set up updates.ps1 -Repo owner/name`. It makes the signing key, writes the public half here and says where
+   the private half goes: the repository's secret `UPDATE_KEY`. Whoever has it can send players a program: keep it private.
+3. Commit, and give that build to people. Only builds made after this look for updates.
+
+For each update: raise `version` in `launcher/src-tauri/Cargo.toml`, `Cargo.lock` and `tauri.conf.json`, and `engine/SCUBA_VERSION` if the
+engine changed (players download it again only then). Commit, tag it `v<version>` and push the tag.
+`.github/workflows/release.yml` builds, signs and publishes it, and the app shows Update.
+
+`scripts/release.ps1` is what it runs. On this PC, `-ToFolder "<where the app is>/Update"` hands the launcher over without GitHub.
 
 ## Build
 

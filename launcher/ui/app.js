@@ -82,6 +82,7 @@ function h(tag, attrs, ...children) {
 const ICONS = {
   play: 'M7 4.5v15l12-7.5z', graphics: 'M3 5h18v11H3zM9 20h6M12 16v4', nvidia: 'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4',
   performance: 'M4 17a8 8 0 1 1 16 0M12 17l4-6', mods: 'M4 4h7v7H4zM4 13h7v7H4zM13 13h7v7h-7zM16.5 4v7M13 7.5h7', bench: 'M5 20V10M12 20V4M19 20v-7', saves: 'M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6',
+  folder: 'M3 6.5c0-.8.7-1.5 1.5-1.5h4.6l2 2.5h8.4c.8 0 1.5.7 1.5 1.5v9c0 .8-.7 1.5-1.5 1.5h-15c-.8 0-1.5-.7-1.5-1.5z',
   storage: 'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3', versions: 'M12 3l9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5',
   diag: 'M3 12h4l3-8 4 16 3-8h4', news: 'M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7 9h7M7 13h7M7 16h4', settings: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M6 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
   discord: 'M4 5h16v11H11l-5 4v-4H4zM9 10.5h.01M12 10.5h.01M15 10.5h.01',
@@ -828,21 +829,7 @@ async function savesDo(what, id, question, danger) {
   draw();
 }
 
-PAGES.saves = async () => {
-  const s = (await attempt('saves_list')) || { slots: [], copies: [] };
-  const bring = async (options) => {
-    const path = await T.dialog.open(options);
-    if (path) await savesDo('import', path);
-  };
-  return [head('saves', btn(say('saves_keep'), async () => {
-    const name = await dialog(say('saves_copy_name'), { input: '' });
-    if (name != null) await savesDo('keep', name);
-  }, 'primary', { disabled: !s.slots.length }), btn(say('saves_import_zip'), () => bring({ filters: [{ name: 'ZIP', extensions: ['zip'] }] })), btn(say('saves_import'), () => bring({ directory: true }))), h('div', { class: 'stack' },
-    panel(say('saves_now'), null, s.slots.length ? h('div', { class: 'tw' }, h('table', null, s.slots.map((x) => h('tr', null, h('td', null, x.name), h('td', { class: 'note' }, when(x.modified)), h('td', { class: 'r note' }, bytes(x.bytes)), h('td', { class: 'r' }, btn(say('yes_delete'), () => savesDo('delete_slot', x.id, say('saves_q_slot', x.name), true), 'quiet danger')))))) : h('p', { class: 'note' }, say('saves_none')),
-      s.slots.length > 0 && h('div', { style: 'margin-top:12px' }, btn(say('saves_start_over'), () => savesDo('start_over', '', say('saves_q_start'))))),
-    panel(say('saves_copies'), null, s.copies.length ? h('div', { class: 'tw' }, h('table', null, s.copies.map((c) => h('tr', null, h('td', null, h('bdi', null, c.name), c.automatic && h('span', { class: 'tag' }, say('saves_auto'))), h('td', { class: 'note' }, when(c.created)), h('td', { class: 'r note' }, say(c.slots === 1 ? 'saves_slots_1' : 'saves_slots', c.slots)),
-      h('td', { class: 'r' }, btn(say('v_use'), () => savesDo('restore', c.id, say('saves_q_use', c.name)), '', { title: say('saves_use') }), btn(say('yes_delete'), () => savesDo('delete_copy', c.id, say('saves_q_copy', c.name), true), 'quiet danger')))))) : h('p', { class: 'note' }, say('saves_no_copies'))))];
-};
+PAGES.saves = async () => savesPage();
 
 PAGES.storage = async () => {
   const s = await attempt('storage_state', { measure: !!S.measured });
@@ -934,7 +921,7 @@ function updateNotice() {
   if (!launcher && !engine) return [];
   const text = launcher && engine ? say('v_news_both', launcher, engine) : launcher ? say('v_news_launcher', launcher) : say('v_news_engine', engine);
   return [h('div', { class: 'vs-notice', role: 'status' }, h('span', { dir: 'auto' }, text),
-    btn(say('v_news_see'), async () => { await go('versions'); document.querySelector('.vu-card')?.scrollIntoView({ block: 'center' }); }),
+    btn('Update', updateAll, 'primary'), btn("What's new", () => go('news'), 'quiet'),
     h('button', { type: 'button', class: 'vs-notice-x', 'aria-label': say('close'), title: say('close'), onclick: async () => {
       $('vs-update')?.replaceChildren();
       await save((c) => { c.update_closed = { launcher: launcher || closed.launcher || '', engine: engine || closed.engine || '' }; });
@@ -1129,7 +1116,7 @@ PAGES.versions = async () => {
   return [head('versions'),h('div',{class:'stack vu-updates'},
     b.update_failed && h('div',{class:'callout'},say('v_failed',b.update_failed)),
     localPanel,
-    b.updates_configured || b.engine_online ? [updateControls(), updateCard(false)] : engineBuilt(),
+    b.updates_configured ? updatePanel() : engineBuilt(),
     extras.length>0 && panel(say('v_other_versions'),null,extras.map(e=>optionRow(
       e.tag,!compatibleRelease(e)?say('e_launcher_old'):[releaseSizeText(e),shadersText(e),words(e.notes)].filter(Boolean).join(' · '),
       btn(say('v_install'),()=>installRelease(e===bundled?'engine_download':'engine_install',e),'',
@@ -1354,7 +1341,7 @@ PAGES.mods = async () => {
   const tag = S.boot.chosen;
   const status = tag ? await attempt('community_state', {tag}) : null;
   const { own } = S.boot.mods;
-  return [head('mods'), h('div', { class: 'stack' },
+  return [head('mods', folderButton('mods', 'Open mods folder')), h('div', { class: 'stack' },
     menuPanel(tag, status),
     communityPanel(tag, status),
     cleanPanel(),
@@ -1404,11 +1391,11 @@ const languageSelect = (attrs) => h('select', { ...attrs, onchange: async (event
 const launcherPanel = () => panel(say('s_launcher'), null, optionRow(say('s_language'), null, languageSelect({ id: 'launcher-language' })),
   optionRow(say('s_game'), cfg().game_dir || say('s_game_none'), btn(say('choose'), chooseGame)), !toml() && toggle('skip_intro', 's_skip'), toggle('close_to_game', 's_min'), S.boot.updates_configured && toggle('check_updates', 's_updates'));
 
-const foldersPanel = () => panel(say('s_folders'), null, h('p', { class: 'path', style: 'margin-bottom:12px' }, S.boot.home), h('div', { class: 'row-flex' }, ['home', 'logs', 'reports', 'screenshots'].map((w) => btn(say(`f_${w}`), () => attempt('open_folder', { which: w })))));
+const foldersPanel = () => folderList();
 
 function aboutPanel() {
   const b = S.boot;
-  return panel(say('s_about'), null, ['about_1', 'about_2', 'about_3'].map((k) => h('p', { class: 'sub', style: 'margin-top:8px' }, say(k))), h('p', { class: 'note num', style: 'margin-top:10px' }, `Scuba Private ${SCUBA} (from Scuba Private ${b.label || b.version})${b.chosen ? ` · ${say('engine')} ${b.chosen}` : ''}`));
+  return panel(say('s_about'), null, ['about_1', 'about_2', 'about_3'].map((k) => h('p', { class: 'sub', style: 'margin-top:8px' }, say(k))), h('p', { class: 'note num', style: 'margin-top:10px' }, `Scuba Private ${SCUBA}${b.chosen ? ` · ${say('engine')} ${b.chosen}` : ''}`));
 }
 
 PAGES.settings = async () => [head('settings'), h('div', { class: 'stack' }, bringPanel(), launcherPanel(), await quickPanel(), addonsPanel(), S.boot.chosen && optionPanels('settings'), foldersPanel(), aboutPanel())];
@@ -1779,6 +1766,7 @@ async function start() {
   if (S.quick === 'prepare_first') doPlay(false, true);
   else if (S.quick) draw();
   if (cfg().check_updates) checkUpdates(true);
+  updateWaiting();
 }
 start().catch(async e=>{
   $('splash').classList.remove('gone');
