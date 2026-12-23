@@ -362,7 +362,7 @@ PAGES_TOML.settings = async () => {
   const more = Object.fromEntries(sectionsOf('settings').map(([section, rows]) => [section, panel(sectionTitle(section), has(`sec_${section}_sub`) && say(`sec_${section}_sub`), optionRows(rows, extra), section === 'addons' && h('p', { class: 'note', style: 'margin-top:12px' }, say('dlc_licence')))]));
   const { start, addons, ...others } = more;
   if (start) start.id = 'o-start';
-  return [head('settings'), h('div', { class: 'stack' }, optionNews(), launcherPanel(), start, await quickPanel(), addons, Object.values(others), foldersPanel(), aboutPanel())];
+  return [head('settings'), h('div', { class: 'stack' }, bringPanel(), optionNews(), launcherPanel(), start, await quickPanel(), addons, Object.values(others), foldersPanel(), aboutPanel())];
 };
 
 // ---- every option, presets and copies ----

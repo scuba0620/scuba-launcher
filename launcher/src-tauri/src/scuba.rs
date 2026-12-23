@@ -96,6 +96,8 @@ pub struct State {
     /// Scuba Private 1 is there and was not brought yet; `played`: there were games here since.
     pub can_bring: bool,
     pub played: bool,
+    /// Its settings were not brought yet.
+    pub settings: bool,
     pub bring_bytes: u64,
     pub bring_shaders: u64,
 }
@@ -103,6 +105,22 @@ pub struct State {
 /// Written once everything was brought: it is offered only once.
 fn brought(home: &Home) -> PathBuf {
     home.launcher().join("brought-from-1.txt")
+}
+
+/// Written once the settings alone were brought.
+fn settings_brought(home: &Home) -> PathBuf {
+    home.launcher().join("settings-from-1.txt")
+}
+
+/// Brings only the settings of Scuba Private 1: the saves and the rest here stay as they are.
+pub fn bring_settings(home: &Home) -> Result<(), String> {
+    bring_settings_from(&first().ok_or("bring_none")?, home)
+}
+
+fn bring_settings_from(from: &Home, home: &Home) -> Result<(), String> {
+    let text = std::fs::read_to_string(from.data().join(FIRST_SETTINGS)).map_err(|_| "bring_none")?;
+    crate::settings::bring(home, &renamed(&text))?;
+    home::write_atomic(&settings_brought(home), home::now().to_string().as_bytes())
 }
 
 /// Where what was here before the copy is kept.
@@ -134,8 +152,9 @@ fn put_aside(home: &Home, shaders: bool) -> Result<(), String> {
 }
 
 pub fn state(home: &Home, cfg: &Config) -> State {
-    let mut s = State { fix: cfg.dlss5_fix, live: cfg.live_switches, live_engine: engine::chosen(home, cfg).is_some(), fix_said: fix_said(home), can_bring: false, played: false, bring_bytes: 0, bring_shaders: 0 };
+    let mut s = State { fix: cfg.dlss5_fix, live: cfg.live_switches, live_engine: engine::chosen(home, cfg).is_some(), fix_said: fix_said(home), can_bring: false, played: false, settings: false, bring_bytes: 0, bring_shaders: 0 };
     if let Some(from) = first().filter(|_| !brought(home).exists()) {
+        s.settings = from.data().join(FIRST_SETTINGS).is_file() && !settings_brought(home).exists();
         s.played = home.launcher().join("sessions.json").exists();
         let files = plan(&from, home, false);
         s.can_bring = !files.is_empty();
@@ -302,6 +321,29 @@ mod tests {
         let vars = |live| variables(&Config { live_switches: live, ..Config::default() }).map(|(name, _)| name).collect::<Vec<_>>();
         assert_eq!(vars(true), ["SCUBA_NO_SPAWN_SPOT_HOOK", "SCUBA_LIVE_SWITCHES"]);
         assert_eq!(vars(false), ["SCUBA_NO_SPAWN_SPOT_HOOK"]);
+    }
+
+    #[test]
+    fn only_the_settings_can_come_and_what_is_here_alone_stays() {
+        let s = crate::home::scratch::Scratch::new("scuba-bring-settings");
+        let (from, to) = (Home { root: s.0.root.join("first") }, Home { root: s.0.root.join("ours") });
+        for (home, name, text) in [
+            (&from, FIRST_SETTINGS, "[meta]\nprofile = \"custom\"\nschema_version = 1\n\n[display]\nhdr = true\n\n[raw_block]\nbvh_quality = \"ultra\"\n\n[suspect]\npicture_mode = \"ps5-pro\"\nfps_mode = \"on\"\n"), // keep-name
+            (&to, "scuba.toml", "[meta]\nschema_version = 1\n\n[graphics]\nlatency_mode = \"reflex\"\n\n[addons]\nvice_city_pack = true\n\n[scuba]\nfps_mode = \"off\"\n"),
+        ] {
+            std::fs::create_dir_all(home.data().join("7952987A/saves")).unwrap();
+            std::fs::write(home.data().join(name), text).unwrap();
+        }
+        std::fs::write(to.data().join("7952987A/saves/x"), "mine").unwrap();
+        bring_settings_from(&from, &to).unwrap();
+        let now = std::fs::read_to_string(to.data().join("scuba.toml")).unwrap();
+        for line in ["hdr = true", "bvh_quality = \"ultra\"", "[scuba]", "picture_mode = \"ps5-pro\"", "fps_mode = \"on\"", "latency_mode = \"reflex\"", "vice_city_pack = true"] {
+            assert!(now.contains(line), "{line}: {now}");
+        }
+        assert_eq!(std::fs::read_to_string(to.data().join("7952987A/saves/x")).unwrap(), "mine");
+        crate::settings::undo(&to).unwrap();
+        let back = std::fs::read_to_string(to.data().join("scuba.toml")).unwrap();
+        assert!(!back.contains("hdr = true") && back.contains("fps_mode = \"off\"") && back.contains("vice_city_pack"), "{back}");
     }
 
     #[test]

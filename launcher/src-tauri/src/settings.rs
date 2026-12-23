@@ -554,6 +554,18 @@ pub fn take_changes(home: &Home, before: &UnifiedDoc, after: &UnifiedDoc) -> Res
     })
 }
 
+/// Every choice of another settings file goes into the player's; what only the player's has stays. It can be undone.
+pub fn bring(home: &Home, theirs: &str) -> Result<(), String> {
+    let theirs = parse(theirs);
+    keep_copy(home);
+    edit(home, "change", |doc| {
+        for d in diff(&UnifiedDoc::new(), &theirs).iter().filter(|d| !(d.section == "meta" && d.key == "schema_version")) {
+            put(doc, &d.section, &d.key, d.after.as_ref());
+        }
+        Ok(())
+    })
+}
+
 /// A copy of the file before a change of many options at once. Without one of the file yet there is none.
 fn keep_copy(home: &Home) {
     let _ = crate::tools::snapshots::make(home, "settings", "");

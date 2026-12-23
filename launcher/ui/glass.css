@@ -87,6 +87,9 @@ tr.pick:hover td { background: #ffffff0a; } tr.sel td { background: #8fe0d31a; }
 .home-tune .g-row, .bring .g-row { border-color: var(--line); }
 .home-cols { gap: 1.5rem 3rem; }
 
+/* only the settings of 1.1, on the first page */
+.home-play > .bring { margin-top: 1.1rem; }
+
 /* saved games */
 .save-list { display: grid; margin-top: .5rem; }
 .save-row { display: grid; grid-template-columns: minmax(0, 1fr) 13rem 10.5rem; gap: .4rem 1.2rem; align-items: center; padding: .85rem 0; border-top: 1px solid var(--line); }

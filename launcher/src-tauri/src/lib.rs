@@ -1091,6 +1091,17 @@ async fn scuba_live(on: bool) -> Answer<()> {
 }
 
 #[tauri::command]
+async fn scuba_bring_settings() -> Answer<()> {
+    off(|| {
+        let _busy = engine::Busy::take()?;
+        if !engine::running_game().is_empty() {
+            return Err("running".into());
+        }
+        scuba::bring_settings(&Home::find()?)
+    }).await
+}
+
+#[tauri::command]
 async fn scuba_bring(app: AppHandle, shaders: bool) -> Answer<()> {
     let _operation = UPDATE_ACTION.try_lock().map_err(|_| "busy")?;
     off(move || {
@@ -1534,6 +1545,7 @@ pub fn run() {
             scuba_fix,
             scuba_live,
             scuba_bring,
+            scuba_bring_settings,
             open_link,
             open_folder,
             quick_reason,

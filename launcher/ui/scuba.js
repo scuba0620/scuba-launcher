@@ -4,7 +4,7 @@
 'use strict';
 
 /** This program's own version; S.boot.version is that of the release it is made from. */
-const SCUBA = '2.1';
+const SCUBA = '2.1.1';
 
 const SIDE = [
   [null, ['play']],
@@ -146,6 +146,15 @@ function livePanel() {
 function bringPanel() {
   const s = S.scuba;
   if (!s?.can_bring || S.down) return null;
+  // After playing here, all of it would put older saves in place of newer ones: only the settings are offered.
+  if (s.played) return s.settings ? h('section', { class: 'bring' }, h('h2', null, 'Use your 1.1 settings here'),
+    h('p', { class: 'note' }, 'Copies your graphics, HDR and control settings from Scuba Private 1.1. Your saves and mods here are not touched.'),
+    h('div', { class: 'row-flex' }, btn('Copy settings', async () => {
+      if ((await attempt('scuba_bring_settings')) === undefined) return;
+      await reload();
+      await draw();
+      toast('Your 1.1 settings are in. They apply from the next start.');
+    }, 'primary', { disabled: gameBusy() }), gameBusy() && h('span', { class: 'note' }, 'Close the game first.'))) : null;
   const shaders = h('input', { type: 'checkbox', class: 'switch', checked: true, 'aria-label': 'Copy the shader cache too' });
   return h('section', { class: 'bring' }, h('h2', null, 'Bring your setup over from 1.1'),
     h('p', { class: 'note' }, `Copies your saves, settings and mods (${bytes(s.bring_bytes)}). Scuba Private 1.1 stays exactly as it is, and the two are separate from then on.${s.played ? ' Your 2.0 saves and settings are put aside in Data\\launcher\\before-bring.' : ''}`),
@@ -183,6 +192,7 @@ function homePage(b, session, curve, notices) {
           if ((await attempt('prepare')) === undefined) S.engine = { state: 'idle' };
         }),
         b.chosen && onceButtons(),
+        S.scuba?.played && bringPanel(),
         h('div', { class: 'quick-folders' }, folderButton('saves', 'Saves folder'), folderButton('mods', 'Mods folder'), folderButton('screenshots', 'Screenshots'))),
       homeOptions()),
     h('details', { class: 'home-more' }, h('summary', null, 'This PC and all checks'), h('div', { class: 'cols' },
@@ -199,6 +209,7 @@ function engineBuilt() {
 }
 
 const NEWS = [
+  ['2.1.1', 'December 2026', ['Copy just your settings from 1.1, without touching your saves']],
   ['2.1', 'December 2026', ['Saved games: every launcher on this PC, the newest first, with the mission and the time', 'Copy a save from another launcher into this one', 'Buttons that open your saves and mods folders', 'Updates with one press']],
   ['2.0.1', 'December 2026', ['The button that brings your setup over from 1.1 shows up when the engine was built first']],
   ['2.0', 'December 2026', ['New look: black liquid glass in this window, the F10 menu and the F9 monitor', 'New logo: a Mini American Shepherd puppy with a dive mask',
