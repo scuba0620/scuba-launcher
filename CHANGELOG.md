@@ -2,6 +2,13 @@
 
 Notable changes in each version. The launcher and the engine have their own version numbers, because an update to one often leaves the other as it is.
 
+## 2.1.10 - 2026-12-23
+
+Includes engine 2.0.6.
+
+### Fixed
+- Flickering grain in some interiors with Ray Reconstruction on. It was left out of single frames where the game draws more than one view.
+
 ## 2.1.9 - 2026-12-23
 
 Includes engine 2.0.5.

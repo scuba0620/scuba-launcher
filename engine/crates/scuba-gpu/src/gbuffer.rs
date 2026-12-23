@@ -143,7 +143,24 @@ pub(crate) fn targets_bound(formats: &[u32; 9], slots: &[usize; 8], depth: usize
             target.store(resource, Relaxed);
         }
     }
+    remember(seen.slots);
     keep(&mut all, seen);
+}
+
+/// The guide targets of the last [`KEPT`] different G-buffers bound, for [`guide_slot`]. Not those of [`SEEN`], where
+/// one view's G-buffer takes the place of another's with the same motion vectors and depth. Written under its lock.
+static RECENT: [[AtomicUsize; 3]; KEPT] = [const { [const { AtomicUsize::new(0) }; 3] }; KEPT];
+static NEXT: AtomicUsize = AtomicUsize::new(0);
+
+fn remember(slots: [usize; 3]) {
+    let holds = |targets: &[AtomicUsize; 3]| targets.iter().zip(slots).all(|(t, s)| t.load(Relaxed) == s);
+    if RECENT.iter().any(holds) {
+        return;
+    }
+    let at = NEXT.fetch_add(1, Relaxed) % KEPT;
+    for (target, resource) in RECENT[at].iter().zip(slots) {
+        target.store(resource, Relaxed);
+    }
 }
 
 fn area(size: [u32; 2]) -> u64 {
@@ -174,6 +191,9 @@ fn keep(all: &mut Vec<Seen>, seen: Seen) {
 pub(crate) fn clear() {
     let mut seen = SEEN.lock().unwrap_or_else(|e| e.into_inner());
     for target in &GUIDE_TARGETS {
+        target.store(0, Relaxed);
+    }
+    for target in RECENT.iter().flatten() {
         target.store(0, Relaxed);
     }
     seen.clear();
@@ -237,12 +257,18 @@ fn not_own_taken(seen: (usize, usize), dispatch: (usize, usize), size: [u32; 2])
 
 static GUIDE_TARGETS: [AtomicUsize; 3] = [const { AtomicUsize::new(0) }; 3];
 
-/// The guide slot title resource `resource` is bound to in the G-buffer kept, while binds are watched.
+/// The guide slot title resource `resource` is bound to in a G-buffer bound lately, while binds are watched.
+///
+/// In any of them, not the last one bound alone: where the title draws the scene and other views (some interiors),
+/// another view's G-buffer is bound before the scene's targets go to the undefined layout. The scene's then had no
+/// defined layout at the upscaling, and ray reconstruction was left out of single frames, whose rays are not denoised.
 pub(crate) fn guide_slot(resource: usize) -> Option<usize> {
     if resource == 0 || !watching() {
         return None;
     }
-    GUIDE_TARGETS.iter().position(|target| target.load(Relaxed) == resource)
+    std::iter::once(&GUIDE_TARGETS)
+        .chain(&RECENT)
+        .find_map(|targets| targets.iter().position(|target| target.load(Relaxed) == resource))
 }
 
 /// Whether a title entry taking a guide target to the undefined layout keeps the host layout: no discard flag
@@ -368,6 +394,32 @@ mod tests {
         assert!(!is_gbuffer(&[28, 28, 28, 28, 28, 34, 0, 0, 45]));
         assert!(!is_gbuffer(&[29, 28, 28, 28, 28, 28, 0, 0, 45]));
         assert!(!is_gbuffer(&[10, 42, 0, 0, 0, 0, 0, 0, 45]));
+    }
+
+    #[test]
+    fn the_scenes_targets_stay_guides_when_another_view_is_bound_after_them() {
+        let _watch = WATCH_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let was = watching();
+        watch(true);
+        clear();
+        let scene = [0x7f10, 0x7f20, 0x7f30];
+        // Another view shares the scene's first target, as the title hands its transient textures out.
+        let view = [0x7f10, 0x7f50, 0x7f60];
+        for slots in [scene, view, scene, view] {
+            for (target, resource) in GUIDE_TARGETS.iter().zip(slots) {
+                target.store(resource, Relaxed);
+            }
+            remember(slots);
+        }
+        assert_eq!(scene.map(guide_slot), [Some(0), Some(1), Some(2)]);
+        assert_eq!(view.map(guide_slot), [Some(0), Some(1), Some(2)]);
+        assert_eq!((guide_slot(0), guide_slot(0x7f70)), (None, None));
+        // Ones not bound for long are guides no longer.
+        (0..KEPT).for_each(|n| remember([0x7f80 + n * 3, 0x7f81 + n * 3, 0x7f82 + n * 3]));
+        assert_eq!((guide_slot(0x7f30), guide_slot(0x7f82)), (None, Some(2)));
+        clear();
+        assert_eq!(guide_slot(0x7f82), None);
+        watch(was);
     }
 
     #[test]
