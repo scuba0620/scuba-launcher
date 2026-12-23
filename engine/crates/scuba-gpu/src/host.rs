@@ -20431,6 +20431,14 @@ impl Batch {
     }
 }
 
+/// Reads title memory now, on the thread that records, as the step at submission would read it: for the few
+/// uploads whose source the title writes again before the submission (`crate::hairtables`).
+pub(crate) fn fill_at_recording(dst: *mut u8, src: *const u8, len: usize) {
+    let src = crate::pieces::readable(src as u64, len as u64, crate::pieces::Reader::Fill) as *const u8;
+    let _read = crate::safecopy::step();
+    copy_mapped(dst, src, len, false);
+}
+
 /// Copies title memory at submission. The ranges were checked against their
 /// resources when recorded, but the title may since have unmapped pages of
 /// them (tiled memory, page mappings), which read as zeros here; a title

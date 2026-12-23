@@ -6147,6 +6147,22 @@ impl State {
             .find(|h| h.index(handle).is_some())
     }
 
+    /// The two colour textures the hair resolve about to run reads (`crate::hairtables`).
+    fn note_hair_tables(&self, p: &HostPipeline) {
+        if !p.stages.first().is_some_and(|s| crate::hairtables::resolves(&s.shader.hash)) {
+            return;
+        }
+        if let Some(&Root::Table(first)) = self.compute.first() {
+            crate::hairtables::note_with(|| {
+                crate::hairtables::VIEWS_AT.map(|at| {
+                    let handle = first.checked_add(at)?;
+                    self.heap_of(handle)?;
+                    crate::descriptor::view(handle)
+                })
+            });
+        }
+    }
+
     /// Brings the host list up to date for a draw; false if the draw cannot
     /// run on the host.
     fn prepare(&mut self, list: &HostList, indexed: bool) -> bool {
@@ -8545,6 +8561,7 @@ impl State {
             once!("dispatch: dropped, with a graphics pipeline");
             return;
         }
+        self.note_hair_tables(p);
         let use_bind_plan = bind_plan_enabled();
         let read_only = crate::perf_flags::store_provenance() && p.uber.is_none() && !p.stages.is_empty()
             && p.stages.iter().all(|s| {
@@ -14007,6 +14024,9 @@ impl State {
                 p.compute, p.mesh, self.topology
             ));
             return dropped(Reason::PipelineMismatch);
+        }
+        if kind == DISPATCH {
+            self.note_hair_tables(p);
         }
         let len = u64::from(stride) * u64::from(max.max(1));
         let Some(args) = self.memo.find_held(arguments, len, Asker::Indirect) else {

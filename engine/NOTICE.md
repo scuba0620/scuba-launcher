@@ -14,6 +14,9 @@ of VODKA 0.9.0 and 0.9.1, GPL-3.0-or-later.
 The nudge that makes the title take its saved HDR settings at the start
 (`crates/scuba-hle/src/settings/hdr_fields.rs`) follows VODKA 0.9.0, GPL-3.0-or-later.
 
+Hair colours read when their upload is recorded (`crates/scuba-gpu/src/hairtables.rs`) follow VODKA 0.9.2 (issue 4932,
+pull request 1881, with credits there to @sanleesam, @pedrovl97-netizen, @fromthemoonx and @1tsethan), GPL-3.0-or-later.
+
 The original notice follows, as its authors wrote it.
 
 ---
