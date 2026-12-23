@@ -2,7 +2,7 @@
   "name": "scuba-engine-launcher",
   "private": true,
   "version": "2.0.1",
-  "description": "Scuba Private launcher, NVIDIA edition: install, configure, start and measure the Scuba Private engine.",
+  "description": "Scuba launcher, NVIDIA edition: install, configure, start and measure the Scuba engine.",
   "license": "GPL-3.0-or-later",
   "scripts": {
     "tauri": "tauri",

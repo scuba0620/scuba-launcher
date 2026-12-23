@@ -41,7 +41,7 @@ function Get-Sha256([string]$Path) { (Get-FileHash -LiteralPath $Path -Algorithm
 
 $info = Get-Content -LiteralPath (Join-Path $Artifact 'build-info.json') -Raw | ConvertFrom-Json
 $exe = Join-Path $Artifact 'scuba-engine.exe'
-if ($info.project -ne 'scuba-engine') { throw 'Not a Scuba Private build' }
+if ($info.project -ne 'scuba-engine') { throw 'Not a Scuba build' }
 if ($info.sha256 -ne (Get-Sha256 $exe)) { throw 'scuba-engine.exe does not match its build-info.json' }
 if ($info.dirty) {
     if ($info.version -notmatch '-') { throw 'A release is not packaged from a tree with uncommitted changes.' }
@@ -85,9 +85,9 @@ Copy-Item -LiteralPath (Join-Path $engine 'docs\upstream\NOTICE-previous-engine.
 $thirdParty = Join-Path $package 'licenses\THIRD-PARTY.txt'
 # GPL-3.0, section 6: where the source of exactly this program is.
 [IO.File]::WriteAllText((Join-Path $package 'SOURCE.txt'), @"
-Scuba Private $($info.version), commit $($info.commit)$(if ($info.dirty) { ' (with local changes: a test build, not for distribution)' })
+Scuba $($info.version), commit $($info.commit)$(if ($info.dirty) { ' (with local changes: a test build, not for distribution)' })
 Licence: GPL-3.0-or-later (LICENSE, NOTICE.md).
-Source: the engine folder of the Scuba Private repository at that commit. Whoever gives you this
+Source: the engine folder of the Scuba repository at that commit. Whoever gives you this
 program has to give you that source as well (GPL-3.0, section 6).
 "@)
 # The shaders players have. Before an update the launcher tells them whether theirs serve on, by a word: an engine

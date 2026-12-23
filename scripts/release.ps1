@@ -33,7 +33,7 @@ function Cargo-Build([string]$dir, [string]$target, [string[]]$with) {
 if (!$LauncherExe) {
     $env:CFLAGS = '-DNDEBUG'
     Cargo-Build $src (Join-Path $repo 'target\launcher') @('--release', '--features', 'tauri/custom-protocol')
-    $LauncherExe = Join-Path $repo 'target\launcher\x86_64-pc-windows-msvc\release\scuba-private.exe'
+    $LauncherExe = Join-Path $repo 'target\launcher\x86_64-pc-windows-msvc\release\scuba-launcher.exe'
 }
 $launcher = Join-Path $out 'Scuba-Private-Launcher.exe'
 Copy-Item -LiteralPath $LauncherExe -Destination $launcher
@@ -43,7 +43,7 @@ if ($ToFolder) {
     # The list last: the app counts the program only when it is whole.
     Copy-Item -LiteralPath $launcher -Destination $ToFolder -Force
     & $write (Join-Path $ToFolder 'update.json') ($launcherEntry | ConvertTo-Json)
-    Write-Output "Scuba Private $version is in $ToFolder. The app offers it when it opens."
+    Write-Output "Scuba $version is in $ToFolder. The app offers it when it opens."
     exit 0
 }
 
@@ -110,4 +110,6 @@ try {
     Remove-Item -LiteralPath $der
     if ((& $read (Join-Path $src 'update-keys.txt')) -notmatch $public) { throw 'UPDATE_KEY is not the pair of the key in update-keys.txt.' }
 } finally { Remove-Item -LiteralPath $key, $raw -Force }
+# The one to download by hand. Versions up to 2.1.3 update only to a file of the other name, so the list keeps that one.
+Copy-Item -LiteralPath $launcher -Destination (Join-Path $out 'Scuba-Launcher.exe')
 Get-ChildItem -LiteralPath $out | ForEach-Object { Write-Output "$($_.Name)  $($_.Length)" }

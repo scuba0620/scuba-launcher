@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping to improve Scuba Private.
+Thanks for helping to improve Scuba.
 
 ## Reporting a problem
 

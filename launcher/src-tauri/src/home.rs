@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Scuba Private's own folders and the launcher's settings file.
+//! Scuba's own folders and the launcher's settings file.
 //!
 //! Everything is below one folder: the one `home.txt` beside the program names (`..\Data`: a folder relative to the
 //! program's), else `%LOCALAPPDATA%\ScubaPrivate2`. Nothing of another edition is read or written here.
@@ -179,7 +179,7 @@ pub struct Config {
     /// The menu in the game (`mods.rs`): on for every player (the owner's choice), who can turn it
     /// off on the Mods page.
     pub mod_menu: bool,
-    /// Scuba Private's DLSS 5 color fix (`scuba.rs`).
+    /// Scuba's DLSS 5 color fix (`scuba.rs`).
     pub dlss5_fix: bool,
     /// DLSS 5 and frame generation are made ready at each start, so that the game's menu switches them (`scuba.rs`).
     pub live_switches: bool,
@@ -337,7 +337,7 @@ mod tests {
     #[test]
     fn the_folders_can_be_beside_the_program() {
         let s = scratch::Scratch::new("home-placed");
-        let program = s.0.root.join("Scuba Private");
+        let program = s.0.root.join("Scuba");
         std::fs::create_dir_all(&program).unwrap();
         assert_eq!(placed(&program), None);
         std::fs::write(program.join(PLACE), "\u{feff}..\\Data\r\n").unwrap();

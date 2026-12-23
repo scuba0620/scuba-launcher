@@ -326,7 +326,7 @@ pub fn sheet_open() -> bool {
     OPEN.load(Acquire)
 }
 
-/// Whether a menu has the input, the Quick Sheet or Scuba Private's own: what
+/// Whether a menu has the input, the Quick Sheet or Scuba's own: what
 /// everyone else asks.
 pub fn is_open() -> bool {
     sheet_open() || super::scuba::menu_open()

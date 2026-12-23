@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What Scuba Private adds to the launcher it is made from: the DLSS 5 color fix (an add-on this program carries and
+//! What Scuba adds to the launcher it is made from: the DLSS 5 color fix (an add-on this program carries and
 //! puts in its own `mods` folder), the engine built from this repository, and bringing a player's saves, settings and
 //! files over from Scuba Private 1, which is only read.
 
@@ -38,7 +38,7 @@ pub fn settle_fix(home: &Home, on: bool) -> Result<(), String> {
     Ok(())
 }
 
-/// The variables Scuba Private gives a start with mods.
+/// The variables Scuba gives a start with mods.
 ///
 /// The engine hooks the game's `PLAYER_PED_ID` for its bug reports. WorldSmith's script thread starts from the same
 /// place and does not hook it where another already has: its commands and the settings it restores then never run

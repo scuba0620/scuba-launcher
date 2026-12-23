@@ -24,6 +24,7 @@ pub const MAX_DXCACHE_MB: u32 = 1_048_576;
 /// The disk cache size set with the folder unless another is asked for, MiB.
 pub const DEFAULT_DXCACHE_MB: u32 = 16384;
 /// Our profile's name.
+// The name in the drivers of PCs that have it already: another one would make a second profile.
 pub const PROFILE: &str = "Scuba Private (shader heap)";
 /// The sizes offered, MiB.
 pub const SIZES_MB: [u32; 2] = [1024, 2048];

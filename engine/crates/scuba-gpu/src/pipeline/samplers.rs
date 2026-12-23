@@ -74,7 +74,7 @@ pub(crate) fn aniso16_enabled() -> bool {
 /// `SCUBA_ANISOTROPY` (`2x`, `4x`, `8x`, `16x`, or a number from 2 to 16): the least anisotropy of the title's plain
 /// anisotropic samplers. It wins over `SCUBA_ANISO_16`: 16 is that switch on, less leaves the static samplers as the
 /// title has them (so the pipelines are those of the switch off) and raises the samplers the title makes
-/// (`crate::sampler`). Unset or another value: `None`, the switch decides. Ported from Scuba Private 2.0.0.
+/// (`crate::sampler`). Unset or another value: `None`, the switch decides. Ported from VIctory Suspect 2.0.0.
 fn least_anisotropy() -> Option<u32> {
     static LEAST: OnceLock<Option<u32>> = OnceLock::new();
     *LEAST.get_or_init(|| {

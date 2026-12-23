@@ -17,7 +17,7 @@ cd launcher/src-tauri
 cargo build --release --locked --features tauri/custom-protocol
 ```
 
-The program is `target/release/scuba-private.exe`.
+The program is `target/release/scuba-launcher.exe`.
 
 ## Engine
 

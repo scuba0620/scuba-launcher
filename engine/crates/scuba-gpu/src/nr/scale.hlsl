@@ -8,7 +8,7 @@
 // with `shown` what the model was shown and `given` what it gave, both enlarged. Where the model changed nothing the
 // picture stays as it was, with the detail the small one does not have; near black the change is added as it is.
 //
-// The resolve and its limit are Scuba Private 2.0.0's (its `nr/shader.hlsl`; resolution scaling by Jx275), without
+// The resolve and its limit are VIctory Suspect 2.0.0's (its `nr/shader.hlsl`; resolution scaling by Jx275), without
 // that shader's display encoding: here the model runs on the upscaled picture before the title's tone mapping, as the
 // engine has it. GPL-3.0-or-later.
 

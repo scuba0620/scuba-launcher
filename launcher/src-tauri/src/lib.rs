@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Scuba Private, a launcher after Scuba Private's (NVIDIA Edition): the window's commands. Each is a thin layer over
+//! Scuba, a launcher after VIctory Suspect's (NVIDIA Edition): the window's commands. Each is a thin layer over
 //! the modules; the same start is used by the window, by `--play` and by the benchmarks.
 
 mod addons;
@@ -901,7 +901,7 @@ async fn engine_update(app: AppHandle, tag: String) -> Answer<()> {
 #[tauri::command]
 async fn engine_download(app: AppHandle) -> Answer<engine::Installed> {
     let tag = update::own_engine().map(|r| r.tag).unwrap_or_default();
-    get_own_engine(&Home::find()?, &teller(app, format!("Scuba Private {tag}"))).await
+    get_own_engine(&Home::find()?, &teller(app, format!("Scuba {tag}"))).await
 }
 
 async fn get_own_engine(home: &Home, say: &(dyn Fn(u64, u64) + Sync)) -> Answer<engine::Installed> {
@@ -1027,7 +1027,7 @@ async fn update_all(app: AppHandle) -> Answer<()> {
     let Some(r) = launcher else { return Ok(()) };
     let _operation = UPDATE_ACTION.try_lock().map_err(|_| "busy")?;
     let guard = component::reserve(&home)?;
-    let file = update::download(&home, &r, &teller(app.clone(), "Scuba Private".into())).await?;
+    let file = update::download(&home, &r, &teller(app.clone(), "Scuba".into())).await?;
     off(move || {
         let _guard = guard;
         update::current(&home, &m, &Config::load(&home).channel)?;
@@ -1104,7 +1104,7 @@ fn cancel_download() {
     update::cancel();
 }
 
-// ---- Scuba Private's own ----
+// ---- Scuba's own ----
 
 #[tauri::command]
 async fn scuba_state() -> Answer<scuba::State> {
@@ -1158,7 +1158,7 @@ async fn scuba_bring(app: AppHandle, shaders: bool) -> Answer<()> {
         if !engine::running_game().is_empty() {
             return Err("busy".into());
         }
-        let say = teller(app, "Scuba Private".into());
+        let say = teller(app, "Scuba".into());
         scuba::bring(&Home::find()?, shaders, &say)
     }).await
 }

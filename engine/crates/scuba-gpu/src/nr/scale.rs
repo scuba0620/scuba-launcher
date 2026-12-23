@@ -3,7 +3,7 @@
 //! laid on the full one (`scale.hlsl`). The card's work and the model's memory fall with the size, and so does the
 //! model's fine detail; the picture keeps its own.
 //!
-//! After Scuba Private 2.0.0's `dlss::nr` (GPL-3.0-or-later; resolution scaling by Jx275), which ran on the finished
+//! After VIctory Suspect 2.0.0's `dlss::nr` (GPL-3.0-or-later; resolution scaling by Jx275), which ran on the finished
 //! picture at the present.
 
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering::Relaxed};

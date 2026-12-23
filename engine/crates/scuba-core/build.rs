@@ -209,7 +209,7 @@ impl<'a> Parser<'a> {
 
 fn main() {
     let out = std::env::var_os("OUT_DIR").unwrap();
-    // The engine's texts, and those of Scuba Private's own interface (`i18n::own`).
+    // The engine's texts, and those of Scuba's own interface (`i18n::own`).
     for (dir, file) in [("../../locales", "locales.rs"), ("../../locales/scuba", "own_locales.rs")] {
         std::fs::write(Path::new(&out).join(file), catalogs(Path::new(dir))).unwrap();
     }

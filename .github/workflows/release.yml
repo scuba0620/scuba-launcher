@@ -77,6 +77,6 @@ jobs:
           # The section of this version in the changelog is the text of the release.
           $text = [regex]::Match((Get-Content CHANGELOG.md -Raw), "(?ms)^## $([regex]::Escape($env:TAG.Substring(1)))\b[^\n]*\n(.*?)(?=^## |\z)").Groups[1].Value.Trim()
           if (!$text) { throw "CHANGELOG.md has no section for $env:TAG" }
-          $text += "`n`n## Installing`n`nDownload **Scuba-Private-Launcher.exe** and open it. It installs the engine for you. Already using it? Press **Update** in the app."
+          $text += "`n`n## Installing`n`nDownload **Scuba-Launcher.exe** and open it. It installs the engine for you. Already using it? Press **Update** in the app."
           Set-Content notes.md $text
-          gh release create $env:TAG --target $env:GITHUB_SHA (Get-ChildItem dist/release -File).FullName --title "Scuba Private $($env:TAG.Substring(1))" --notes-file notes.md --latest
+          gh release create $env:TAG --target $env:GITHUB_SHA (Get-ChildItem dist/release -File).FullName --title "Scuba $($env:TAG.Substring(1))" --notes-file notes.md --latest

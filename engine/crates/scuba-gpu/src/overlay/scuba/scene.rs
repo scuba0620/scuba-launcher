@@ -20,7 +20,7 @@ pub const fn area(x: f32, y: f32, w: f32, h: f32) -> Area {
     Area { x, y, w, h }
 }
 
-/// How far a slanted side moves to the left for each unit down. Scuba Private's panels stand straight; Scuba Private
+/// How far a slanted side moves to the left for each unit down. Scuba's panels stand straight; VIctory Suspect
 /// has 0.36 here.
 pub const LEAN: f32 = 0.0;
 
@@ -267,7 +267,7 @@ impl Scene {
         self.items.push(Item::Logo { area, colour: super::theme::GREEN });
     }
 
-    /// Scuba Private's mark, the puppy with the dive mask.
+    /// Scuba's mark, the puppy with the dive mask.
     pub fn puppy(&mut self, area: Area) {
         self.items.push(Item::Puppy { area });
     }

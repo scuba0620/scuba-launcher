@@ -1,5 +1,5 @@
 //! The monitor's key, what generates frames, and the saved choices of the engine's first
-//! performance HUD. That HUD is never drawn: the monitor is Scuba Private's own
+//! performance HUD. That HUD is never drawn: the monitor is Scuba's own
 //! ([`super::scuba::perf`]).
 
 use std::sync::Mutex;

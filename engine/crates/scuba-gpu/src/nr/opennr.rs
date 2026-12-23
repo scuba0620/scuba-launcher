@@ -12,7 +12,7 @@
 //! while the card is short of memory, and a mark on disk while the model is in use: found at a start, the session
 //! before did not end well and the model stays off for that run.
 //!
-//! From Scuba Private 2.0.0 (GPL-3.0-or-later): the direct calls by @Git-Uzair and @morphberry, the session mark
+//! From VIctory Suspect 2.0.0 (GPL-3.0-or-later): the direct calls by @Git-Uzair and @morphberry, the session mark
 //! after @0xNic11, the unlocker rule by @HombaGay420. There the model ran on the finished picture at the present; here
 //! it takes the engine's place for it, over the upscaler's picture, with what the engine gives NVIDIA's.
 

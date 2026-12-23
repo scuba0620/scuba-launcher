@@ -129,10 +129,10 @@ fn release_address(r: &Release, base: &str, engine_package: bool) -> bool {
     }
     if engine_package {
         engine::tag_ok(&r.tag) && !r.tag.ends_with('.') && hex64(&r.exe_sha256)
-            && file == format!("Scuba-Private-Engine-{version}.zip")
+            && (file == format!("Scuba-Engine-{version}.zip") || file == format!("Scuba-Private-Engine-{version}.zip"))
             && r.runtime.as_ref().is_none_or(|rt| rt.valid(r, base))
     } else {
-        file == "Scuba-Private-Launcher.exe" && r.runtime.is_none()
+        matches!(file, "Scuba-Launcher.exe" | "Scuba-Private-Launcher.exe") && r.runtime.is_none()
     }
 }
 
@@ -252,7 +252,7 @@ fn seen_file(home: &Home) -> PathBuf {
 
 fn client() -> Result<reqwest::Client, String> {
     reqwest::Client::builder()
-        .user_agent(concat!("Scuba-Private-Launcher/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("Scuba-Launcher/", env!("CARGO_PKG_VERSION")))
         .https_only(true)
         .referer(false)
         .redirect(reqwest::redirect::Policy::custom(|hop| {
@@ -617,6 +617,8 @@ mod tests {
         let mut r = release("v1.2.0");
         assert!(release_address(&r, RELEASES, true));
         assert!(!release_address(&r, RELEASES, false));
+        r.url = format!("{RELEASES}v1.2.0/Scuba-Engine-1.2.0.zip");
+        assert!(release_address(&r, RELEASES, true));
         for other in ["Scuba-Private-v1.2.0.zip", "Source.zip", "nested/x.zip", "../other.zip",
                       "Scuba-Private-Engine-1.2.1.zip", "Scuba-Private-Engine-1.2.0.zip?token=other"] {
             r.url = format!("{RELEASES}v1.2.0/{other}");
@@ -625,6 +627,8 @@ mod tests {
         r.url = format!("{RELEASES}v1.2.0/Scuba-Private-Launcher.exe");
         assert!(release_address(&r, RELEASES, false));
         assert!(!release_address(&r, RELEASES, true));
+        r.url = format!("{RELEASES}v1.2.0/Scuba-Launcher.exe");
+        assert!(release_address(&r, RELEASES, false));
         r.url = r.url.replace("github.com/", "github.com/other-");
         assert!(!release_address(&r, RELEASES, false));
     }

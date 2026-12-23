@@ -897,9 +897,9 @@ mod tests {
         assert!(std::fs::read_to_string(engine.join("crates/scuba-gpu/src/pipeline/make.rs")).unwrap().contains("\"prewarm\""));
     }
 
-    /// What this launcher sends for Scuba Private's own parts of the engine: they are added to it apart.
+    /// What this launcher sends for Scuba's own parts of the engine: they are added to it apart.
     #[test]
-    #[ignore = "needs the engine with Scuba Private's own parts in place"]
+    #[ignore = "needs the engine with Scuba's own parts in place"]
     fn the_engine_reads_the_variables_of_our_own_parts() {
         let engine = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../engine");
         let mut all = String::new();

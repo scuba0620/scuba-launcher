@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Builds Scuba Private's engine from engine\ and puts it in Data\versions. Windows PowerShell 5.1 is enough. Uses the
+# Builds Scuba's engine from engine\ and puts it in Data\versions. Windows PowerShell 5.1 is enough. Uses the
 # Rust 1.98.1, Visual Studio 2022 and Windows SDK that are there; installs nothing.
 #   -Best   all optimizations (`dist`): slower to build, a little faster to run.
 param([switch]$Best)
@@ -87,4 +87,4 @@ Move-Item -LiteralPath $making -Destination $to
 
 $took = [math]::Round(((Get-Date) - $started).TotalMinutes)
 Write-Host ''
-Write-Host "Done in $took min. Open Scuba Private: it uses this engine from now on." -ForegroundColor Green
+Write-Host "Done in $took min. Open Scuba: it uses this engine from now on." -ForegroundColor Green

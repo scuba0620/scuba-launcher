@@ -53,7 +53,7 @@ path = 'engine/crates/scuba-ingame-ui/src/logo.rs'
 s = open(path).read()
 start, end = s.index('//! '), s.index('/// The most pixels a row may have.')
 wide = (x1 - x0) * k
-body = f'''//! Scuba, the puppy with the dive mask of `launcher/branding/scuba-private.svg`, in one colour and drawn with the
+body = f'''//! Scuba, the puppy with the dive mask of `launcher/branding/scuba.svg`, in one colour and drawn with the
 //! painter's rectangles: the painter has no picture and no free shape. Each pixel row of the output is worked out from
 //! the mark's outlines, so its edges are as fine as the screen's pixels at any size. Nothing is allocated.
 
@@ -77,7 +77,7 @@ for r in rings:
 s = s[:start] + body + '];\n\n' + s[end:]
 s = s.replace('let mut at = [0.0f32; 8];', 'let mut at = [0.0f32; 24];')
 open(path, 'w').write(s)
-png = cairosvg.svg2png(url='launcher/branding/scuba-private.svg', output_width=640, output_height=640)
+png = cairosvg.svg2png(url='launcher/branding/scuba.svg', output_width=640, output_height=640)
 im = Image.open(io.BytesIO(png)).convert('RGBA').resize((160, 160), Image.LANCZOS)
 open('engine/crates/scuba-gpu/assets/puppy.rgba', 'wb').write(im.tobytes())
 print(len(rings), [len(r) for r in rings], wide)

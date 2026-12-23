@@ -1,4 +1,4 @@
-//! What Scuba Private adds inside the title, driven by the `[scuba]` options: the crowd and traffic
+//! What Scuba adds inside the title, driven by the `[scuba]` options: the crowd and traffic
 //! densities, FPS mode, the ray tracing preset and the draw distance scale (`scuba_hle::population`,
 //! `scuba_hle::settings::own_fields`), Discord's presence (`scuba_hle::discord`), and the rescue of the
 //! sound when Windows refuses the title's spatial output (`scuba_hle::spatial_fallback`).

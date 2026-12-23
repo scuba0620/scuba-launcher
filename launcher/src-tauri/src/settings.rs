@@ -710,10 +710,10 @@ pub struct Row {
     pub key: &'static str,
     /// English, as the engine's table has it.
     pub label: &'static str,
-    /// What it does, where the table says it (Scuba Private's own options and [`MORE`]).
+    /// What it does, where the table says it (Scuba's own options and [`MORE`]).
     pub about: &'static str,
     /// "graphics", "display", "controls", "overlay", "experimental", "before_start", "advanced" (the title's own
-    /// fields), "achievements" or, of Scuba Private's own, "monitor", "game", "performance", "ray_tracing",
+    /// fields), "achievements" or, of Scuba's own, "monitor", "game", "performance", "ray_tracing",
     /// "controller", "picture", "memory".
     pub group: &'static str,
     /// "standard", "experimental" or "raw".
@@ -931,12 +931,12 @@ fn builtin(name: &str) -> Option<&'static Preset> {
     presets::BUILTIN_PRESETS.iter().find(|p| p.name == name)
 }
 
-/// Scuba Private's own options a preset file carries: those that change what is drawn.
+/// Scuba's own options a preset file carries: those that change what is drawn.
 fn portable(def: &'static OwnDef) -> bool {
     def.key != own::PICTURE_MODE && (Def::Own(def).quality() || matches!(def.key, "crowd_density" | "traffic_density" | "dark_edges"))
 }
 
-/// A preset as its file holds it: its name, and its options with Scuba Private's own among them.
+/// A preset as its file holds it: its name, and its options with Scuba's own among them.
 fn read_preset(text: &str) -> Result<(String, Preset, Vec<String>), String> {
     let doc = UnifiedDoc::parse(text);
     let mut ours = UnifiedDoc::new();

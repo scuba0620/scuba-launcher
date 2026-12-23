@@ -170,7 +170,7 @@ pub fn write(folder: &Path, parts: &Parts, secrets: &[String], now: u64) -> Resu
     write_with_dump(folder, parts, secrets, now).map(|(path, _)| path)
 }
 
-/// Writes `folder\Scuba Private Report <time>.zip`, and what became of the dump.
+/// Writes `folder\Scuba Report <time>.zip`, and what became of the dump.
 pub fn write_with_dump(folder: &Path, parts: &Parts, secrets: &[String], now: u64) -> Result<(PathBuf, DumpState), String> {
     let (dump, state) = match &parts.dump {
         None => (None, DumpState::NotAsked),
@@ -196,7 +196,7 @@ pub fn write_with_dump(folder: &Path, parts: &Parts, secrets: &[String], now: u6
     texts.push(("crash.txt".into(), crash_info(&texts)));
     std::fs::create_dir_all(folder).map_err(|e| e.to_string())?;
     let path = (0..100)
-        .map(|n| folder.join(format!("Scuba Private Report {now}-{n}.zip")))
+        .map(|n| folder.join(format!("Scuba Report {now}-{n}.zip")))
         .find(|p| !p.exists())
         .ok_or("too many reports at once")?;
     let file = std::fs::File::create(&path).map_err(|e| e.to_string())?;
@@ -230,7 +230,7 @@ fn num(v: Option<f64>, unit: &str) -> String {
 pub fn text(launcher: &str, pc: &crate::gpu::Pc, s: Option<&crate::sessions::Session>, secrets: &[String]) -> String {
     let mut t = String::new();
     let card = pc.card.clone().unwrap_or_default();
-    t += &format!("## Version / Versión\n- Scuba Private (NVIDIA Edition) {} (launcher {launcher})\n\n", s.map_or("-", |s| s.engine.as_str()));
+    t += &format!("## Version / Versión\n- Scuba (NVIDIA Edition) {} (launcher {launcher})\n\n", s.map_or("-", |s| s.engine.as_str()));
     t += &format!("## PC / Equipo\n- GPU and driver / GPU y driver: {} {} ({} MB VRAM), driver {}\n", card.name, card.arch_name, card.vram_mb, card.driver);
     t += &format!("- CPU (cores/threads): {} ({}/{})\n- RAM / VRAM: {} MB / {} MB\n", pc.cpu, pc.cores, pc.threads, pc.ram_mb, card.vram_mb);
     t += &format!("- Windows build: {}\n- Monitor: {}x{} @ {} Hz\n\n", pc.windows, pc.width, pc.height, pc.refresh);
@@ -259,7 +259,7 @@ pub fn text(launcher: &str, pc: &crate::gpu::Pc, s: Option<&crate::sessions::Ses
         t += &format!("- Device lost / Dispositivo perdido: {} (DRED: {})\n", if m.device_error.is_empty() { "yes" } else { &m.device_error }, if m.dred { "yes" } else { "no" });
     }
     t += &format!("- Streamline errors: {}\n- Log errors / Errores en el registro: {}\n\n", m.streamline_errors, m.errors);
-    t += "Read by the Scuba Private launcher from the engine's own files. \"-\": not measured. No paths or identifiers.\n";
+    t += "Read by the Scuba launcher from the engine's own files. \"-\": not measured. No paths or identifiers.\n";
     crate::redact::sanitize(&t, secrets)
 }
 

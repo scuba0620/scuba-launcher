@@ -1,6 +1,6 @@
 //! Whether the title is in play, for the options that act there only: its screens' state read from the data of
 //! build 1.0.2.1 (RVAs from the preferred base `0x140000000`), with or without the mouse camera's hooks. Reads
-//! only; ported from Scuba Private 1.2.0 (`mouselook.rs`).
+//! only; ported from VIctory Suspect 1.2.0 (`mouselook.rs`).
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 

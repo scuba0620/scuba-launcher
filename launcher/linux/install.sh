@@ -90,4 +90,4 @@ case :$PATH: in
     *":$HOME/.local/bin:"* | *":$HOME/.local/bin/:"*) ;;
     *) echo "Note: $HOME/.local/bin is not in PATH. The menu entry works anyway." >&2 ;;
 esac
-echo "Installed $program. Start \"Scuba Private Launcher\" from the applications menu."
+echo "Installed $program. Start \"Scuba Launcher\" from the applications menu."

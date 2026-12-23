@@ -406,7 +406,7 @@ fn panel(card: bool) -> Scene {
 
 fn wordmark(s: &mut Scene) {
     s.puppy(area(24.0, 26.0, 54.0, 54.0));
-    s.text(88.0, 41.0, "Scuba Private", 19.0, Weight::Bold, theme::WHITE, Align::Left);
+    s.text(88.0, 41.0, "Scuba", 19.0, Weight::Bold, theme::WHITE, Align::Left);
     s.text(88.0, 63.0, scuba_gpu::branding::BUILT_ON, 12.5, Weight::Regular, theme::DIM, Align::Left);
 }
 
@@ -811,7 +811,7 @@ mod tests {
         wordmark(&mut s);
         let mark = s.items.iter().find_map(|i| if let Item::Puppy { area } = i { Some(*area) } else { None }).expect("the puppy");
         assert!(mark.x + mark.w < 88.0 && mark.y + mark.h < CATEGORY_AT);
-        assert!(s.texts().starts_with("Scuba Private\n") && s.texts().contains("Scuba Private"), "{}", s.texts());
+        assert!(s.texts().starts_with("Scuba\n") && s.texts().contains("Scuba"), "{}", s.texts());
     }
 
     /// Nothing overlaps, and nothing goes past the panel's side.

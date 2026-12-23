@@ -220,10 +220,10 @@ fn empty(dir: &Path) -> u64 {
     freed
 }
 
-/// `Scuba Private Saves 2026-12-08 21-30-05.zip`, or with `prefix` ("before restore").
+/// `Scuba Saves 2026-12-08 21-30-05.zip`, or with `prefix` ("before restore").
 pub fn backup_name(prefix: &str, now: std::time::SystemTime) -> String {
     let (y, mo, d, h, mi, s) = civil(seconds(now) as i64 + local_offset_s());
-    let head = if prefix.is_empty() { "Scuba Private Saves".to_string() } else { format!("Scuba Private Saves ({prefix})") };
+    let head = if prefix.is_empty() { "Scuba Saves".to_string() } else { format!("Scuba Saves ({prefix})") };
     format!("{head} {y:04}-{mo:02}-{d:02} {h:02}-{mi:02}-{s:02}.zip")
 }
 
@@ -405,8 +405,14 @@ pub fn documents() -> Option<PathBuf> {
         .or_else(|| std::env::var_os("USERPROFILE").map(|h| PathBuf::from(h).join("Documents")))
 }
 
+/// The folder of this name, or the one of up to 2.1.3 where it is there already: its backups stay in the list.
+fn backups_in(documents: &Path) -> PathBuf {
+    let before = documents.join("Scuba Private Backups");
+    if before.is_dir() { before } else { documents.join("Scuba Backups") }
+}
+
 pub fn default_backups() -> Option<PathBuf> {
-    documents().map(|d| d.join("Scuba Private Backups"))
+    documents().map(|d| backups_in(&d))
 }
 
 #[cfg(test)]
@@ -418,6 +424,15 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir
+    }
+
+    #[test]
+    fn the_backups_folder_of_the_earlier_name_goes_on_being_used() {
+        let dir = scratch("backups-name");
+        assert_eq!(backups_in(&dir), dir.join("Scuba Backups"));
+        std::fs::create_dir_all(dir.join("Scuba Private Backups")).unwrap();
+        assert_eq!(backups_in(&dir), dir.join("Scuba Private Backups"));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     fn put(path: &Path, text: &str) {
@@ -442,11 +457,11 @@ mod tests {
     fn should_name_backups_by_the_date() {
         let t = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_796_752_945);
         let n = backup_name("", t);
-        assert!(n.starts_with("Scuba Private Saves 2026-12-0"), "{n}");
+        assert!(n.starts_with("Scuba Saves 2026-12-0"), "{n}");
         assert!(n.ends_with(".zip"));
         assert_eq!(civil(0), (1970, 1, 1, 0, 0, 0));
         assert_eq!(civil(951_782_400), (2000, 2, 29, 0, 0, 0));
-        assert!(backup_name("before restore", t).starts_with("Scuba Private Saves (before restore) "));
+        assert!(backup_name("before restore", t).starts_with("Scuba Saves (before restore) "));
     }
 
     #[test]

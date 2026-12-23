@@ -1,4 +1,4 @@
-# Scuba Private Launcher for Linux
+# Scuba Launcher for Linux
 
 **Windows engine 2.0.1 on Proton** - [Optional NVIDIA profile, SDK import and HDR guide](PROTON.md). The native Linux client below remains experimental on 1.x.
 
@@ -29,17 +29,17 @@ The installer builds the [Linux client](../../launcher-linux/PLATFORM.md) from `
 2. Build and install the launcher:
 
    ```sh
-   git clone https://github.com/DKSus17/Suspect.git
-   cd Scuba
+   git clone https://github.com/scuba0620/scuba-launcher.git
+   cd scuba-launcher
    bash launcher/linux/install.sh
    ```
 
-3. Start **Scuba Private Launcher** from the applications menu. The first start downloads Microsoft's shader compiler and prepares the shaders, which takes several minutes. The menu entry's **Play** action starts the game without the launcher window.
+3. Start **Scuba Launcher** from the applications menu. The first start downloads Microsoft's shader compiler and prepares the shaders, which takes several minutes. The menu entry's **Play** action starts the game without the launcher window.
 
 ## Update
 
 ```sh
-cd Scuba
+cd scuba-launcher
 git pull
 bash launcher/linux/install.sh
 ```
@@ -49,7 +49,7 @@ Then restart the launcher.
 ## Remove
 
 ```sh
-cd Scuba
+cd scuba-launcher
 bash launcher/linux/install.sh --remove
 ```
 

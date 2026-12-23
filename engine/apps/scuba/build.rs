@@ -57,7 +57,7 @@ fn main() {
     source_commit();
 }
 
-/// Scuba Private's icon as the program's resource 1, and the name and version Windows shows for the program.
+/// Scuba's icon as the program's resource 1, and the name and version Windows shows for the program.
 fn program_resource() {
     let icon = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../crates/scuba-gpu/assets/scuba-engine.ico");
     println!("cargo:rerun-if-changed={}", icon.display());
@@ -78,12 +78,12 @@ fn version_info() -> String {
     let numbers = ["MAJOR", "MINOR", "PATCH"].map(|p| part(&format!("CARGO_PKG_VERSION_{p}"))).join(",");
     let values: String = [
         ("CompanyName", "Scuba"),
-        ("FileDescription", "Scuba Private - NVIDIA Edition"),
+        ("FileDescription", "Scuba - NVIDIA Edition"),
         ("FileVersion", &version),
         ("InternalName", "scuba-engine"),
         ("LegalCopyright", "VIctory Suspect, GPL-3.0-or-later. Credits in NOTICE.md."),
         ("OriginalFilename", "scuba-engine.exe"),
-        ("ProductName", "Scuba Private"),
+        ("ProductName", "Scuba"),
         ("ProductVersion", &version),
     ]
     .iter()

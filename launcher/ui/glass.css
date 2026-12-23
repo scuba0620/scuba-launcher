@@ -25,7 +25,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
   background: linear-gradient(168deg, #ffffff1a, #ffffff08 34%, #ffffff0d); -webkit-backdrop-filter: blur(14px) saturate(1.7); backdrop-filter: var(--lens, blur(14px)) saturate(1.7);
   box-shadow: 0 1.4rem 3.4rem #000c, inset 0 1.2rem 1.6rem -1.4rem #ffffff55, inset 0 -1.4rem 1.8rem -1.4rem #8fe6e02e; }
 .vs-mark { padding: 1.05rem 1.05rem .8rem; gap: .7rem; } .vs-mark img { width: 2.9rem; height: 2.9rem; filter: drop-shadow(0 .3rem .7rem #000a); }
-.vs-mark b { font-size: 1.16rem; line-height: 1.05; } .vs-mark b span { display: block; font-size: .92rem; margin-top: .12rem; }
+.vs-mark b { font-size: 1.4rem; line-height: 1.05; }
 .side-title { color: #86A3A8; }
 nav button { border-radius: 999px; padding: .4rem .85rem; color: var(--text2); }
 nav button:hover { background: #ffffff12; }

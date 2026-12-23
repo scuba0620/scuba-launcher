@@ -1,4 +1,4 @@
-//! Scuba Private's gamepad button remaps (`[scuba] pad_a` to `pad_right`; first in VIctory V2.1): what the
+//! Scuba's gamepad button remaps (`[scuba] pad_a` to `pad_right`; first in VIctory V2.1): what the
 //! title gets when a host pad's button is pressed. A change takes effect at the next poll.
 
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};

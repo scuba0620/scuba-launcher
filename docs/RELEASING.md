@@ -25,6 +25,10 @@ Each release contains `stable.json`, which lists the current launcher and engine
 
 The private key is stored only as the repository secret `UPDATE_KEY`. It must never be committed or shared. If it is lost, existing installations cannot receive further updates.
 
+## File names
+
+`Scuba-Launcher.exe` is the file to download by hand. `Scuba-Private-Launcher.exe` is the same program under the project's earlier name, and `Scuba-Private-Engine-<version>.zip` keeps that name too: launchers up to 2.1.3 only accept updates under these names.
+
 ## Setting up a fork
 
 A fork needs its own repository address and signing key. `scripts/Set up updates.ps1 -Repo owner/name` writes both public files and creates the private key, which is then added as the secret `UPDATE_KEY`.

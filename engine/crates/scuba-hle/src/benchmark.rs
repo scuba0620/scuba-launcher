@@ -528,7 +528,7 @@ fn unquoted(t: &str) -> String {
 
 /// The text to read: every value by its name, then the formulas.
 fn readable(bench: &Bench) -> String {
-    let mut out = format!("Scuba Private {}  -  {}\r\n\r\n", scuba_gpu::branding::LABEL, tr("bench.title"));
+    let mut out = format!("Scuba {}  -  {}\r\n\r\n", scuba_gpu::branding::LABEL, tr("bench.title"));
     for (key, value) in bench.values.iter().filter(|v| v.0 != "format") {
         out.push_str(&format!("{:<34} {}\r\n", name(key), value.shown()));
     }

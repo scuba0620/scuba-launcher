@@ -1,4 +1,4 @@
-//! Scuba, the puppy with the dive mask of `launcher/branding/scuba-private.svg`, in one colour and drawn with the
+//! Scuba, the puppy with the dive mask of `launcher/branding/scuba.svg`, in one colour and drawn with the
 //! painter's rectangles: the painter has no picture and no free shape. Each pixel row of the output is worked out from
 //! the mark's outlines, so its edges are as fine as the screen's pixels at any size. Nothing is allocated.
 

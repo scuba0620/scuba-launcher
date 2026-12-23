@@ -1,4 +1,4 @@
-//! The options only Scuba Private has: the `[scuba]` section of `scuba.toml`.
+//! The options only Scuba has: the `[scuba]` section of `scuba.toml`.
 //!
 //! The rest of the settings are [`crate::registry::REGISTRY`]. Both the launcher and the F10 menu list
 //! this table as they list that one, so an option added here shows in both.
@@ -302,7 +302,7 @@ pub const OWN: &[OwnDef] = &[
         Game,
         "discord_presence",
         "Discord Rich Presence",
-        "Shows on your Discord profile that you play Scuba Private. It only speaks to the Discord app on this PC (needs PowerShell 7).",
+        "Shows on your Discord profile that you play Scuba. It only speaks to the Discord app on this PC (needs PowerShell 7).",
         Live,
         Kind::Bool,
         "on",

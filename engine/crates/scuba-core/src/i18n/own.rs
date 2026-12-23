@@ -1,4 +1,4 @@
-//! The texts of Scuba Private's own interface: the F9 monitor, the F10 menu and the benchmark.
+//! The texts of Scuba's own interface: the F9 monitor, the F10 menu and the benchmark.
 //!
 //! A catalog of its own (`locales/scuba`), because some of its keys are also the engine's with other texts
 //! and it is only in English and Spanish. The language is the engine's ([`super::language`]); in one this

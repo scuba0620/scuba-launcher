@@ -97,8 +97,8 @@ function Get-PresenceText {
     $w = $words[$script:presenceLanguage]
     if (!$w) { $w = $words.en }
     $m = Read-PresenceMap
-    $details = $w[0] + ' Scuba Private'
-    $state = ('Scuba Private ' + $script:Version).Trim()
+    $details = $w[0] + ' Scuba'
+    $state = ('Scuba ' + $script:Version).Trim()
     if ($null -ne $m) {
         $movement = @()
         if ($m.Actor -in 1,2,3) { $movement += @('','Jason','Lucia','Mandy')[$m.Actor] }
@@ -200,11 +200,11 @@ function New-PresenceActivity([bool]$Artwork, [bool]$Button = $true) {
         instance=$false
     }
     if ($Artwork -and $script:ImageKey) {
-        $activity.assets=@{large_image=$script:ImageKey;large_text='Scuba Private'}
+        $activity.assets=@{large_image=$script:ImageKey;large_text='Scuba'}
     }
     # Shown to others who look at the profile, not to the player.
     if ($Button -and $script:PlayUrl) {
-        $activity.buttons=@(@{label='Scuba Private';url=$script:PlayUrl})
+        $activity.buttons=@(@{label='Scuba';url=$script:PlayUrl})
     }
     return $activity
 }

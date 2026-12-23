@@ -2,12 +2,12 @@
 
 <img src="docs/media/logo.png" width="150" alt="Scuba, a black tricolor puppy wearing a dive mask">
 
-# Scuba Private
+# Scuba
 
 **A launcher and engine for playing your own copy of the game on Windows, with DLSS, frame generation, mods and save management built in.**
 
 [![Latest release](https://img.shields.io/github/v/release/scuba0620/scuba-launcher?label=release&color=3cb6b4)](https://github.com/scuba0620/scuba-launcher/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/scuba0620/scuba-launcher/Scuba-Private-Launcher.exe?label=downloads&color=3cb6b4)](https://github.com/scuba0620/scuba-launcher/releases)
+[![Downloads](https://img.shields.io/github/downloads/scuba0620/scuba-launcher/total?label=downloads&color=3cb6b4)](https://github.com/scuba0620/scuba-launcher/releases)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-3cb6b4)](LICENSE)
 
 [**Download**](https://github.com/scuba0620/scuba-launcher/releases/latest) · [Changelog](CHANGELOG.md) · [Report a problem](https://github.com/scuba0620/scuba-launcher/issues/new/choose) · [Build from source](docs/BUILDING.md)
@@ -64,7 +64,7 @@
 
 ## Installation
 
-1. Download **`Scuba-Private-Launcher.exe`** from the [latest release](https://github.com/scuba0620/scuba-launcher/releases/latest) and put it in a folder of its own.
+1. Download **`Scuba-Launcher.exe`** from the [latest release](https://github.com/scuba0620/scuba-launcher/releases/latest) and put it in a folder of its own.
 2. Open it and choose your game folder.
 3. Press **Download engine**. On RTX cards, the DLSS files then download from NVIDIA's own release page.
 4. Press **Play**. The first start takes longer while the engine prepares its shaders.
@@ -118,12 +118,12 @@ Bug reports, ideas and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBU
 
 ## Credits
 
-Scuba Private is a modified version of [VIctory Suspect](https://github.com/DKSus17/Suspect) 2.0.1, whose engine is based on [larp-more-better](https://github.com/larp-more-better/larp-more-better) and larp-frontier. It would not exist without the work of their authors.
+Scuba is a modified version of [VIctory Suspect](https://github.com/DKSus17/Suspect) 2.0.1, whose engine is based on [larp-more-better](https://github.com/larp-more-better/larp-more-better) and larp-frontier. It would not exist without the work of their authors.
 
 It also includes [VISE](https://github.com/letilav0/VISE) by letilav0, [ViceHook](https://github.com/0x000NULL/vicehook) by Ethan Aldrich and [MinHook](https://github.com/TsudaKageyu/minhook) by Tsuda Kageyu. Full credits are in the notices for the [launcher](launcher/NOTICE.md) and the [engine](engine/NOTICE.md).
 
 ## License
 
-Scuba Private is free software under the [GNU General Public License, version 3 or later](LICENSE). Third-party components keep their own licenses, listed in the notices above.
+Scuba is free software under the [GNU General Public License, version 3 or later](LICENSE). Third-party components keep their own licenses, listed in the notices above.
 
 This is an independent, unofficial project. It is not affiliated with or endorsed by any game publisher or developer, Microsoft, NVIDIA, AMD or Intel. All trademarks belong to their owners.

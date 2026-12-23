@@ -1,9 +1,9 @@
-//! Scuba Private's look, the launcher's: every colour the engine's own panels
+//! Scuba's look, the launcher's: every colour the engine's own panels
 //! are drawn with, in one place. Grounds of black glass, white and
 //! grey text, foam for what is chosen and what is live, amber for what waits,
 //! red only for what is wrong.
 //!
-//! The accents keep the names they have in Scuba Private (`GREEN`, `BRIGHT`,
+//! The accents keep the names they have in VIctory Suspect (`GREEN`, `BRIGHT`,
 //! `DEEP`), where they were green, so that its later changes still merge.
 //!
 //! Colours are display (sRGB) values.

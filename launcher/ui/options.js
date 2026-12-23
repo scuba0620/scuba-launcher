@@ -129,7 +129,7 @@ window.OPTION_TEXT = {
   'scuba.menu_key': ['Tecla del menú', '', 'La tecla que abre y cierra el menú de ajustes. No puede ser la del monitor.'],
   'scuba.crowd_density': ['Densidad de peatones', '', 'Gente en las calles. Por debajo del 100\u00a0% descarga el procesador (versión 1.0.2.1 del juego).'],
   'scuba.traffic_density': ['Densidad de tráfico', '', 'Vehículos en marcha y aparcados. Por debajo del 100\u00a0% descarga el procesador (versión 1.0.2.1 del juego).'],
-  'scuba.discord_presence': ['Discord Rich Presence', '', 'Muestra en tu perfil de Discord que juegas a Scuba Private. Solo habla con la aplicación de Discord de este PC (necesita PowerShell 7).'],
+  'scuba.discord_presence': ['Discord Rich Presence', '', 'Muestra en tu perfil de Discord que juegas a Scuba. Solo habla con la aplicación de Discord de este PC (necesita PowerShell 7).'],
   'scuba.fps_mode': ['Modo FPS', '', 'Activado: 60\u00a0% de gente y coches, sombras locales, reflejos y espejos más baratos y sin objetos diminutos. Máximo: cerca del 40\u00a0%.'],
   'scuba.draw_scale': ['Distancia de dibujado', '', 'Escala la distancia del detalle de objetos y hierba y, por debajo del 100\u00a0%, deja fuera más objetos pequeños para descargar el procesador.'],
   'scuba.ray_tracing': ['Preset de trazado de rayos', '', 'Desactivado: sombras trazadas al mínimo. Ligero: sombras trazadas en baja. Completo: las del juego.'],

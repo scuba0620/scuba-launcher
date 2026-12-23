@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Scuba Private
-Comment=The game's window, started by Scuba Private Launcher
+Name=Scuba
+Comment=The game's window, started by Scuba Launcher
 Exec="@PROGRAM@" --play
 Icon=scuba-engine-launcher
 Terminal=false

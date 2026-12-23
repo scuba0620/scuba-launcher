@@ -109,10 +109,10 @@ fn to(key: &str, value: &str) -> To {
     }
 }
 
-/// Every other option kept its name: Scuba Private's own, the engine's and the title's fields.
+/// Every other option kept its name: Scuba's own, the engine's and the title's fields.
 fn same_name(key: &str, value: &str) -> To {
     let named = settings::all().filter(|d| d.key() == key);
-    // F9's `monitor` is Scuba Private's own; the engine's `display.monitor` is the screen.
+    // F9's `monitor` is Scuba's own; the engine's `display.monitor` is the screen.
     let Some(def) = named.max_by_key(|d| matches!(d, Def::Own(_))) else { return To::Left("none") };
     match def.value(value) {
         Some(_) => To::Is(vec![(ids().iter().find(|i| **i == def.id()).map(String::as_str).unwrap_or_default(), value.into())]),

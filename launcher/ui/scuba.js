@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Scuba Private's own parts of the window: the sidebar, the first page with the dive profile, the DLSS 5 color
+// Scuba's own parts of the window: the sidebar, the first page with the dive profile, the DLSS 5 color
 // fix and bringing things over from Scuba Private 1. English only.
 'use strict';
 
 /** This program's own version; S.boot.version is that of the release it is made from. */
-const SCUBA = '2.1.3';
+const SCUBA = '2.1.4';
 
 const SIDE = [
   [null, ['play']],
@@ -27,7 +27,7 @@ function sideBar(dots) {
     h('div', { class: 'gap' }),
     h('div', { class: 'side-group' }, entry('settings')),
     h('button', { type: 'button', class: 'side-foot', onclick: () => go('versions') },
-      h('b', null, engine ? `Scuba Engine ${/^v?([\d.]+?)(?:\.0)?(?:-|$)/.exec(engine)?.[1] || engine}` : 'No engine yet'), h('span', null, `Scuba Private ${SCUBA}`)));
+      h('b', null, engine ? `Scuba Engine ${/^v?([\d.]+?)(?:\.0)?(?:-|$)/.exec(engine)?.[1] || engine}` : 'No engine yet'), h('span', null, `Scuba ${SCUBA}`)));
   document.body.classList.toggle('on-home', S.page === 'play');
 }
 
@@ -175,13 +175,13 @@ function bringPanel() {
 function homePage(b, session, curve, notices) {
   const wrong = S.checks.filter((c) => c.level === 'block' || c.level === 'warn');
   const bring = !S.scuba?.played && bringPanel();
-  if (S.waiting) notices = h('div', { id: 'vs-update' }, h('div', { class: 'vs-notice', role: 'status' }, h('span', null, `Scuba Private ${S.waiting} is ready to install`), btn('Update', updateAll, 'primary', { disabled: gameBusy() })));
+  if (S.waiting) notices = h('div', { id: 'vs-update' }, h('div', { class: 'vs-notice', role: 'status' }, h('span', null, `Scuba ${S.waiting} is ready to install`), btn('Update', updateAll, 'primary', { disabled: gameBusy() })));
   const [state, ...rest] = playText().split(/(?<=[.:])\s/);
   return [
     divePanel(session, curve),
     h('div', { class: 'home-cols' },
       h('section', { class: 'home-play' }, bring ? [
-        h('h1', null, 'Set up Scuba Private'), bring,
+        h('h1', null, 'Set up Scuba'), bring,
         h('p', { class: 'note' }, 'Or start with nothing copied:'), h('div', { id: 'play-slot', class: 'second' }, playButton())]
         : [h('h1', { id: 'play-text' }, state.replace(/[.:]$/, '')), rest.length > 0 && h('p', { class: 'note' }, rest.join(' ')), h('div', { id: 'play-slot' }, playButton())],
         notices,
@@ -205,10 +205,11 @@ function homePage(b, session, curve, notices) {
 /** In place of downloads: this engine is built on this PC. */
 function engineBuilt() {
   return [S.down && releases.installing && h('section', { class: 'panel' }, h('h2', null, 'Updating'), h('p', { class: 'sub' }, 'The app opens again by itself in a moment.')), h('section', { class: 'panel' }, h('h2', null, 'Build the engine again'),
-    h('p', { class: 'sub' }, 'The Scuba Engine is built on this PC. Run “Build engine.bat”, beside the Scuba Private folder, after its source changes. The new one is used from then on and the one before stays here to go back to.'))];
+    h('p', { class: 'sub' }, 'The Scuba Engine is built on this PC. Run “Build engine.bat” after its source changes. The new one is used from then on and the one before stays here to go back to.'))];
 }
 
 const NEWS = [
+  ['2.1.4', 'December 2026', ['Scuba Private is now called Scuba. Your saves, settings and mods stay where they are']],
   ['2.1.3', 'December 2026', ['The DLSS files download by themselves, from NVIDIA', 'The DLSS 5 model is found in other launchers on the PC', 'Go back to an earlier version in Versions, if an update gives you trouble']],
   ['2.1.2', 'December 2026', ['Updates come from GitHub', 'The F10 menu is a solid picture, lighter while it is open']],
   ['2.1.1', 'December 2026', ['Copy just your settings from 1.1, without touching your saves']],
@@ -220,7 +221,7 @@ const NEWS = [
   ['1.0', 'December 2026', ['First version, with the DLSS 5 color fix']],
 ];
 const newsPage = () => [head('news'), h('div', { class: 'stack' }, NEWS.map(([version, date, lines]) =>
-  panel(`Scuba Private ${version}`, date, h('ul', { class: 'checks' }, lines.map((line) => h('li', { class: 'ok-c' }, icon('ok'), h('span', null, line)))))))];
+  panel(`Scuba ${version}`, date, h('ul', { class: 'checks' }, lines.map((line) => h('li', { class: 'ok-c' }, icon('ok'), h('span', null, line)))))))];
 
 // ---- folders anyone can find ----
 
@@ -273,7 +274,7 @@ function saveRow(g, all) {
 
 async function savesPage() {
   const [found, kept] = await Promise.all([attempt('saves_found'), attempt('saves_list')]);
-  const games = found?.games || [], copies = kept?.copies || [], others = (found?.launchers || []).filter((l) => l !== 'Scuba Private 2');
+  const games = found?.games || [], copies = kept?.copies || [], others = (found?.launchers || []).filter((l) => l !== 'Scuba');
   const bring = async (options) => {
     const path = await T.dialog.open(options);
     if (path) await savesDo('import', path);
@@ -326,7 +327,7 @@ async function updateWaiting() {
   if (S.waiting) draw();
 }
 function updatePanel() {
-  const all = newer(), text = [all.launcher && `Scuba Private ${all.launcher.replace(/^v/, '')}`, all.engine && `Scuba Engine ${all.engine.replace(/^v/, '')}`].filter(Boolean).join(' and ');
+  const all = newer(), text = [all.launcher && `Scuba ${all.launcher.replace(/^v/, '')}`, all.engine && `Scuba Engine ${all.engine.replace(/^v/, '')}`].filter(Boolean).join(' and ');
   return h('section', { class: 'panel' }, h('h2', null, 'Updates'),
     h('p', { class: 'sub' }, releases.installing ? 'Installing. The app opens again by itself.' : text ? `${text} ${all.launcher && all.engine ? 'are' : 'is'} ready to install. Your saves and settings stay.` : cfg().skipped_launcher ? `You went back from ${cfg().skipped_launcher}, so it is not offered again. The next version will be.` : S.update ? 'You have the newest version.' : releases.pending ? 'Nothing is published yet.' : 'Looks for new versions on GitHub.'),
     releases.lastError && h('p', { class: 'badt' }, errorText(releases.lastError)), S.updateError && h('p', { class: 'badt' }, errorText(S.updateError)),
@@ -344,7 +345,7 @@ async function earlierPanel() {
   const name = (tag) => tag.replace(/^v/, '').split('-')[0];
   const goTo = async (e) => {
     const engine = e.engine_here ? ` and Scuba Engine ${name(e.engine)}` : '';
-    if (!(await ask(`Switch to Scuba Private ${e.version}${engine}? The app closes and opens again. Your saves are not touched, and ${old.checked ? 'your settings go back to how they were then' : 'your settings stay as they are'}.`, { yes: 'Switch' }))) return;
+    if (!(await ask(`Switch to Scuba ${e.version}${engine}? The app closes and opens again. Your saves are not touched, and ${old.checked ? 'your settings go back to how they were then' : 'your settings stay as they are'}.`, { yes: 'Switch' }))) return;
     releases.installing = true;
     draw();
     const done = await attempt('launcher_go', { version: e.version, settings: old.checked });
@@ -352,8 +353,8 @@ async function earlierPanel() {
   };
   return panel('Go back to an earlier version', 'If an update gives you trouble, switch to the version before. Your saves are never touched, and you can switch forward again the same way.',
     h('label', { class: 'opt' }, h('div', null, h('div', { class: 'name' }, 'Bring back the settings from then too'), h('div', { class: 'hint' }, 'Only needed when the new version changed your settings.')), old),
-    all.map((e) => h('div', { class: 'opt' }, h('div', null, h('div', { class: 'name' }, `Scuba Private ${e.version}`), h('div', { class: 'hint' }, `Used until ${dayAndTime(e.at)}${e.engine ? ` with Scuba Engine ${name(e.engine)}${e.engine_here ? '' : ', which is not installed any more'}` : ''}`)),
-      btn('Switch', () => goTo(e), '', { disabled: releaseBusy() || gameBusy(), 'aria-label': `Switch to Scuba Private ${e.version}` }))));
+    all.map((e) => h('div', { class: 'opt' }, h('div', null, h('div', { class: 'name' }, `Scuba ${e.version}`), h('div', { class: 'hint' }, `Used until ${dayAndTime(e.at)}${e.engine ? ` with Scuba Engine ${name(e.engine)}${e.engine_here ? '' : ', which is not installed any more'}` : ''}`)),
+      btn('Switch', () => goTo(e), '', { disabled: releaseBusy() || gameBusy(), 'aria-label': `Switch to Scuba ${e.version}` }))));
 }
 
 // ---- NVIDIA's files, from NVIDIA ----

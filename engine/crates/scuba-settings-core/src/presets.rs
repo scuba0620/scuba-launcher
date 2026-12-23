@@ -152,7 +152,7 @@ fn builtin(
     }
 }
 
-/// One of Scuba Private's picture modes: a named set of the engine's own keys, `(section, key, word)`. A word that
+/// One of Scuba's picture modes: a named set of the engine's own keys, `(section, key, word)`. A word that
 /// is its option's default leaves the key out of the file.
 #[derive(Clone, Copy, Debug)]
 pub struct PictureMode {
@@ -160,7 +160,7 @@ pub struct PictureMode {
     pub sets: &'static [(&'static str, &'static str, &'static str)],
 }
 
-/// The modes of Scuba Private 2.0.0, in the order of the `picture_mode` option's words after `custom`. Frame
+/// The modes of VIctory Suspect 2.0.0, in the order of the `picture_mode` option's words after `custom`. Frame
 /// generation needs an upscaler of the engine's, so a mode without one turns it off.
 pub const PICTURE_MODES: &[PictureMode] = &[
     PictureMode {

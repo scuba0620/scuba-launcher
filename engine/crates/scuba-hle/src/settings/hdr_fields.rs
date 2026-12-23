@@ -3,7 +3,7 @@
 //! part of its settings block beside gamma. Written into a live block they change nothing; the title takes them at its
 //! settings manager's apply, so a change goes the way of the title's own menu ([`super::asking`]).
 //!
-//! What they do, measured on HDR10 captures of one scene for Scuba Private 2.0.0 (where this comes from): a peak of
+//! What they do, measured on HDR10 captures of one scene for VIctory Suspect 2.0.0 (where this comes from): a peak of
 //! 400, 1000 and 2000 took the brightest pixel to about 450, 1050 and 1950 nits; a black level of 0, 50 and 100 the
 //! darkest to about 0.21, 0.34 and 1.1; a brightness of 0, 50 and 100 the median to about 9, 55 and 91. The engine's own
 //! tone mappers work after them with their own peak and brightness.

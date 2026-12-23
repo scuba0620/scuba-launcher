@@ -706,7 +706,7 @@ function profilePanel() {
     since && !versionAtLeast(chosenVersion(), since) && h('p', { class: 'note', style: 'margin-top:6px;color:var(--warn)' }, say('pf_old', since)));
 }
 
-/** The comparison of an engine with scuba.toml: one of Scuba Private's own options by its variable, which takes
+/** The comparison of an engine with scuba.toml: one of Scuba's own options by its variable, which takes
  * the option's own words, two engines, or any other variable of the engine. */
 function benchFormToml() {
   // What F9 shows and the controllers do not change the measure.
@@ -942,7 +942,7 @@ async function checkUpdates(quiet = false) {
 function downPanel() {
   if (!S.down) return null;
   const { what, done, total } = S.down;
-  const text = S.copying ? 'Copying from Scuba Private' : say('downloading', what);
+  const text = S.copying ? 'Copying from Scuba Private 1.1' : say('downloading', what);
   const pct = total > 0 ? Math.min(100, Math.max(0, done * 100 / total)) : 0;
   return h('div', { id: 'down', class:'vu-progress' },
     h('div', { class:'spread note num' }, h('span', null, text), h('span', null, total > 0 ? bytes(done)+' / '+bytes(total) : bytes(done))),
@@ -1385,7 +1385,7 @@ const foldersPanel = () => folderList();
 
 function aboutPanel() {
   const b = S.boot;
-  return panel(say('s_about'), null, ['about_1', 'about_2', 'about_3'].map((k) => h('p', { class: 'sub', style: 'margin-top:8px' }, say(k))), h('p', { class: 'note num', style: 'margin-top:10px' }, `Scuba Private ${SCUBA}${b.chosen ? ` · ${say('engine')} ${b.chosen}` : ''}`));
+  return panel(say('s_about'), null, ['about_1', 'about_2', 'about_3'].map((k) => h('p', { class: 'sub', style: 'margin-top:8px' }, say(k))), h('p', { class: 'note num', style: 'margin-top:10px' }, `Scuba ${SCUBA}${b.chosen ? ` · ${say('engine')} ${b.chosen}` : ''}`));
 }
 
 PAGES.settings = async () => [head('settings'), h('div', { class: 'stack' }, bringPanel(), launcherPanel(), await quickPanel(), addonsPanel(), S.boot.chosen && optionPanels('settings'), foldersPanel(), aboutPanel())];
@@ -1734,7 +1734,7 @@ async function start() {
   T.event.listen('session', ({ payload }) => { S.open = payload.id; });
   T.event.listen('download', ({ payload }) => {
     // The last word of a copy may come after its end.
-    if (payload.what === 'Scuba Private' && !S.copying && !releases.installing) return;
+    if (payload.what === 'Scuba' && !S.copying && !releases.installing) return;
     if (payload.what === 'DLSS files' && !S.gettingFiles) return;
     S.down = payload;
     if ($('down')) $('down').replaceWith(downPanel());

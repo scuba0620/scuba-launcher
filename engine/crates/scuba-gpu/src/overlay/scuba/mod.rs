@@ -1,4 +1,4 @@
-//! Scuba Private's own panels: the F10 menu down the left side of the picture
+//! Scuba's own panels: the F10 menu down the left side of the picture
 //! and the F9 monitor in a corner of it (or the middle of its top).
 //!
 //! Who owns a panel lays it out as a [`Scene`], on any thread, and gives it

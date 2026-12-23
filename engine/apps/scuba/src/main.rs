@@ -528,7 +528,7 @@ fn only_asks_cpu_variant(args: impl IntoIterator<Item = std::ffi::OsString>) -> 
     rest.next().is_some_and(|arg| arg == "cpu-variant") && rest.next().is_none()
 }
 
-/// `nvprofile` with nothing else sets the heap, as Scuba Private's launcher and guides use it;
+/// `nvprofile` with nothing else sets the heap, as Scuba's launcher and guides use it;
 /// `nv-profile` with nothing else shows it.
 #[cfg(any(windows, test))]
 fn only_asks_nvprofile(args: impl IntoIterator<Item = std::ffi::OsString>) -> bool {

@@ -214,8 +214,8 @@ mod release_name_tests {
         let helper = super::presence_script();
         assert!(helper.contains("ImageKey") && helper.contains("logo"));
         assert!(helper.contains("[string]$ApplicationId = ''") && helper.contains("[string]$Version = ''"));
-        assert!(helper.contains("('Scuba Private ' + $script:Version).Trim()"));
-        assert!(!helper.contains("Scuba Private 1.") && !super::VERSION.is_empty());
+        assert!(helper.contains("('Scuba ' + $script:Version).Trim()"));
+        assert!(!helper.contains("Scuba 1.") && !super::VERSION.is_empty());
         assert!(!helper.contains("discord.gg"));
     }
 

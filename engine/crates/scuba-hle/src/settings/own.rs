@@ -1,4 +1,4 @@
-//! The values of the options only Scuba Private has (`scuba_settings_core::own`), while the title runs.
+//! The values of the options only Scuba has (`scuba_settings_core::own`), while the title runs.
 //!
 //! One owner for the F10 menu, the ported features and the start: a feature reads [`get`] or registers with
 //! [`on_change`]; the menu calls [`set`]. Its lock is its own and is never held while anything else runs, so a

@@ -1,4 +1,4 @@
-//! Scuba Private's settings menu over the game: opened with F10 or the key of `menu_key`, or with View and Menu on
+//! Scuba's settings menu over the game: opened with F10 or the key of `menu_key`, or with View and Menu on
 //! a pad; driven by the arrows, Enter, Escape, Tab and the page keys, by a pad's d-pad or left stick, A, B, X, Y and
 //! the shoulders, or by the mouse (`crate::modules::gameinput::menu` gives what is held at each of its polls). It
 //! takes the input while open and through release of the closing press. Drawn by `scuba_gpu::overlay::scuba`.

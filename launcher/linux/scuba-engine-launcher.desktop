@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Scuba Private Launcher
-Comment=Install, set up and start Scuba Private, NVIDIA Edition (experimental on Linux)
+Name=Scuba Launcher
+Comment=Install, set up and start Scuba, NVIDIA Edition (experimental on Linux)
 Exec="@PROGRAM@"
 Icon=scuba-engine-launcher
 Terminal=false

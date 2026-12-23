@@ -1,7 +1,7 @@
 # Scuba Engine - notices
 
 The Scuba Engine is a modified version of the engine of VIctory Suspect 2.0.1 (https://github.com/DKSus17/Suspect,
-commit 13e3708), licensed under GPL-3.0-or-later. It has been modified by the Scuba Private project since 2026-12-22. The
+commit 13e3708), licensed under GPL-3.0-or-later. It has been modified by the Scuba project since 2026-12-22. The
 history of this repository shows every change. In short: its names (`scripts/rename.py`), the in-game menu and monitor,
 DLSS 5 and frame generation switched during play, and a change that lets the WorldSmith mod run its commands.
 

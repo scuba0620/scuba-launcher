@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Gives a source tree of VIctory Suspect Scuba Private's names: texts, program, files, variables, crates.
+"""Gives a source tree of VIctory Suspect Scuba's names: texts, program, files, variables, crates.
 
     python3 scripts/rename.py [folder]      # everything git tracks below it; running it twice changes nothing more
 
 To bring in a later release of VIctory Suspect: put its tree on the branch `upstream`, run this over it, commit, and
 merge that branch. Both sides then have the same names and only real changes meet.
+
+Only for a tree as VIctory Suspect publishes it: in this one, what still says VIctory Suspect says it on purpose.
 
 Left as they are, on purpose:
 - licences, notices, credits and addresses on the web: whose work this is stays said;
@@ -22,8 +24,8 @@ KEEP_LINE = re.compile(r'keep-name|https?://|github\.com|SPDX-|Copyright|\(c\) 2
 # A byte string, except one that is a variable's name.
 KEEP_PART = re.compile(r'\bbr?"(?!SUSPECT_)[^"]*"')
 NAMES = [
-    ('VIctorySuspect', 'ScubaPrivate2'), ('VIctory-Suspect', 'Scuba-Private'), ('VIctory Suspect', 'Scuba Private'),
-    ('Victory Suspect', 'Scuba Private'), ('VICTORY SUSPECT', 'SCUBA PRIVATE'), ('victory suspect', 'scuba private'),
+    ('VIctorySuspect', 'ScubaPrivate2'), ('VIctory-Suspect', 'Scuba-Private'), ('VIctory Suspect', 'Scuba'),
+    ('Victory Suspect', 'Scuba'), ('VICTORY SUSPECT', 'SCUBA'), ('victory suspect', 'scuba'),
     ('victory-suspect', 'scuba-engine'), ('victory_suspect', 'scuba_engine'), ('VICTORY_SUSPECT', 'SCUBA_ENGINE'),
     ('com.suspect.victory', 'com.scuba.private2'), ('suspect.victory', 'scuba.private2'),
     ('VIctory Adaptive', 'Scuba Adaptive'), ('VICTORY_', 'SCUBA_'),

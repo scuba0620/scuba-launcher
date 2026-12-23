@@ -97,7 +97,7 @@ fn launcher_name(root: &Path) -> String {
         let n = name.to_ascii_lowercase();
         let is = |words: &[&str]| words.iter().any(|w| n.contains(w));
         if n == "scubaprivate" { Some("Scuba Private 1") }
-        else if n == "scubaprivate2" || is(&["scuba-private-2"]) { Some("Scuba Private 2") }
+        else if n == "scubaprivate2" || is(&["scuba-private-2"]) { Some("Scuba") }
         else if is(&["vodka"]) { Some("VODKA") }
         else if is(&["victorysuspect", "victory-suspect"]) { Some("Victory Suspect") } // keep-name
         else if is(&["victorybogdy"]) { Some("Victory Bogdy") }
@@ -175,7 +175,7 @@ fn gather(ours: &Path, roots: &[PathBuf]) -> Search {
         }
         looked.push(real);
         let own = root == ours;
-        let launcher = if own { "Scuba Private 2".to_string() } else { launcher_name(root) };
+        let launcher = if own { "Scuba".to_string() } else { launcher_name(root) };
         let mut any = false;
         for container in saves::containers(&saves_in(root)) {
             let id = saves::name_of(&container);
@@ -317,7 +317,7 @@ mod tests {
         let of: Vec<_> = found.games.iter().map(|g| (g.mission.as_str(), g.slot, g.autosave, g.ours, g.launchers.join("+"))).collect();
         assert_eq!(of, [
             ("Later", 15, true, false, "VODKA".into()),
-            ("Mine", 1, false, true, "Scuba Private 2+VODKA".into()),
+            ("Mine", 1, false, true, "Scuba+VODKA".into()),
             ("Old", 1, false, false, "x".to_string()),
         ]);
         assert_eq!(found.launchers.len(), 3, "{:?}", found.launchers);

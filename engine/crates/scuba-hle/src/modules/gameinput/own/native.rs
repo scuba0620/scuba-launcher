@@ -1,6 +1,6 @@
 //! Native PC actions of build 1.0.2.1 (`[scuba] native_actions`, off unless asked): what the title can do and a
 //! gamepad has no button for, sent to the title's own controls beside the pad that keyboard and mouse make. Ported
-//! from Scuba Private 1.2.0 (`native_actions.rs`).
+//! from VIctory Suspect 1.2.0 (`native_actions.rs`).
 //!
 //! The title's per-frame input update (`0x142232ff0`) is hooked. There the control system (`0x41c9310(0)`) is
 //! subscribed to the title's keyboard and mouse device (`0x9ab1bc0`) and these actions are wired to sources of

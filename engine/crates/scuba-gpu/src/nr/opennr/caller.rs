@@ -1,4 +1,4 @@
-//! From Scuba Private 2.0.0 (GPL-3.0-or-later), adapted there from @Git-Uzair's and @morphberry's work.
+//! From VIctory Suspect 2.0.0 (GPL-3.0-or-later), adapted there from @Git-Uzair's and @morphberry's work.
 //! Only the verified openNR image sees the alias, only on the thread inside
 //! a direct call, and only for an explicit query about the host executable.
 use std::cell::Cell;

@@ -19,7 +19,7 @@ static CLOSED: AtomicBool = AtomicBool::new(false);
 #[cfg(windows)]
 fn show_logo(app: &AppHandle) -> bool {
     WebviewWindowBuilder::new(app, INTRO, tauri::WebviewUrl::App("vs-intro.html".into()))
-        .title("Scuba Private")
+        .title("Scuba")
         .inner_size(136.0, 96.0)
         .center()
         .resizable(false)

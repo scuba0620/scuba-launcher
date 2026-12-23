@@ -1,4 +1,4 @@
-//! The controller options only Scuba Private has (`[scuba]` in `scuba.toml`, `crate::settings::own`): what the
+//! The controller options only Scuba has (`[scuba]` in `scuba.toml`, `crate::settings::own`): what the
 //! title gets when a pad's button is pressed ([`padmap`]), how each stick answers in play ([`sticks`]), each
 //! DualSense trigger's strength ([`triggers`]) and the PC actions a pad has no button for ([`native`]). At their
 //! defaults a reading passes through unchanged and nothing of the title is touched.

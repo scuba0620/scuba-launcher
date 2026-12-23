@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Scuba Private. One typeface (Archivo, wide for headings), deep water behind everything, foam for what is
+/* Scuba. One typeface (Archivo, wide for headings), deep water behind everything, foam for what is
    chosen, and red only for the dive flag and Play. */
 @font-face { font-family: Archivo; src: url(fonts/archivo-latin-standard-normal.woff2) format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; }
 @font-face { font-family: Archivo; src: url(fonts/archivo-latin-ext-standard-normal.woff2) format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20C0, U+2C60-2C7F, U+A720-A7FF; }
@@ -22,7 +22,6 @@ h2 { font: 620 1.15rem/1.3 var(--display); font-stretch: 106%; }
 .vs-mark { display: flex; align-items: center; gap: .75rem; padding: 1.05rem 1.25rem .9rem; border: 0; background: none; text-align: start; }
 .vs-mark img { width: 2rem; height: 2rem; }
 .vs-mark b { font: 640 1.12rem/1 var(--display); font-stretch: 112%; letter-spacing: -.01em; }
-.vs-mark b span { color: var(--text2); font-weight: 480; }
 nav { flex: 1; min-height: 0; padding: .3rem .7rem .8rem; gap: 0; border: 0; background: none; overflow: hidden auto; scrollbar-width: none; }
 .side-group { display: flex; flex-direction: column; gap: 1px; }
 .side-title { margin: .75rem .8rem .2rem; font-size: .84rem; font-weight: 520; color: #6D8189; }
