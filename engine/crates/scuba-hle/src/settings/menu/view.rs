@@ -8,11 +8,11 @@
 //!
 //! Everything is in the scene's logical units, the ones the mouse is tested against too.
 
-use scuba_gpu::overlay::scuba::scene::{Align, Area, Block, Fill, Item, Part, Rgb, Scene, Veil, Weight, area, both, rounded};
+use scuba_gpu::overlay::scuba::scene::{Align, Area, Block, Face, Fill, Item, Part, Rgb, Scene, Veil, Weight, area, both, rounded};
 use scuba_gpu::overlay::scuba::theme;
 
 use super::rows::SECTIONS;
-use super::words::t;
+use super::words::{say, t};
 
 /// The panel goes from the picture's top to its bottom.
 const HEIGHT: f32 = 1080.0;
@@ -36,9 +36,17 @@ const RIGHT: f32 = 932.0;
 /// The field a row takes the mouse on, across.
 const ROW: [f32; 2] = [292.0, 952.0];
 /// The room for the rows and the headings between them, down.
-const ROWS: [f32; 2] = [118.0, 772.0];
+const ROWS: [f32; 2] = [118.0, 794.0];
 const PITCH: f32 = 52.0;
 const HEAD: f32 = 42.0;
+/// What the selected row has more of, for its choices side by side, and how high one of them is.
+const RAIL: f32 = 46.0;
+const PILL: f32 = 34.0;
+/// Between two of them, and the room on each side for the sign that there are more.
+const PILL_GAP: f32 = 6.0;
+const MORE: f32 = 20.0;
+/// The most of them shown at once.
+const PILLS: usize = 12;
 /// A heading at the top of the list needs less room over it.
 const FIRST_HEAD: f32 = 32.0;
 
@@ -52,16 +60,17 @@ const GLYPH: f32 = 34.0;
 /// A level's track and its button back to the default.
 pub(super) const TRACK: [f32; 2] = [648.0, 838.0];
 pub(super) const RESET: [f32; 2] = [596.0, 626.0];
-/// Where a switch and something to press start.
+/// Where a switch and something to press start; the two sides of the selected switch.
 const SWITCH: f32 = 882.0;
+const SIDES: Area = area(782.0, 0.0, 154.0, 36.0);
 const BUTTON: f32 = 752.0;
 
 /// What the selected row does, down.
-const HELP: [f32; 2] = [786.0, 934.0];
+const HELP: [f32; 2] = [808.0, 934.0];
 /// The actions, what just happened and the keys.
 const ACTIONS: f32 = 948.0;
-const NOTE: f32 = 1006.0;
-const KEYS: f32 = 1030.0;
+const NOTE: f32 = 1008.0;
+const KEYS: f32 = 1026.0;
 
 /// The card beside the panel: how far from it, how wide and where it starts; and the scene's width with one.
 const CARD_GAP: f32 = 24.0;
@@ -101,8 +110,80 @@ pub(super) struct RowView {
     pub editing: bool,
     /// Chosen but not applied.
     pub staged: bool,
+    /// The value in force, where another one is chosen.
+    pub was: Option<String>,
+    /// The choices side by side, for the selected row.
+    pub rail: Option<Rail>,
     /// The value is fixed, not used now, or nobody chose it.
     pub quiet: bool,
+}
+
+/// The choices of a row, in the order the arrows go through them.
+#[derive(Default)]
+pub(super) struct Rail {
+    pub items: Vec<String>,
+    /// The one chosen, and the one in force.
+    pub at: Option<usize>,
+    pub now: Option<usize>,
+}
+
+/// Where the choices of the selected row are, across: the first shown and each one's start and width.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(super) struct Pills {
+    pub first: u16,
+    /// They stand closer, in smaller type.
+    pub close: bool,
+    pub at: [[u16; 2]; PILLS],
+}
+
+impl Pills {
+    pub(super) fn iter(&self) -> impl Iterator<Item = (usize, f32, f32)> + '_ {
+        self.at.iter().take_while(|[_, w]| *w > 0).enumerate().map(|(i, [x, w])| (usize::from(self.first) + i, f32::from(*x), f32::from(*w)))
+    }
+}
+
+/// The choices there is room for around the chosen one: all of them where they fit.
+pub(super) fn pills(rail: &Rail) -> Pills {
+    // Closer together where that makes room for all of them.
+    let of = |i: usize, size: f32, around: f32| (about_wide(&rail.items[i], size) + around).clamp(44.0, 300.0).round();
+    let all = |size: f32, around: f32| (0..rail.items.len()).map(|i| of(i, size, around) + PILL_GAP).sum::<f32>() - PILL_GAP;
+    let (size, around) = if all(15.0, 30.0) <= RIGHT - LEFT { (15.0, 30.0) } else { (14.0, 18.0) };
+    let wide = |i: usize| of(i, size, around);
+    let n = rail.items.len();
+    let at = rail.at.or(rail.now).unwrap_or(0).min(n.saturating_sub(1));
+    if n == 0 {
+        return Pills::default();
+    }
+    let room = RIGHT - LEFT;
+    let total = |a: usize, b: usize| (a..b).map(|i| wide(i) + PILL_GAP).sum::<f32>() - PILL_GAP;
+    let (mut from, mut to) = (0, n);
+    let mut start = LEFT;
+    if n > PILLS || total(0, n) > room {
+        let room = room - 2.0 * MORE;
+        (from, to) = (at, at + 1);
+        loop {
+            let more = |a: usize, b: usize| b - a <= PILLS && total(a, b) <= room;
+            let right = to < n && more(from, to + 1);
+            if right {
+                to += 1;
+            }
+            let left = from > 0 && more(from - 1, to);
+            if left {
+                from -= 1;
+            }
+            if !right && !left {
+                break;
+            }
+        }
+        start += MORE;
+    }
+    let mut out = Pills { first: from as u16, close: size < 15.0, ..Pills::default() };
+    let mut x = start;
+    for (slot, i) in (from..to).enumerate() {
+        out.at[slot] = [x.round() as u16, wide(i) as u16];
+        x += wide(i) + PILL_GAP;
+    }
+    out
 }
 
 /// A name, its value and the value's colour.
@@ -129,7 +210,7 @@ pub(super) struct Help {
 }
 
 pub(super) struct Action {
-    pub text: &'static str,
+    pub text: String,
     pub usable: bool,
     pub main: bool,
 }
@@ -150,8 +231,10 @@ pub(super) struct View {
     pub chain: Vec<(String, Rgb)>,
     /// "Restart needed", while a saved choice waits for one.
     pub pending: Option<String>,
-    /// The categories: glyph, name, and whether it is the shown one.
-    pub categories: Vec<(char, &'static str, bool)>,
+    /// The categories: glyph, name, whether it is the shown one and whether something in it waits for "Apply".
+    pub categories: Vec<(char, &'static str, bool, bool)>,
+    /// The key that applies.
+    pub apply_key: &'static str,
     pub title: &'static str,
     pub about_title: &'static str,
     pub rows: Vec<RowView>,
@@ -179,6 +262,8 @@ pub(super) enum Spot {
     Next,
     /// A level's button back to its default.
     Reset,
+    /// The nth choice of the row.
+    Choice(u16),
     Body,
 }
 
@@ -209,15 +294,11 @@ pub(super) struct Shown {
     /// The rows whose value is stepped with the arrows, a bit each, and those of them whose value is a long one.
     pub arrows: u32,
     pub long: u32,
-    /// How many letters each action has: they share their room by it. None for one there is nothing to do with now, which
-    /// is not shown.
-    pub actions: [u8; 4],
-}
-
-impl Shown {
-    pub(super) fn letters(actions: &[Action]) -> [u8; 4] {
-        std::array::from_fn(|i| actions.get(i).filter(|action| action.usable).map_or(0, |action| u8::try_from(action.text.chars().count()).unwrap_or(u8::MAX).max(1)))
-    }
+    /// The row with its choices under it, of those shown, and where they are.
+    pub rail_slot: Option<u8>,
+    pub pills: Pills,
+    /// The actions there are: each has its place, whether there is something to do with it now or not.
+    pub actions: usize,
 }
 
 fn inside(a: Area, [x, y]: [f32; 2]) -> bool {
@@ -235,17 +316,20 @@ fn category(i: usize) -> Area {
 }
 
 /// Row `slot` of those shown, below its own heading if it has one.
-fn row_area(slot: usize, heads: u32) -> Area {
+fn row_area(slot: usize, shown: Shown) -> Area {
+    let heads = shown.heads;
     let head = |i: usize| if heads >> i & 1 == 0 { 0.0 } else if i == 0 { FIRST_HEAD } else { HEAD };
-    let y = ROWS[0] + PITCH * slot as f32 + (0..=slot).map(head).sum::<f32>();
-    area(ROW[0], y, ROW[1] - ROW[0], PITCH)
+    let tall = shown.rail_slot.map(usize::from);
+    let y = ROWS[0] + PITCH * slot as f32 + (0..=slot).map(head).sum::<f32>() + if tall.is_some_and(|tall| tall < slot) { RAIL } else { 0.0 };
+    area(ROW[0], y, ROW[1] - ROW[0], PITCH + if tall == Some(slot) { RAIL } else { 0.0 })
 }
 
 /// The rows there is room for, so that the one `at` is among them: the first, from `top` on or as near to it as can
 /// be, and how many. `starts` says which rows start a group.
 pub(super) fn window(starts: &[bool], top: usize, at: usize) -> (usize, usize) {
     let fitting = |first: usize| {
-        let mut room = ROWS[1] - ROWS[0] - if starts[..=first].contains(&true) { FIRST_HEAD } else { 0.0 };
+        // The room is kept in every case, so that the list does not move with the kind of the row.
+        let mut room = ROWS[1] - ROWS[0] - RAIL - if starts[..=first].contains(&true) { FIRST_HEAD } else { 0.0 };
         let taken = |i: usize| PITCH + if i > first && starts[i] { HEAD } else { 0.0 };
         (first..starts.len())
             .take_while(|&i| {
@@ -269,24 +353,19 @@ pub(super) fn window(starts: &[bool], top: usize, at: usize) -> (usize, usize) {
     (first, fitting(first))
 }
 
-/// Action `i`, as wide as its words ask among the others.
-fn action_area(i: usize, letters: [u8; 4]) -> Area {
-    const START: f32 = ROW[0];
-    const ROOM: f32 = ROW[1] - ROW[0];
+/// Action `i`: the one that applies is the widest, and none moves as others come and go.
+fn action_area(i: usize) -> Area {
     const GAP: f32 = 10.0;
-    /// Around the words, and the width of a letter.
-    const PAD: f32 = 40.0;
-    const LETTER: f32 = 8.4;
-    let n = letters.iter().filter(|n| **n > 0).count().max(1);
-    let all: f32 = letters.iter().map(|n| f32::from(*n)).sum::<f32>().max(1.0);
-    let letter = ((ROOM - GAP * (n - 1) as f32 - PAD * n as f32) / all).min(LETTER);
-    let wide = |i: usize| PAD + letter * f32::from(letters[i]);
-    area(START + (0..i).filter(|&i| letters[i] > 0).map(|i| wide(i) + GAP).sum::<f32>(), ACTIONS, wide(i), 40.0)
+    const MAIN: f32 = 252.0;
+    const ROOM: f32 = ROW[1] - ROW[0];
+    let other = (ROOM - MAIN - 3.0 * GAP) / 3.0;
+    let x = if i == 0 { ROW[0] } else { ROW[0] + MAIN + GAP + (other + GAP) * (i - 1) as f32 };
+    area(x, ACTIONS, if i == 0 { MAIN } else { other }, 42.0)
 }
 
-/// The question, in the middle of the panel; and where its words start and end.
-const DIALOG: Area = area(140.0, 390.0, 700.0, 290.0);
-const DIALOG_WORDS: [f32; 2] = [176.0, 804.0];
+/// The question, in the middle of the second pane (between the two the game is seen); and where its words start and end.
+const DIALOG: Area = area(296.0, 390.0, 652.0, 290.0);
+const DIALOG_WORDS: [f32; 2] = [326.0, 918.0];
 
 fn button_area(i: usize, of: usize) -> Area {
     const GAP: f32 = 12.0;
@@ -305,16 +384,25 @@ pub(super) fn hit(point: [f32; 2], shown: Shown) -> Option<Hit> {
     if let Some(i) = (0..shown.categories).find(|&i| inside(category(i), point)) {
         return Some(Hit::Category(i));
     }
-    if let Some(i) = (0..4).filter(|&i| shown.actions[i] > 0).find(|&i| inside(action_area(i, shown.actions), point)) {
+    if let Some(i) = (0..shown.actions).find(|&i| inside(action_area(i), point)) {
         return Some(Hit::Action(i));
     }
-    let slot = (0..shown.rows).find(|&slot| inside(row_area(slot, shown.heads), point))?;
+    let slot = (0..shown.rows).find(|&slot| inside(row_area(slot, shown), point))?;
     let x = point[0];
     let is = |bits: u32| bits >> slot & 1 != 0;
     // A longer field keeps the arrow where the short one has it too: a value that becomes long under the pointer
     // does not turn the next click into another thing.
     let start = if is(shown.long) { LONG_FIELD } else { FIELD[0] };
-    let spot = if is(shown.levels) {
+    let spot = if shown.rail_slot.map(usize::from) == Some(slot) {
+        let under = point[1] >= row_area(slot, shown).y + PITCH - 10.0;
+        let of = shown.pills.iter().find(|&(_, from, w)| under && (from - PILL_GAP / 2.0..from + w + PILL_GAP / 2.0).contains(&x));
+        match of {
+            Some((i, ..)) => Spot::Choice(i as u16),
+            None if under && x < LEFT + MORE => Spot::Previous,
+            None if under && x > RIGHT - MORE => Spot::Next,
+            None => Spot::Body,
+        }
+    } else if is(shown.levels) {
         if (RESET[0]..RESET[1]).contains(&x) { Spot::Reset } else { Spot::Body }
     } else if !is(shown.arrows) {
         // A key, a result or something to press: all of it is one thing to click.
@@ -332,7 +420,7 @@ pub(super) fn hit(point: [f32; 2], shown: Shown) -> Option<Hit> {
 /// The middle of row `slot`, down.
 #[cfg(test)]
 pub(super) fn row_middle(shown: Shown, slot: usize) -> f32 {
-    row_area(slot, shown.heads).y + PITCH / 2.0
+    row_area(slot, shown).y + PITCH / 2.0
 }
 
 /// A point on the "next" arrow of row `slot`.
@@ -344,7 +432,8 @@ pub(super) fn next_arrow(shown: Shown, slot: usize) -> [f32; 2] {
 /// A point on action `i`.
 #[cfg(test)]
 pub(super) fn action_middle(shown: Shown, i: usize) -> [f32; 2] {
-    let a = action_area(i, shown.actions);
+    let _ = shown;
+    let a = action_area(i);
     [a.x + a.w / 2.0, a.y + a.h / 2.0]
 }
 
@@ -416,7 +505,7 @@ fn sidebar(s: &mut Scene, v: &View) {
             heading(s, 28.0, category(first).y - 13.0, t(key));
         }
     }
-    for (i, &(glyph, name, active)) in v.categories.iter().enumerate() {
+    for (i, &(glyph, name, active, waits)) in v.categories.iter().enumerate() {
         let a = category(i);
         let field = area(a.x, a.y + 2.0, a.w, a.h - 4.0);
         let middle = a.y + a.h / 2.0;
@@ -433,7 +522,10 @@ fn sidebar(s: &mut Scene, v: &View) {
             _ => (theme::TEXT, Weight::Regular),
         };
         s.text(39.0, middle, glyph.to_string(), 17.0, Weight::Icon, if active { colour } else { theme::DIM }, Align::Center);
-        s.text_max(63.0, middle, name, 16.0, weight, colour, a.x + a.w - 63.0 - 8.0);
+        s.text_max(63.0, middle, name, 16.0, weight, colour, a.x + a.w - 63.0 - 24.0);
+        if waits {
+            s.rect(area(a.x + a.w - 22.0, middle - 4.0, 8.0, 8.0), 4.0, if active && v.in_side { theme::INK } else { theme::GREEN });
+        }
     }
 }
 
@@ -493,14 +585,16 @@ fn field_start(r: &RowView) -> f32 {
 fn value_start(r: &RowView, selected: bool) -> f32 {
     match r.control {
         Control::Level(_) => if selected { RESET[0] } else { TRACK[0] },
+        Control::Switch(_) if selected && !r.quiet => SIDES.x,
         Control::Switch(_) => SWITCH - 14.0 - about_wide(&r.value, 16.0),
         Control::Button => BUTTON,
+        _ if r.rail.as_ref().is_some_and(|rail| rail.at.is_some()) => RIGHT,
         _ if r.editing || (selected && r.arrows) => field_start(r),
         Control::Share(_) | Control::Words => RIGHT - about_wide(&r.value, 16.5).min(LONGEST),
     }
 }
 
-/// The colours of what is drawn on a row: on the accent where it has the focus, else on the panel.
+/// The colours of what is drawn on a row.
 struct Paint {
     /// Words, what is reached or on, what is not, and what lies on a thing that is on.
     text: Rgb,
@@ -510,18 +604,14 @@ struct Paint {
 }
 
 fn paint(r: &RowView, focused: bool) -> Paint {
-    if focused {
-        // On the accent nothing is lighter than it: what is not reached is a darker accent.
-        return Paint { text: theme::INK, on: theme::INK, off: theme::DEEP, under: theme::GREEN };
-    }
-    let text = if r.quiet {
-        theme::DIM
-    } else if r.staged || r.editing {
+    let text = if r.staged || r.editing {
         theme::BRIGHT
+    } else if r.quiet && !focused {
+        theme::DIM
     } else {
         theme::WHITE
     };
-    Paint { text, on: if r.quiet { theme::DIM } else { theme::GREEN }, off: theme::TRACK, under: theme::INK }
+    Paint { text, on: if r.quiet && !focused { theme::DIM } else { theme::GREEN }, off: theme::TRACK, under: theme::INK }
 }
 
 /// A bar filled up to `part`, with a knob at its end where it can be moved.
@@ -543,12 +633,60 @@ fn switch(s: &mut Scene, middle: f32, on: bool, p: &Paint) {
         s.rect(a, 13.0, p.on);
         s.rect(area(a.x + 27.0, a.y + 3.0, 20.0, 20.0), 10.0, p.under);
     } else {
-        s.border(a, 13.0, 2.0, if p.off == theme::TRACK { theme::RIM } else { p.on });
-        s.rect(area(a.x + 6.0, a.y + 6.0, 14.0, 14.0), 7.0, if p.off == theme::TRACK { theme::DIM } else { p.on });
+        s.border(a, 13.0, 2.0, theme::RIM);
+        s.rect(area(a.x + 6.0, a.y + 6.0, 14.0, 14.0), 7.0, theme::DIM);
+    }
+}
+
+/// The two sides of the selected switch, the one it is on lit: left is off and right is on, as the arrows go.
+fn sides(s: &mut Scene, middle: f32, on: bool) {
+    let all = Area { y: middle - SIDES.h / 2.0, ..SIDES };
+    s.rect(all, SIDES.h / 2.0, theme::TRACK);
+    s.rim(all, SIDES.h / 2.0, 0.7);
+    for (side, key) in [(false, "menu.choice.off"), (true, "menu.choice.on")] {
+        let half = area(all.x + if side { all.w / 2.0 } else { 0.0 } + 3.0, all.y + 3.0, all.w / 2.0 - 6.0, all.h - 6.0);
+        if side == on {
+            s.drop(half, half.h / 2.0);
+        }
+        let (weight, colour) = if side == on { (Weight::Bold, theme::INK) } else { (Weight::Regular, theme::TEXT) };
+        centred(s, half, t(key), 15.0, weight, colour, half.w - 6.0);
+    }
+}
+
+/// The choices of the selected row side by side, the chosen one lit and the one in force with an edge.
+fn rail(s: &mut Scene, a: Area, r: &Rail, places: Pills) {
+    let top = a.y + PITCH - 4.0;
+    let (mut first, mut last) = (usize::MAX, 0);
+    for (i, x, w) in places.iter() {
+        (first, last) = (first.min(i), i);
+        let pill = area(x, top, w, PILL);
+        let (weight, colour) = if r.at == Some(i) {
+            s.drop(pill, PILL / 2.0);
+            (Weight::Bold, theme::INK)
+        } else {
+            s.rect(pill, PILL / 2.0, theme::TRACK);
+            if r.now == Some(i) {
+                s.border(pill, PILL / 2.0, 1.5, theme::DEEP);
+            }
+            (Weight::Regular, theme::TEXT)
+        };
+        centred(s, pill, &r.items[i], if places.close { 14.0 } else { 15.0 }, weight, colour, w - if places.close { 8.0 } else { 14.0 });
+    }
+    // More of them on that side.
+    let middle = top + PILL / 2.0;
+    if first > 0 && first != usize::MAX {
+        s.text(LEFT + 4.0, middle, "\u{E76B}", 13.0, Weight::Icon, theme::GREEN, Align::Center);
+    }
+    if last + 1 < r.items.len() {
+        s.text(RIGHT - 4.0, middle, "\u{E76C}", 13.0, Weight::Icon, theme::GREEN, Align::Center);
     }
 }
 
 fn value(s: &mut Scene, middle: f32, r: &RowView, focused: bool) {
+    // The lit choice under it says it.
+    if r.rail.as_ref().is_some_and(|rail| rail.at.is_some()) {
+        return;
+    }
     let p = paint(r, focused);
     let field = r.editing || (focused && r.arrows);
     match r.control {
@@ -561,14 +699,15 @@ fn value(s: &mut Scene, middle: f32, r: &RowView, focused: bool) {
                 centred(s, area(RESET[0], middle - 15.0, RESET[1] - RESET[0], 30.0), "\u{E7A7}", 14.0, Weight::Icon, p.text, 0.0);
             }
         }
+        Control::Switch(on) if focused && !r.quiet => sides(s, middle, on),
         Control::Switch(on) => {
             switch(s, middle, on, &p);
             ending(s, SWITCH - 14.0, middle, &r.value, 16.0, p.text, 180.0);
         }
         Control::Button => {
             let a = area(BUTTON, middle - 17.0, RIGHT - BUTTON, 34.0);
-            s.border(a, 17.0, 1.5, if focused { theme::INK } else { theme::RIM });
-            centred(s, a, &r.value, 15.0, Weight::Semibold, p.text, a.w - 20.0);
+            if focused { s.drop(a, 17.0) } else { s.border(a, 17.0, 1.5, theme::RIM) }
+            centred(s, a, &r.value, 15.0, Weight::Semibold, if focused { theme::INK } else { p.text }, a.w - 20.0);
         }
         Control::Words | Control::Share(_) if field => {
             let a = area(field_start(r), middle - 20.0, FIELD[1] - field_start(r), 40.0);
@@ -589,32 +728,42 @@ fn value(s: &mut Scene, middle: f32, r: &RowView, focused: bool) {
 }
 
 /// A row; `focused` where it has the focus, `marked` where it would once the categories let go of it.
-fn row(s: &mut Scene, a: Area, r: &RowView, focused: bool, marked: bool) {
-    let middle = a.y + a.h / 2.0;
+fn row(s: &mut Scene, a: Area, r: &RowView, focused: bool, marked: bool, places: Pills) {
+    let middle = a.y + PITCH / 2.0;
     if let Some(group) = r.group {
         heading(s, LEFT, a.y - 13.0, group);
     }
     if focused {
-        s.drop(area(a.x, a.y + 1.0, a.w, a.h - 2.0), ROUND);
-        if r.editing {
-            s.border(area(a.x - 4.0, a.y - 3.0, a.w + 8.0, a.h + 6.0), ROUND + 4.0, 2.0, theme::WHITE);
-        }
+        let field = area(a.x, a.y + 1.0, a.w, a.h - 2.0);
+        s.rect(field, ROUND, theme::LIFT);
+        s.shape(rounded(field, ROUND), Fill::falling(theme::GREEN, 0.16, 0.02));
+        s.rim(field, ROUND, 1.0);
+        s.border(field, ROUND, 2.0, if r.editing { theme::WHITE } else { theme::GREEN });
     } else if marked {
         s.rect(area(a.x, a.y + 1.0, a.w, a.h - 2.0), ROUND, theme::LIFT);
         s.rim(area(a.x, a.y + 1.0, a.w, a.h - 2.0), ROUND, 0.8);
     } else {
         hairline(s, LEFT, a.y + a.h - 1.0, RIGHT - LEFT);
     }
-    let (weight, colour) = if focused { (Weight::Bold, theme::INK) } else { (Weight::Regular, if r.quiet { theme::DIM } else { theme::TEXT }) };
+    let (weight, colour) = if focused { (Weight::Bold, theme::WHITE) } else { (Weight::Regular, if r.quiet { theme::DIM } else { theme::TEXT }) };
     const BETWEEN: f32 = 12.0;
     let mut max = value_start(r, focused) - LEFT - 16.0;
     let tag = r.tag.map(|(text, colour)| {
         max -= text.chars().count() as f32 * 7.2 + BETWEEN;
-        Part::Text { text: text.to_owned(), size: 13.0, weight: Weight::Semibold, colour: if focused { theme::INK } else { colour }, spacing: 0.0 }
+        Part::Text { text: text.to_owned(), size: 13.0, weight: Weight::Semibold, colour, spacing: 0.0 }
+    });
+    let was = r.was.as_ref().map(|was| {
+        let text = say("menu.was", &[was]);
+        let wide = about_wide(&text, 13.0).min(190.0);
+        max -= wide + BETWEEN;
+        Part::Cut { text, size: 13.0, weight: Weight::Regular, colour: theme::TEXT, max: 190.0 }
     });
     let label = Part::Cut { text: r.label.clone(), size: 17.0, weight, colour, max: max.max(60.0) };
-    s.flow(LEFT, middle, Align::Left, BETWEEN, [label].into_iter().chain(tag).collect());
+    s.flow(LEFT, middle, Align::Left, BETWEEN, [label].into_iter().chain(was).chain(tag).collect());
     value(s, middle, r, focused);
+    if let Some(choices) = r.rail.as_ref().filter(|_| focused || marked) {
+        rail(s, a, choices, places);
+    }
 }
 
 /// What the selected row does: under the rows, each piece where the one before it ends.
@@ -718,36 +867,62 @@ fn card(s: &mut Scene, h: &Help) {
     }
 }
 
-fn button(s: &mut Scene, a: Area, text: &str, focused: bool, usable: bool, main: bool) {
-    let (colour, weight) = if focused || (usable && main) {
-        if usable { s.drop(a, ROUND) } else { s.rect(a, ROUND, theme::DEEP) }
-        (theme::INK, Weight::Bold)
-    } else if usable {
-        s.rect(a, ROUND, theme::LIFT);
-        s.border(a, ROUND, 1.0, theme::RIM);
-        s.rim(a, ROUND, 1.0);
-        (theme::WHITE, Weight::Semibold)
-    } else {
-        s.border(a, ROUND, 1.0, theme::LINE);
-        (theme::DIM, Weight::Regular)
+/// A key or a button as it is drawn: a pad's own as its face.
+fn key(name: &'static str, size: f32) -> Part {
+    let face = match name {
+        "A" | "B" | "X" | "Y" => Face::Letter(name.chars().next().unwrap_or('A')),
+        CROSS => Face::Cross,
+        CIRCLE => Face::Circle,
+        SQUARE => Face::Square,
+        TRIANGLE => Face::Triangle,
+        _ => return Part::Key { text: name.into(), size },
     };
-    if focused && usable && main {
-        s.border(area(a.x - 4.0, a.y - 4.0, a.w + 8.0, a.h + 8.0), ROUND + 4.0, 2.0, theme::WHITE);
-    }
-    centred(s, a, text, 15.0, weight, colour, a.w - 18.0);
+    Part::Face { face, size }
 }
 
-fn actions(s: &mut Scene, v: &View, shown: Shown) {
-    for (i, action) in v.actions.iter().take(4).enumerate().filter(|(_, action)| action.usable) {
-        button(s, action_area(i, shown.actions), action.text, v.action == Some(i), action.usable, action.main);
+/// The four of a PlayStation's pad, as the hints name them.
+pub(super) const CROSS: &str = "cross";
+pub(super) const CIRCLE: &str = "circle";
+pub(super) const SQUARE: &str = "square";
+pub(super) const TRIANGLE: &str = "triangle";
+
+fn button(s: &mut Scene, a: Area, text: &str, focused: bool, usable: bool, main: bool, hint: Option<&'static str>) {
+    let round = a.h / 2.0;
+    let (colour, weight) = if usable && (focused || main) {
+        s.drop(a, round);
+        (theme::INK, Weight::Bold)
+    } else if usable {
+        s.rect(a, round, theme::LIFT);
+        s.rim(a, round, 1.0);
+        (theme::WHITE, Weight::Semibold)
+    } else {
+        s.border(a, round, 1.0, theme::LINE);
+        (theme::DIM, Weight::Regular)
+    };
+    if focused && main {
+        s.border(area(a.x - 4.0, a.y - 4.0, a.w + 8.0, a.h + 8.0), round + 4.0, 2.0, theme::WHITE);
+    }
+    match hint.filter(|_| usable) {
+        Some(name) => s.flow(a.x + a.w / 2.0, a.y + a.h / 2.0, Align::Center, 9.0, vec![
+            key(name, 14.0),
+            Part::Cut { text: text.to_owned(), size: 15.0, weight, colour, max: a.w - 92.0 },
+        ]),
+        None => centred(s, a, text, 15.0, weight, colour, a.w - 18.0),
+    }
+}
+
+fn actions(s: &mut Scene, v: &View) {
+    for (i, action) in v.actions.iter().enumerate() {
+        let hint = Some(v.apply_key).filter(|key| i == 0 && !key.is_empty());
+        button(s, action_area(i), &action.text, v.action == Some(i), action.usable, action.main, hint);
     }
     if let Some(note) = &v.note {
-        s.text_max(LEFT, NOTE, note.as_str(), 15.0, Weight::Semibold, theme::AMBER, RIGHT - LEFT);
+        s.text_max(LEFT, NOTE, note.as_str(), 15.0, Weight::Semibold, theme::BRIGHT, RIGHT - LEFT);
     }
 }
 
 fn footer(s: &mut Scene, v: &View) {
-    let run = |&(key, what): &(&'static str, &'static str)| vec![Part::Key { text: key.into(), size: 14.0 }, words(what, 14.0, Weight::Regular, theme::TEXT)];
+    let run = |&(name, what): &(&'static str, &'static str)| vec![key(name, 14.0), words(what, 14.0, Weight::Regular, theme::TEXT)];
     s.stack(area(LEFT, KEYS, RIGHT - LEFT + 16.0, 28.0), 28.0, vec![Block::Runs { runs: v.hints.iter().map(run).collect(), gap: 18.0 }]);
 }
 
@@ -768,7 +943,7 @@ fn dialog(s: &mut Scene, d: &DialogView) {
         lines: 5,
     }]);
     for (i, text) in d.buttons.iter().enumerate() {
-        button(s, button_area(i, d.buttons.len()), text, d.at == i, true, false);
+        button(s, button_area(i, d.buttons.len()), text, d.at == i, true, false, None);
     }
 }
 
@@ -781,7 +956,7 @@ pub(super) fn draw(v: &View, shown: Shown) -> Scene {
     header(&mut s, v);
     for (slot, r) in v.rows.iter().enumerate() {
         let selected = v.selected == Some(v.first + slot);
-        row(&mut s, row_area(slot, shown.heads), r, selected && !v.in_side, selected && v.in_side);
+        row(&mut s, row_area(slot, shown), r, selected && !v.in_side, selected && v.in_side, shown.pills);
     }
     if v.total > v.rows.len() {
         let track = area(960.0, ROWS[0] + FIRST_HEAD, 4.0, ROWS[1] - ROWS[0] - FIRST_HEAD);
@@ -790,7 +965,7 @@ pub(super) fn draw(v: &View, shown: Shown) -> Scene {
         s.rect(Area { y: track.y + of(v.first), h: of(v.rows.len()), ..track }, 2.0, theme::RIM);
     }
     help(&mut s, &v.help);
-    actions(&mut s, v, shown);
+    actions(&mut s, v);
     footer(&mut s, v);
     if v.help.card {
         card(&mut s, &v.help);
@@ -828,15 +1003,14 @@ mod tests {
         assert!(LEFT < RESET[0] && RESET[1] < TRACK[0] && TRACK[1] < RIGHT && LEFT < FIELD[0] && FIELD[0] + 2.0 * ARROW < FIELD[1] && FIELD[1] <= ROW[1]);
         // A drag starts a little before the track.
         assert!(RESET[1] + 4.0 <= TRACK[0] - super::super::mouse::NEAR && LEFT < LONG_FIELD && LONG_FIELD < FIELD[0]);
-        for letters in [[7, 9, 11, 14], [7, 18, 11, 14], [5, 7, 5, 11], [20, 30, 25, 40], [7, 9, 0, 0]] {
-            let all: Vec<Area> = (0..4).filter(|&i| letters[i] > 0).map(|i| action_area(i, letters)).collect();
-            assert!(all.windows(2).all(|a| a[0].x + a[0].w < a[1].x), "{all:?}");
-            assert!(all.iter().all(|&a| a.x >= ROW[0] && a.x + a.w <= ROW[1] + 0.01 && a.y + a.h < NOTE), "{all:?}");
-        }
+        let all: Vec<Area> = (0..4).map(action_area).collect();
+        assert!(all.windows(2).all(|a| a[0].x + a[0].w < a[1].x), "{all:?}");
+        assert!(all.iter().all(|&a| a.x >= ROW[0] && a.x + a.w <= ROW[1] + 0.01 && a.y + a.h < NOTE), "{all:?}");
         for of in 1..=3 {
             let all: Vec<Area> = (0..of).map(|i| button_area(i, of)).collect();
             assert!(all.windows(2).all(|a| a[0].x + a[0].w < a[1].x) && all.iter().all(|&a| a.x + a.w <= DIALOG.x + DIALOG.w), "{all:?}");
         }
+        assert!(DIALOG.x > PANES[1].x && DIALOG.x + DIALOG.w < PANES[1].x + PANES[1].w, "whole in its pane");
         assert!(WIDTH + CARD_GAP + CARD <= WITH_CARD);
     }
 
@@ -861,7 +1035,7 @@ mod tests {
                     assert_eq!(window(starts, first, at), (first, count), "it stays");
                     let mut heads = u32::from(starts[..=first].contains(&true));
                     heads |= (1..count).filter(|slot| starts[first + slot]).fold(0, |bits, slot| bits | 1 << slot);
-                    let last = row_area(count - 1, heads);
+                    let last = row_area(count - 1, Shown { heads, rail_slot: Some(0), ..Shown::default() });
                     assert!(last.y + last.h <= ROWS[1] + 0.01, "{first} {count}: {}", last.y + last.h);
                     top = first;
                 }
@@ -871,12 +1045,12 @@ mod tests {
         assert_eq!(window(&[false; 4], 60, 60), (0, 4));
         assert_eq!(window(&[], 3, 5), (0, 0));
         let (first, count) = window(&[false; 80], 60, 79);
-        assert_eq!((first + count, count), (80, ((ROWS[1] - ROWS[0]) / PITCH) as usize), "the last one at the end of the room");
+        assert_eq!((first + count, count), (80, ((ROWS[1] - ROWS[0] - RAIL) / PITCH) as usize), "the last one at the end of the room");
     }
 
     #[test]
     fn a_question_takes_every_click() {
-        let shown = Shown { categories: 14, rows: 11, buttons: 2, heads: 1, arrows: 1 << 3, actions: [7, 9, 11, 14], ..Shown::default() };
+        let shown = Shown { categories: 14, rows: 11, buttons: 2, heads: 1, arrows: 1 << 3, actions: 4, ..Shown::default() };
         assert_eq!(hit(action_middle(shown, 0), shown), None);
         let b = button_area(1, 2);
         assert_eq!(hit([b.x + 5.0, b.y + 5.0], shown), Some(Hit::Button(1)));
@@ -898,13 +1072,28 @@ mod tests {
         assert_eq!(hit([RESET[0] + 5.0, row_middle(shown, 3)], shown), Some(Hit::Row(3, Spot::Reset)));
     }
 
+    /// The chosen one is always among those shown, all of them are where they fit, and none passes the row's end.
+    #[test]
+    fn the_choices_have_room_around_the_chosen_one() {
+        for n in [2, 5, 7, 12, 62] {
+            for at in 0..n {
+                let items: Vec<String> = (0..n).map(|i| if n < 12 { "Performance".to_owned() } else { format!("{}", 60 + i) }).collect();
+                let shown: Vec<(usize, f32, f32)> = pills(&Rail { items, at: Some(at), now: None }).iter().collect();
+                assert!(shown.iter().any(|(i, ..)| *i == at), "{n} {at}");
+                assert!(n > 5 || shown.len() == n || n == 5 && shown.len() >= 4, "{n}: {}", shown.len());
+                assert!(shown.windows(2).all(|two| two[0].1 + two[0].2 < two[1].1), "{shown:?}");
+                assert!(shown.iter().all(|(_, x, w)| *x >= LEFT && x + w <= RIGHT), "{shown:?}");
+            }
+        }
+    }
+
     /// A row is found where it is drawn, whatever headings are over it.
     #[test]
     fn the_mouse_finds_each_row_where_it_is_drawn() {
         let shown = Shown { rows: 10, heads: 0b1_0010_1001, ..Shown::default() };
         let mut before = ROWS[0];
         for slot in 0..shown.rows {
-            let a = row_area(slot, shown.heads);
+            let a = row_area(slot, shown);
             assert!(a.y >= before, "{slot}");
             before = a.y + a.h;
             assert_eq!(hit([LEFT, a.y + 1.0], shown), Some(Hit::Row(slot, Spot::Body)));

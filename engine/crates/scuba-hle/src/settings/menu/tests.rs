@@ -5,7 +5,7 @@ use scuba_settings_core::own::OWN;
 use scuba_settings_core::toml::UnifiedDoc;
 
 use super::pages::{go_to, tag_of, text_of};
-use super::rows::{LEFT_OUT, Notice, Press, own};
+use super::rows::{LEFT_OUT, Notice, Press, at_once, own};
 use super::*;
 use crate::settings::{OverlaySettings, unified_config};
 
@@ -212,7 +212,7 @@ fn every_row_of_the_engine_is_changed_and_saved_under_its_own_key() {
 #[test]
 fn every_option_of_the_scuba_section_is_changed_and_saved() {
     let Some(mut rig) = alone("every_option_of_the_scuba_section_is_changed_and_saved") else { return };
-    for (i, def) in OWN.iter().enumerate() {
+    for (i, def) in OWN.iter().enumerate().filter(|(_, def)| def.key != "discord_presence") {
         let row = Row::Own(i);
         let words = words::own_words(def);
         assert_eq!(rig.menu.held.value(row).map(|v| words[usize::from(v)]), Some(crate::settings::own::get(def.key)), "{}", def.key);
@@ -239,8 +239,8 @@ fn choices_wait_until_they_are_applied_together_and_can_be_undone() {
     draft::stage(&mut rig.menu, sharpen, 2);
     draft::stage(&mut rig.menu, detail, 1);
     assert_eq!((OverlaySettings.current(SettingId::Sharpening), OverlaySettings.current(SettingId::TextureDetail)), (Some(0), Some(0)));
-    assert_eq!(tag_of(&rig.menu, sharpen), Some("Prepared"));
-    assert!(text_of(&mut rig.menu).contains("Prepared, not applied: 2."));
+    let text = text_of(&mut rig.menu);
+    assert!(text.contains("Apply changes (2)") && text.contains("was "), "{text}");
 
     rig.tap(DISCARD);
     assert!(rig.menu.draft.is_empty());
@@ -261,40 +261,64 @@ fn choices_wait_until_they_are_applied_together_and_can_be_undone() {
     assert!(rig.menu.note.as_deref().unwrap().contains("undone: 2"), "{:?}", rig.menu.note);
 }
 
-/// What one does with a pad: a change is in force and saved as soon as it is made, and one press takes it back.
+/// What one does with a pad: nothing changes until the button that applies, and one press takes it back.
 #[test]
-fn a_change_is_in_force_at_once_and_one_press_takes_it_back() {
-    let Some(mut rig) = alone("a_change_is_in_force_at_once_and_one_press_takes_it_back") else { return };
-    let sharpen = engine(SettingId::Sharpening);
+fn nothing_changes_until_it_is_applied_and_one_press_takes_it_back() {
+    let Some(mut rig) = alone("nothing_changes_until_it_is_applied_and_one_press_takes_it_back") else { return };
+    let (sharpen, blur) = (engine(SettingId::Sharpening), engine(SettingId::DepthOfField));
     go_to(&mut rig.menu, sharpen);
     rig.tap(RIGHT);
     rig.tap(RIGHT);
+    let dof = OverlaySettings.current(SettingId::DepthOfField);
+    go_to(&mut rig.menu, blur);
+    rig.tap(CONFIRM);
+    assert_eq!((OverlaySettings.current(SettingId::Sharpening), OverlaySettings.current(SettingId::DepthOfField)), (Some(0), dof), "only prepared");
+    assert_eq!((rig.menu.draft.len(), rig.saved("graphics", "sharpening")), (2, None));
+    rig.tap(APPLY);
     assert_eq!((OverlaySettings.current(SettingId::Sharpening), rig.saved("graphics", "sharpening").as_deref()), (Some(2), Some("0.2")));
-    assert!(rig.menu.draft.is_empty() && rig.menu.dialog.is_none() && !matches!(tag_of(&rig.menu, sharpen), Some("Prepared" | "Next start")));
+    assert!(rig.menu.open && rig.menu.draft.is_empty() && rig.menu.dialog.is_none() && rig.note().contains("applied: 2"), "{}", rig.note());
     rig.tap(DISCARD);
-    assert_eq!((OverlaySettings.current(SettingId::Sharpening), rig.in_file(sharpen)), (Some(0), Some(0)), "both steps");
+    assert_eq!((OverlaySettings.current(SettingId::Sharpening), rig.in_file(sharpen)), (Some(0), Some(0)), "both of them");
+}
 
-    // What the engine reads at its start is saved without a question, and says that it waits.
-    let mode = own("fps_mode").unwrap();
-    go_to(&mut rig.menu, mode);
+/// The arrows go along the choices as they are shown and stop at the ends; the button goes round.
+#[test]
+fn the_arrows_go_along_the_choices_as_they_are_shown() {
+    let Some(mut rig) = alone("the_arrows_go_along_the_choices_as_they_are_shown") else { return };
+    let quality = engine(SettingId::UpscaleQuality);
+    go_to(&mut rig.menu, quality);
+    let text = text_of(&mut rig.menu);
+    assert!(text.contains("Ultra Perf\nPerformance\nBalanced\nQuality\n70%\nUltra Quality\nNative"), "all, from the most frames to the most pixels: {text}");
+    let shown = |rig: &Rig| rig.menu.held.text(quality, draft::chosen(&rig.menu, quality));
+    assert_eq!(shown(&rig), "Quality");
+    rig.tap(LEFT);
+    assert_eq!(shown(&rig), "Balanced");
+    for _ in 0..9 {
+        rig.tap(LEFT);
+    }
+    assert_eq!(shown(&rig), "Ultra Perf", "the end");
     rig.tap(RIGHT);
-    assert!(rig.menu.dialog.is_none() && rig.saved("scuba", "fps_mode").is_some());
-    assert_eq!(tag_of(&rig.menu, mode), Some("Next start"));
-    assert!(rig.note().contains("from the next start"), "{}", rig.note());
-
-    // What can take the picture away waits for "Apply" and leaves what is changed beside it alone.
+    assert_eq!(shown(&rig), "Performance");
+    // A click on one of them takes it.
+    rig.menu.show();
+    let (i, x, w) = rig.menu.shown.pills.iter().find(|&(i, ..)| i == 2).unwrap();
+    let y = view::row_middle(rig.menu.shown, rig.slot()) + 40.0;
+    rig.click([x + w / 2.0, y]);
+    assert_eq!((i, shown(&rig).as_str()), (2, "Balanced"));
+    // A switch: left is off, right is on, and again changes nothing.
     let vsync = engine(SettingId::Vsync);
     go_to(&mut rig.menu, vsync);
     rig.tap(RIGHT);
-    rig.menu.set(sharpen, 4);
-    assert_eq!((rig.menu.draft.as_slice(), OverlaySettings.current(SettingId::Vsync)), (&[(vsync, value::ON)][..], Some(value::OFF)));
-    assert_eq!(OverlaySettings.current(SettingId::Sharpening), Some(4));
+    rig.tap(RIGHT);
+    assert_eq!(draft::chosen(&rig.menu, vsync), Some(value::ON));
+    rig.tap(CONFIRM);
+    assert_eq!(draft::chosen(&rig.menu, vsync), Some(value::OFF));
 }
 
-/// A direction held on a level: seen as it goes by, written once.
+/// A direction held on a level goes on by itself, and nothing is written.
 #[test]
-fn a_level_held_is_seen_as_it_goes_by_and_saved_when_it_is_let_go() {
-    let Some(mut rig) = alone("a_level_held_is_seen_as_it_goes_by_and_saved_when_it_is_let_go") else { return };
+fn a_level_held_goes_by_and_waits() {
+    let Some(mut rig) = alone("a_level_held_goes_by_and_waits") else { return };
     let sharpen = engine(SettingId::Sharpening);
     go_to(&mut rig.menu, sharpen);
     let held = Poll { held: RIGHT, anything: true, ..NOTHING };
@@ -303,12 +327,9 @@ fn a_level_held_is_seen_as_it_goes_by_and_saved_when_it_is_let_go() {
         rig.menu.repeat.as_mut().unwrap().next = Instant::now();
         rig.menu.poll(&held);
     }
-    assert_eq!((draft::chosen(&rig.menu, sharpen), OverlaySettings.current(SettingId::Sharpening)), (Some(4), Some(4)));
-    assert_eq!(rig.saved("graphics", "sharpening").as_deref(), Some("0.1"), "the first step alone");
     rig.menu.poll(&NOTHING);
-    assert_eq!((rig.menu.held.value(sharpen), rig.saved("graphics", "sharpening").as_deref()), (Some(4), Some("0.4")));
-    rig.tap(DISCARD);
-    assert_eq!((OverlaySettings.current(SettingId::Sharpening), rig.in_file(sharpen)), (Some(0), Some(0)), "all of it");
+    assert_eq!((draft::chosen(&rig.menu, sharpen), OverlaySettings.current(SettingId::Sharpening)), (Some(4), Some(0)));
+    assert_eq!(rig.saved("graphics", "sharpening"), None);
 }
 
 /// B goes from the rows to the categories and from there out; the shoulders change the category from both.
@@ -337,20 +358,14 @@ fn a_pad_goes_through_the_categories_and_out() {
 }
 
 #[test]
-fn what_waits_for_a_restart_is_asked_about_and_told_afterwards() {
-    let Some(mut rig) = alone("what_waits_for_a_restart_is_asked_about_and_told_afterwards") else { return };
+fn what_waits_for_a_restart_is_told() {
+    let Some(mut rig) = alone("what_waits_for_a_restart_is_told") else { return };
     let row = engine(SettingId::Resolution);
     go_to(&mut rig.menu, row);
     rig.tap(RIGHT);
     assert_eq!(tag_of(&rig.menu, row), Some("Restart"));
     rig.tap(APPLY);
-    let text = text_of(&mut rig.menu);
-    assert!(text.contains("Changes for the next start: 1") && text.contains("Resolution."), "{text}");
-    rig.tap(BACK);
-    assert!(rig.menu.dialog.is_none() && !rig.menu.draft.is_empty(), "going back keeps it prepared");
-    assert_eq!(rig.saved("display", "resolution"), None);
-    rig.tap(APPLY);
-    rig.tap(CONFIRM);
+    assert!(rig.menu.dialog.is_none() && rig.note().contains("1 of them start after a restart"), "{}", rig.note());
     assert_eq!(rig.saved("display", "resolution").as_deref(), Some("5120x2160"));
     assert_eq!(tag_of(&rig.menu, row), Some("Next start"));
     let text = text_of(&mut rig.menu);
@@ -362,7 +377,7 @@ fn what_waits_for_a_restart_is_asked_about_and_told_afterwards() {
     // Without the camera's hook of a start that wanted it.
     let camera = engine(SettingId::VehicleAutoCenter);
     rig.choose(camera, 1);
-    assert!(rig.menu.note.as_deref().unwrap().contains("from the next start"), "{:?}", rig.menu.note);
+    assert!(rig.menu.note.as_deref().unwrap().contains("restart"), "{:?}", rig.menu.note);
     assert_eq!(tag_of(&rig.menu, camera), Some("Next start"));
     rig.choose(camera, 0);
     rig.choose(own_row, 0);
@@ -465,7 +480,7 @@ fn the_mouse_steps_drags_resets_and_presses() {
     let vsync = engine(SettingId::Vsync);
     go_to(&mut rig.menu, vsync);
     rig.menu.show();
-    let at = view::next_arrow(rig.menu.shown, rig.slot());
+    let at = [view::RESET[0], view::row_middle(rig.menu.shown, rig.slot())];
     rig.click(at);
     assert_eq!(rig.menu.draft, [(vsync, value::ON)]);
     rig.click(view::action_middle(rig.menu.shown, 1));
@@ -479,15 +494,13 @@ fn the_mouse_steps_drags_resets_and_presses() {
     mouse::step(&mut rig.menu, [track[0], y], [false, false], 0);
     mouse::step(&mut rig.menu, [track[0], y], [true, false], 0);
     mouse::step(&mut rig.menu, [track[1] + 60.0, y + 200.0], [true, false], 0);
-    assert_eq!(rig.menu.edit, Some(10), "past the end is the end");
+    assert_eq!(draft::chosen(&rig.menu, sharpen), Some(10), "past the end is the end");
     mouse::step(&mut rig.menu, [(track[0] + track[1]) / 2.0, y], [true, false], 0);
-    assert_eq!(rig.saved("graphics", "sharpening"), None, "seen, not saved");
     mouse::step(&mut rig.menu, [(track[0] + track[1]) / 2.0, y], [false, false], 0);
-    assert_eq!((rig.menu.held.value(sharpen), rig.saved("graphics", "sharpening").as_deref(), rig.menu.edit), (Some(5), Some("0.5"), None));
-    assert!(rig.menu.draft.is_empty(), "in force at once");
+    assert_eq!((rig.menu.draft.as_slice(), rig.saved("graphics", "sharpening")), (&[(sharpen, 5)][..], None));
     rig.menu.show();
     rig.click([view::RESET[0] + 5.0, y]);
-    assert_eq!(rig.menu.held.value(sharpen), Some(0), "back to the default");
+    assert!(rig.menu.draft.is_empty(), "back to the default");
 
     let row = rig.menu.cursor();
     mouse::step(&mut rig.menu, [track[0], y], [false, false], 0);
@@ -502,25 +515,18 @@ fn the_mouse_steps_drags_resets_and_presses() {
 }
 
 #[test]
-fn the_field_of_view_is_seen_while_it_is_chosen_and_kept_only_when_set() {
-    let Some(mut rig) = alone("the_field_of_view_is_seen_while_it_is_chosen_and_kept_only_when_set") else { return };
-    let row = engine(SettingId::FirstPersonFov);
-    go_to(&mut rig.menu, row);
-    rig.menu.poll(&ENTER);
-    rig.menu.poll(&NOTHING);
+fn the_field_of_view_changes_when_it_is_applied() {
+    let Some(mut rig) = alone("the_field_of_view_changes_when_it_is_applied") else { return };
+    go_to(&mut rig.menu, engine(SettingId::FirstPersonFov));
     rig.tap(RIGHT);
     rig.tap(RIGHT);
+    assert_eq!(crate::settings::first_person_fov(), None);
+    rig.tap(APPLY);
     assert_eq!(crate::settings::first_person_fov(), Some(61.0));
-    assert_eq!(rig.saved("controls", "first_person_fov"), None);
-    rig.tap(BACK);
-    assert_eq!(crate::settings::first_person_fov(), None, "Escape puts it back");
-    rig.tap(CONFIRM);
-    rig.tap(RIGHT);
-    rig.tap(CONFIRM);
-    assert_eq!(crate::settings::first_person_fov(), Some(60.0));
     let canon = SettingId::FirstPersonFov.canon().unwrap();
-    assert_eq!(rig.saved(canon.section, canon.key).as_deref(), Some("60"));
-    assert!(rig.menu.draft.is_empty());
+    assert_eq!(rig.saved(canon.section, canon.key).as_deref(), Some("61"));
+    rig.tap(DISCARD);
+    assert_eq!(crate::settings::first_person_fov(), None);
 }
 
 #[test]
@@ -626,6 +632,7 @@ fn the_titles_achievements_button_opens_them() {
     let was = rig.menu.held.value(volume).unwrap();
     go_to(&mut rig.menu, volume);
     rig.tap(RIGHT);
+    rig.tap(APPLY);
     assert_eq!(crate::achievements::config().volume, (was as u8 + 1) * 10);
     assert_eq!(rig.saved("achievements", "volume").as_deref(), Some(((was + 1) * 10).to_string().as_str()));
 }
@@ -703,11 +710,6 @@ fn a_settings_file_that_is_not_written_is_said() {
         rig.choose(row, v);
         assert_eq!(rig.note(), NOT_SAVED, "{row:?}");
     }
-    go_to(&mut rig.menu, engine(SettingId::FirstPersonFov));
-    for action in [CONFIRM, RIGHT, CONFIRM] {
-        rig.tap(action);
-    }
-    assert_eq!((rig.note(), crate::settings::first_person_fov()), (NOT_SAVED, Some(60.0)), "seen while it is chosen");
     // "Apply and close" stays open to say it.
     draft::stage(&mut rig.menu, sharpen, 5);
     rig.tap(TOGGLE);
@@ -717,7 +719,7 @@ fn a_settings_file_that_is_not_written_is_said() {
     assert_eq!(rig.note(), NOT_SAVED, "nor is the way back");
     read_only(&rig, false);
     rig.choose(sharpen, 4);
-    assert!(rig.note().starts_with("Sharpening"), "{}", rig.note());
+    assert!(rig.note().contains("applied: 1"), "{}", rig.note());
     assert_eq!((rig.saved("scuba", "fps_mode").as_deref(), rig.saved("graphics", "sharpening").as_deref()), (Some("on"), Some("0.4")));
     // The file of another engine that runs.
     unified_config::refuse_writes(&rig.file);
@@ -799,7 +801,7 @@ fn a_number_that_is_none_of_the_choices_comes_back() {
     assert_eq!(rig.note(), "Changes prepared: 2. Review them and apply.");
     assert!(tag_of(&rig.menu, limit).is_some());
     go_to(&mut rig.menu, limit);
-    assert!(text_of(&mut rig.menu).contains("Prepared, not applied\n144"), "{}", text_of(&mut rig.menu));
+    assert!(text_of(&mut rig.menu).contains("\n144\n"), "{}", text_of(&mut rig.menu));
     // Another choice for the same row takes its place.
     draft::stage(&mut rig.menu, limit, saved::of_word(limit, "120").unwrap());
     assert_eq!((draft::prepared(&rig.menu), rig.menu.beside.len()), (2, 1));
@@ -830,8 +832,6 @@ fn what_a_set_wrote_and_no_row_shows_goes_back_too() {
     assert_eq!(hidden(&rig).0.as_deref(), Some("series-s"));
     rig.reset_everything();
     rig.tap(APPLY);
-    assert!(text_of(&mut rig.menu).contains("Console base profile"), "{}", text_of(&mut rig.menu));
-    rig.tap(CONFIRM);
     assert_eq!(hidden(&rig), (None, None));
 
     let small = 4;
@@ -1184,9 +1184,19 @@ fn pictures() {
     menu.side = false;
     go_to(&mut menu, engine(SettingId::Resolution));
     menu.step_row(true);
-    draft::request_apply(&mut menu);
+    draft::leave(&mut menu, 0);
     picture(&mut menu, "question");
     menu.dialog = None;
+    menu.device = Device::Pad;
+    go_to(&mut menu, engine(SettingId::UpscaleQuality));
+    menu.step_row(false);
+    picture(&mut menu, "prepared");
+    go_to(&mut menu, engine(SettingId::DlssNr));
+    picture(&mut menu, "switch");
+    go_to(&mut menu, engine(SettingId::FirstPersonFov));
+    menu.step_row(true);
+    picture(&mut menu, "many");
+    menu.device = Device::Keyboard;
     menu.bar = Some(0);
     menu.note = Some(t("menu.note.not_saved").to_owned());
     picture(&mut menu, "actions");

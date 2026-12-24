@@ -100,6 +100,16 @@ pub enum Align {
     Right,
 }
 
+/// What is on a button of a pad: a letter, or one of the four shapes of a PlayStation's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Face {
+    Letter(char),
+    Cross,
+    Circle,
+    Square,
+    Triangle,
+}
+
 /// One piece of a [`Item::Flow`], laid left to right by its measured width.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Part {
@@ -112,6 +122,8 @@ pub enum Part {
     Stroke { height: f32, colour: Rgb },
     /// A key or button as a keycap.
     Key { text: String, size: f32 },
+    /// A button of a pad, `size` as the words beside it.
+    Face { face: Face, size: f32 },
     /// A small square of a colour, ahead of the words it marks.
     Mark(Rgb),
     Gap(f32),
@@ -293,7 +305,8 @@ impl Scene {
         fn words(parts: &[Part]) -> impl Iterator<Item = String> + '_ {
             parts.iter().filter_map(|p| match p {
                 Part::Text { text, .. } | Part::Cut { text, .. } | Part::Unit { text, .. } | Part::Key { text, .. } => Some(text.clone()),
-                Part::Stroke { .. } | Part::Mark(_) | Part::Gap(_) => None,
+                Part::Face { face: Face::Letter(letter), .. } => Some(letter.to_string()),
+                Part::Face { .. } | Part::Stroke { .. } | Part::Mark(_) | Part::Gap(_) => None,
             })
         }
         let mut out = Vec::new();
@@ -704,6 +717,7 @@ fn widths_of(parts: &[Part], s: f32) -> Vec<f32> {
         Part::Unit { text, size, .. } => width_of(text, *size, Weight::Semibold, 0.0, s),
         Part::Stroke { height, .. } => (2.0 + LEAN * height) * s,
         Part::Key { text, size } => width_of(text, *size, Weight::Semibold, 0.0, s) + 2.0 * key_pad(*size, s),
+        Part::Face { size, .. } => (size * 1.7 * s).round(),
         Part::Mark(_) => (MARK * s).round().max(3.0),
         Part::Gap(g) => g * s,
     };
@@ -730,8 +744,32 @@ fn draw_parts(canvas: &mut Canvas, parts: &[Part], widths: &[f32], mut at: f32, 
             }
             Part::Key { text, size } => {
                 let half = (size * 0.85 * s).round();
-                canvas.fill((at.round(), (y - half).round(), (at + w).round(), (y + half).round()), 3.0 * s, super::theme::TRACK);
+                canvas.fill((at.round(), (y - half).round(), (at + w).round(), (y + half).round()), 7.0 * s, super::theme::TRACK);
                 words(canvas, at + key_pad(*size, s), y, text, *size, Weight::Semibold, 0.0, super::theme::TEXT);
+            }
+            Part::Face { face, size } => {
+                let (x, top) = (at.round(), (y - w / 2.0).round());
+                let (mx, my, reach) = (x + w / 2.0, top + w / 2.0, w * 0.2);
+                canvas.fill((x, top, x + w, top + w), w / 2.0, super::theme::TRACK);
+                canvas.outline((x, top, x + w, top + w), w / 2.0, (1.25 * s).max(1.0), super::theme::RIM);
+                let (stroke, ink) = ((1.7 * s).max(1.0), super::theme::WHITE);
+                match face {
+                    Face::Letter(letter) => {
+                        let text = letter.to_string();
+                        let wide = width_of(&text, *size, Weight::Bold, 0.0, s);
+                        words(canvas, mx - wide / 2.0, my, &text, *size, Weight::Bold, 0.0, ink);
+                    }
+                    Face::Cross => {
+                        canvas.polyline(&[[mx - reach, my - reach], [mx + reach, my + reach]], stroke, ink);
+                        canvas.polyline(&[[mx + reach, my - reach], [mx - reach, my + reach]], stroke, ink);
+                    }
+                    Face::Circle => canvas.outline((mx - reach * 1.15, my - reach * 1.15, mx + reach * 1.15, my + reach * 1.15), reach * 1.15, stroke, ink),
+                    Face::Square => canvas.polyline(&[[mx - reach, my - reach], [mx + reach, my - reach], [mx + reach, my + reach], [mx - reach, my + reach], [mx - reach, my - reach]], stroke, ink),
+                    Face::Triangle => {
+                        let (up, down) = (my - reach * 1.2, my + reach * 0.85);
+                        canvas.polyline(&[[mx, up], [mx + reach * 1.2, down], [mx - reach * 1.2, down], [mx, up]], stroke, ink);
+                    }
+                }
             }
             Part::Mark(colour) => {
                 let (x, top) = (at.round(), (y - w / 2.0).round() + 1.0);

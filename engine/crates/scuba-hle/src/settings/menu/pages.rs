@@ -70,6 +70,8 @@ pub(super) fn scene(menu: &mut Menu) -> Scene {
     if let Some(&row) = list.get(at) {
         view.help = help(menu, row, &all);
     }
+    let rail_slot = view.rows.iter().position(|row| row.rail.is_some());
+    let pills = rail_slot.and_then(|slot| view.rows[slot].rail.as_ref()).map(view::pills).unwrap_or_default();
     let bits = |of: &dyn Fn(usize) -> bool| (0..shown.len()).filter(|&slot| of(slot)).fold(0, |bits, slot| bits | 1 << slot);
     menu.shown = Shown {
         categories: view.categories.len(),
@@ -79,7 +81,9 @@ pub(super) fn scene(menu: &mut Menu) -> Scene {
         levels: bits(&|slot| is_level(shown[slot])),
         arrows: bits(&|slot| view.rows[slot].arrows),
         long: bits(&|slot| view::is_long(&view.rows[slot])),
-        actions: Shown::letters(&view.actions),
+        rail_slot: rail_slot.and_then(|slot| u8::try_from(slot).ok()),
+        pills,
+        actions: view.actions.len(),
     };
     view::draw(&view, menu.shown)
 }
@@ -108,7 +112,12 @@ fn frame(menu: &Menu, total: usize, first: usize) -> View {
         live: live(),
         chain: chain(menu),
         pending: (waiting > 0).then(|| format!("{}: {waiting}", t("menu.restart_needed"))),
-        categories: PAGES.iter().map(|def| (def.icon, t(def.name), def.page == menu.page)).collect(),
+        categories: PAGES.iter().map(|def| (def.icon, t(def.name), def.page == menu.page, menu.draft.iter().any(|&(row, _)| rows::page_of(row) == Some(def.page)))).collect(),
+        apply_key: match menu.device {
+            Device::Pad => face(view::SQUARE, "X"),
+            Device::Keyboard => t("menu.key.space"),
+            Device::Mouse => "",
+        },
         title: t(def.name),
         about_title: t(def.about),
         total,
@@ -117,40 +126,25 @@ fn frame(menu: &Menu, total: usize, first: usize) -> View {
         actions: draft::actions(menu),
         action: menu.bar,
         in_side: menu.side,
-        note: menu.note.clone().or_else(|| {
-            let n = draft::prepared(menu);
-            (n > 0).then(|| say("menu.note.waiting", &[&n]))
-        }),
+        note: menu.note.clone(),
         hints: hints(menu),
         dialog: draft::dialog_view(menu),
         ..View::default()
     }
 }
 
-/// The generated frames a second and the multiplier reached ("40  ×2.0"), counted over the same second as the title's
-/// own; one figure, for the header's room on a narrow screen. A dash where the generator does not count what it
-/// presents, "-" before a second was counted.
-fn generated_figure(generation: Option<metrics::Generation>) -> (&'static str, String, Rgb) {
-    let label = t("perf.fg_generated");
-    match generation.map(|g| (g.generated_fps, g.multiplier)) {
-        Some((Some(fps), Some(times))) => (label, format!("{fps:.0}  \u{00D7}{times:.1}"), theme::GREEN),
-        Some((Some(fps), None)) => (label, format!("{fps:.0}"), theme::GREEN),
-        Some(_) => (label, "\u{2014}".to_owned(), theme::DIM),
-        None => (label, "-".to_owned(), theme::DIM),
-    }
-}
-
-/// The last second as it was measured, and the card's memory now, for the header. The rate is the title's own.
+/// The last second as it was measured, and the card's memory now. The rate is of the frames that reach the screen; with
+/// frame generation the game's own are beside it.
 fn live() -> Vec<(&'static str, String, Rgb)> {
-    let mut out = match metrics::last_second() {
-        Some(second) => vec![("FPS", format!("{:.0}", second.fps), theme::WHITE), ("ms", format!("{:.1}", second.ms), theme::WHITE)],
-        None => vec![("FPS", t("perf.no_data").to_owned(), theme::DIM)],
+    let shown = metrics::generation().filter(|_| scuba_gpu::dlssfg::generating().is_some());
+    let mut out = match (metrics::last_second(), shown.and_then(|g| Some((g, g.shown_fps?)))) {
+        (_, Some((g, fps))) => {
+            let times = g.multiplier.map_or_else(String::new, |times| format!("  \u{00D7}{times:.1}"));
+            vec![("FPS", format!("{fps:.0}"), theme::WHITE), (t("perf.rendered"), format!("{:.0}{times}", g.real_fps), theme::GREEN)]
+        }
+        (Some(second), None) => vec![("FPS", format!("{:.0}", second.fps), theme::WHITE), ("ms", format!("{:.1}", second.ms), theme::WHITE)],
+        (None, None) => vec![("FPS", t("perf.no_data").to_owned(), theme::DIM)],
     };
-    if scuba_gpu::dlssfg::generating().is_some() {
-        // In place of the frame's time: with both, a narrow screen has them over the name.
-        out.truncate(1);
-        out.push(generated_figure(metrics::generation()));
-    }
     let vram = metrics::vram();
     let colour = match metrics::zone_of(vram).0 {
         Zone::Critical => theme::RED,
@@ -190,8 +184,8 @@ fn chain(menu: &Menu) -> Vec<(String, Rgb)> {
 fn hints(menu: &Menu) -> Vec<(&'static str, &'static str)> {
     let pad = menu.device == Device::Pad;
     let by = |pad_key: &'static str, key: &'static str| if pad { pad_key } else { key };
-    let confirm = by("A", "Enter");
-    let back = by("B", "Esc");
+    let confirm = by(face(view::CROSS, "A"), "Enter");
+    let back = by(face(view::CIRCLE, "B"), "Esc");
     let arrows = "\u{2190} \u{2192}";
     let menu_key = super::super::own::get("menu_key");
     if menu.rebind.is_some() {
@@ -200,7 +194,7 @@ fn hints(menu: &Menu) -> Vec<(&'static str, &'static str)> {
     if bench::is_typing(menu) {
         return vec![("A-Z  0-9", t("menu.hint.type")), ("Enter", t("menu.hint.set")), ("Esc", t("menu.hint.cancel"))];
     }
-    if menu.dialog.is_some() || menu.edit.is_some() {
+    if menu.dialog.is_some() {
         return vec![(arrows, t("menu.hint.choose")), (confirm, t("menu.hint.set")), (back, t("menu.hint.cancel"))];
     }
     if menu.device == Device::Mouse {
@@ -215,20 +209,39 @@ fn hints(menu: &Menu) -> Vec<(&'static str, &'static str)> {
         return vec![("\u{2191} \u{2193}", t("menu.hint.tab")), (confirm, t("menu.hint.open")), (back, t("menu.hint.close"))];
     }
     let mut hints = vec![
-        (by("LB RB", "Tab"), t("menu.hint.tab")),
+        (by(face("L1 R1", "LB RB"), "Tab"), t("menu.hint.tab")),
         (arrows, t("menu.hint.change")),
-        (confirm, t("menu.hint.choose")),
-        (back, t("menu.hint.categories")),
-        (by("View + Menu", menu_key), t("menu.hint.close")),
     ];
-    if draft::prepared(menu) == 0 && draft::can_undo(menu) {
-        hints.push((by("Y", t("menu.key.backspace")), t("menu.hint.undo")));
-    }
-    // Only while there is something to apply or to discard.
+    // What applies is on its button.
+    let discard = by(face(view::TRIANGLE, "Y"), t("menu.key.backspace"));
     if draft::prepared(menu) > 0 {
-        hints.extend([(by("X", t("menu.key.space")), t("menu.hint.apply")), (by("Y", t("menu.key.backspace")), t("menu.hint.discard"))]);
+        hints.push((discard, t("menu.hint.discard")));
+    } else if draft::can_undo(menu) {
+        hints.push((discard, t("menu.hint.undo")));
     }
+    hints.extend([(back, t("menu.hint.categories")), (by(face("Create + Options", "View + Menu"), menu_key), t("menu.hint.close"))]);
     hints
+}
+
+/// The name of a pad's button: a PlayStation's while one is connected.
+fn face(playstation: &'static str, other: &'static str) -> &'static str {
+    let playstation_pad = crate::modules::gameinput::playstation_pad() || (cfg!(test) && std::env::var_os("SCUBA_TEST_MENU_PLAYSTATION").is_some());
+    if playstation_pad { playstation } else { other }
+}
+
+/// The choices of the selected row side by side; none for a level and a switch, which show where they go themselves.
+fn rail(menu: &Menu, row: Row, control: Control) -> Option<view::Rail> {
+    if menu.held.lock(row).is_some() || !matches!(control, Control::Words | Control::Share(_)) {
+        return None;
+    }
+    let choices = menu.held.choices(row);
+    if choices.len() < 2 {
+        return None;
+    }
+    let place = |v: Option<u16>| v.and_then(|v| choices.iter().position(|c| *c == v));
+    // A value that is none of the choices is said in the row, and none of them is lit.
+    let at = if draft::loose_text(menu, row).is_some() { None } else { place(draft::chosen(menu, row)) };
+    Some(view::Rail { items: choices.iter().map(|&v| menu.held.text(row, Some(v))).collect(), at, now: place(menu.held.value(row)) })
 }
 
 /// Where a percentage is among the row's choices, 0 to 1; `None` for other rows.
@@ -263,13 +276,12 @@ fn row_view(menu: &Menu, row: Row, selected: bool, all: &Standing) -> RowView {
         Row::Bench(line) => return bench::row_view(menu, line),
         _ => {}
     }
-    let edit = menu.edit.filter(|_| selected);
-    let v = edit.or_else(|| draft::chosen(menu, row));
+    let v = draft::chosen(menu, row);
     let listening = selected && menu.rebind.is_some();
     let value = match row {
         Row::Press(_) => t("menu.value.press_enter").to_owned(),
         _ if listening => t("menu.value.press_key").to_owned(),
-        _ => draft::loose_text(menu, row).filter(|_| edit.is_none()).unwrap_or_else(|| menu.held.text(row, v)),
+        _ => draft::loose_text(menu, row).unwrap_or_else(|| menu.held.text(row, v)),
     };
     let staged = draft::staged(menu, row);
     let locked = menu.held.lock(row).is_some();
@@ -278,10 +290,13 @@ fn row_view(menu: &Menu, row: Row, selected: bool, all: &Standing) -> RowView {
     RowView {
         label: label(row).to_owned(),
         value,
-        tag: tag(menu, row, locked, staged, why.as_ref()),
-        arrows: !locked && !matches!(control, Control::Level(_)) && !menu.held.choices(row).is_empty(),
+        // What a row stands for is said once it is selected; before, one without effect is only quiet.
+        tag: tag(menu, row, locked, staged, why.as_ref()).filter(|_| selected || !why.as_ref().is_some_and(|why| why.marked && !why.cannot) || staged || locked),
+        arrows: false,
+        rail: if selected { rail(menu, row, control) } else { None },
+        was: staged.then(|| menu.held.text(row, menu.held.value(row))),
         control,
-        editing: edit.is_some() || listening,
+        editing: listening,
         staged,
         quiet: locked || why.is_some_and(|why| why.marked),
         group: None,
@@ -295,7 +310,7 @@ fn tag(menu: &Menu, row: Row, locked: bool, staged: bool, why: Option<&Reason>) 
     }
     if staged {
         let start = draft::chosen(menu, row).is_some_and(|v| menu.held.timing(row, v) == When::Start);
-        return Some(if start { (t("menu.badge.restart"), theme::AMBER) } else { (t("menu.tag.staged"), theme::BRIGHT) });
+        return start.then(|| (t("menu.badge.restart"), theme::AMBER));
     }
     match why {
         Some(Reason { cannot: true, marked: true, .. }) => return Some((t("menu.badge.unavailable"), theme::AMBER)),
@@ -330,24 +345,18 @@ fn help(menu: &Menu, row: Row, all: &Standing) -> Help {
     if held.pending(row) {
         fact("menu.fact.active", held.text(row, held.running(row)), theme::WHITE);
         fact("menu.fact.saved", held.text(row, held.value(row)), theme::AMBER);
-    } else {
-        fact("menu.fact.active", held.text(row, held.value(row)), theme::WHITE);
-    }
-    if draft::staged(menu, row) {
-        let to = draft::loose_text(menu, row).unwrap_or_else(|| held.text(row, draft::chosen(menu, row)));
-        fact("menu.fact.staged", to, theme::BRIGHT);
     }
     if let Some((words, colour)) = reasons::running_now(menu, row) {
         fact("menu.fact.running", words, colour);
     }
-    if let Some(v) = held.default_of(row) {
+    if let Some(v) = held.default_of(row).filter(|&v| Some(v) != draft::chosen(menu, row)) {
         fact("menu.fact.default", held.text(row, Some(v)), theme::TEXT);
     }
     if let Some(advice) = optimize::advice_for(menu, row) {
         fact("menu.fact.advice", advice, theme::GREEN);
     }
     let lock = held.lock(row);
-    let to = menu.edit.or_else(|| draft::chosen(menu, row)).unwrap_or(0);
+    let to = draft::chosen(menu, row).unwrap_or(0);
     let reason = lock.map(|lock| (reasons::of_lock(lock), theme::DIM)).or_else(|| {
         let why = why_not(menu, row, &all.settings, all.truth.as_ref())?;
         Some((why.text, if why.cannot { theme::AMBER } else { theme::TEXT }))
@@ -367,7 +376,8 @@ fn help(menu: &Menu, row: Row, all: &Standing) -> Help {
         // Under the rows there is no room for a reason and the engine's own words too: these go on the card.
         card: reason.is_some() && status.is_some(),
         facts,
-        effect: lock.is_none().then(|| effect(held.timing(row, to))),
+        // Only what is out of the usual: a change that waits for the next start.
+        effect: Some(held.timing(row, to)).filter(|when| lock.is_none() && *when == When::Start).map(effect),
         status,
         reason,
         ..Help::default()

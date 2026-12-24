@@ -2,6 +2,20 @@
 
 Notable changes in each version. The launcher and the engine have their own version numbers, because an update to one often leaves the other as it is.
 
+## 2.1.12 - 2026-12-23
+
+Includes engine 2.0.8.
+
+### Added
+- Apply. In the game menu and in the launcher a choice waits, with the value in force beside it, until it is applied: Square or X on a controller, Space in the game menu, Ctrl+Enter in the launcher. Triangle or Y discards, and undoes the last ones applied.
+- The selected option in the game menu shows its choices side by side, in the order left and right go through them. A switch shows Off and On.
+- The game menu names the buttons of a PlayStation controller while one is connected.
+
+### Changed
+- The FPS counter begins with the frames that reach the screen. With frame generation the rendered ones come after it, and the compact counter leaves out the processor and the RAM, which are in the advanced one.
+- Fewer words in the menus: what a change needs is said only when it is a restart.
+- On the launcher's DLSS page the options come first.
+
 ## 2.1.11 - 2026-12-23
 
 Includes engine 2.0.7.

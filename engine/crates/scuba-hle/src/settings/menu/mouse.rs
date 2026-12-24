@@ -5,7 +5,7 @@ use scuba_gpu::overlay::scuba as panel;
 
 use super::rows::{PAGES, Row};
 use super::view::{self, Hit, Spot};
-use super::{BACK, Device, LEFT, Menu, Poll, RIGHT, draft, pages};
+use super::{BACK, Device, Menu, Poll, draft, pages};
 
 #[derive(Default)]
 pub(super) struct Mouse {
@@ -53,7 +53,7 @@ pub(super) fn step(menu: &mut Menu, point: [f32; 2], down: [bool; 2], wheel: i32
         changed = true;
     }
     let at = view::hit(point, menu.shown);
-    if moved && menu.edit.is_none() {
+    if moved {
         changed |= hover(menu, at);
     }
     if down[0] && !held[0] {
@@ -78,10 +78,6 @@ pub(super) fn step(menu: &mut Menu, point: [f32; 2], down: [bool; 2], wheel: i32
 }
 
 fn turn(menu: &mut Menu, wheel: i32) {
-    if menu.edit.is_some() {
-        menu.act_on_edit(if wheel > 0 { RIGHT } else { LEFT });
-        return;
-    }
     // The rows alone: the actions are there to click.
     let last = menu.rows().len().saturating_sub(1);
     let by = wheel.unsigned_abs() as usize;
@@ -139,7 +135,7 @@ fn begin_drag(menu: &mut Menu, [x, _]: [f32; 2], at: Option<Hit>) -> Option<Row>
     Some(row)
 }
 
-/// The dragged level under the cursor, kept when the button is let go.
+/// The dragged level under the cursor.
 fn drag(menu: &mut Menu, x: f32, down: bool) -> bool {
     let Some(row) = menu.mouse.drag else { return false };
     let choices = menu.held.choices(row);
@@ -150,14 +146,12 @@ fn drag(menu: &mut Menu, x: f32, down: bool) -> bool {
         menu.mouse.drag = None;
         return false;
     };
-    let changed = menu.edit != Some(v);
+    let changed = draft::chosen(menu, row) != Some(v);
     if changed {
-        menu.try_value(row, v);
+        menu.set(row, v);
     }
     if !down {
         menu.mouse.drag = None;
-        menu.edit = None;
-        menu.keep_tried(row, v);
     }
     changed || !down
 }
@@ -178,8 +172,8 @@ fn click(menu: &mut Menu, hit: Hit) {
             let row = menu.top[menu.page as usize] + slot;
             menu.bar = None;
             menu.note = None;
-            // Only the selected row shows its arrows: elsewhere a click takes the row, and its value to choose.
-            let spot = if menu.cursor() != row && matches!(spot, Spot::Previous | Spot::Next) { Spot::Body } else { spot };
+            // Only the selected row shows its choices: elsewhere a click takes the row.
+            let spot = if menu.cursor() != row && matches!(spot, Spot::Previous | Spot::Next | Spot::Choice(_)) { Spot::Body } else { spot };
             if menu.cursor() != row {
                 // The value being chosen on another row is left.
                 menu.leave_row();
@@ -192,10 +186,14 @@ fn click(menu: &mut Menu, hit: Hit) {
                         menu.set(row, v);
                     }
                 }
-                Spot::Body => match menu.edit {
-                    Some(_) => menu.act_on_edit(super::CONFIRM),
-                    None => menu.confirm(),
-                },
+                // Beside the choices nothing is chosen.
+                Spot::Body if menu.shown.rail_slot == Some(slot as u8) => {}
+                Spot::Body => menu.confirm(),
+                Spot::Choice(i) => {
+                    if let Some((row, v)) = menu.selected().and_then(|row| Some((row, *menu.held.choices(row).get(usize::from(i))?))) {
+                        menu.set(row, v);
+                    }
+                }
                 Spot::Previous => menu.step_row(false),
                 Spot::Next => menu.step_row(true),
             }

@@ -4,7 +4,7 @@
 'use strict';
 
 /** This program's own version; S.boot.version is that of the release it is made from. */
-const SCUBA = '2.1.11';
+const SCUBA = '2.1.12';
 
 const SIDE = [
   [null, ['play']],
@@ -89,12 +89,12 @@ function divePanel(session, curve) {
 // ---- the first page ----
 
 const HOME_OPTIONS = ['graphics.dlss_nr', 'scuba.neural_rendering_scale', 'graphics.fg_multiplier', 'graphics.upscaler_mode', 'graphics.hdr', 'display.hdr'];
-/** One option in a single line; it saves at once, as everywhere else. */
+/** One option in a single line; it waits for "Apply", as everywhere else. */
 function homeLine(row) {
-  const control = optionControl(row, row.value, (word) => setOption(row, word), true);
+  const control = optionControl(row, chosenOf(row), (word) => setOption(row, word), true);
   inner(control).setAttribute('aria-label', optionName(row));
   inner(control).dataset.focus = row.id;
-  return h('label', { class: 'g-row' }, h('span', null, optionName(row)), control);
+  return h('label', { class: `g-row ${chosenOf(row) !== row.value ? 'waits' : ''}` }, h('span', null, optionName(row)), control);
 }
 function fixSwitch() {
   const s = S.scuba;
@@ -209,6 +209,7 @@ function engineBuilt() {
 }
 
 const NEWS = [
+  ['2.1.12', 'December 2026', ['Changes wait until you press Apply, in the game menu and in the launcher', 'Every option shows its other choices side by side', 'The FPS counter starts with the frames you see, after frame generation']],
   ['2.1.11', 'December 2026', ['The built-in mod menu is gone. Your own mods stay as they are']],
   ['2.1.10', 'December 2026', ['Fixed flickering grain, like static, in some interiors with Ray Reconstruction on']],
   ['2.1.9', 'December 2026', ['Changing the DLSS mode while you play no longer fills up the video memory, which could drop the game to 1 FPS until a restart', 'Hair no longer flashes grey or the wrong color at around 30 FPS']],

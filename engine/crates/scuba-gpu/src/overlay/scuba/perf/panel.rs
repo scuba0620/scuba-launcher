@@ -243,7 +243,7 @@ fn brand(p: &mut Pen, named: bool) {
 /// lines reach.
 const STRIP: f32 = 52.0;
 const LINE: f32 = 28.0;
-const LINES_WIDE: f32 = 504.0;
+const LINES_WIDE: f32 = 552.0;
 
 /// One strip: the logo on its green field and the figures, a slanted stroke
 /// between each two. A warning has a short line under it.
@@ -274,11 +274,10 @@ fn strip(r: &Readout) -> Scene {
     s.outline = rounded(whole, 20.0);
     for (i, alert) in r.alerts.iter().enumerate() {
         let (top, colour) = (STRIP + LINE * i as f32, alert_colour(*alert));
-        s.shape(vec![[0.0, top], [36.0, top], [36.0 - LEAN * LINE, top + LINE], [0.0, top + LINE]], Fill::solid(colour));
-        s.text(15.0, top + LINE / 2.0, "!", ROW, Weight::Bold, theme::INK, Align::Center);
-        // Up to where the last line's end is cut.
-        let max = LINES_WIDE - LEAN * LINE * (i + 1) as f32 - 58.0;
-        s.text_max(48.0, top + LINE / 2.0, alert.text().0, SMALL, Weight::Semibold, colour, max);
+        let middle = top + LINE / 2.0 - 4.0;
+        s.rect(area(36.0, middle - 4.0, 8.0, 8.0), 4.0, colour);
+        let max = LINES_WIDE - 108.0;
+        s.text_max(84.0, middle, alert.text().0, SMALL, Weight::Semibold, colour, max);
     }
     s.rim(whole, 20.0, 1.0);
     s
@@ -286,9 +285,8 @@ fn strip(r: &Readout) -> Scene {
 
 /// The strip's groups of figures: how far each begins after the stroke before
 /// it, and its room from there to the stroke after it, that of the longest it
-/// gets at any scale, so that a digit more moves nothing beside it. The title's
-/// own rate is the large one; generated frames come last, after the name of
-/// what makes them.
+/// gets at any scale, so that a digit more moves nothing beside it. The frames
+/// that reach the screen are the large one.
 fn figures(r: &Readout) -> Vec<(f32, f32, Vec<Part>)> {
     const LARGE: f32 = 32.0;
     const VALUE: f32 = 19.0;
@@ -296,21 +294,33 @@ fn figures(r: &Readout) -> Vec<(f32, f32, Vec<Part>)> {
     let value = |text: String, colour: Rgb| unit(text, VALUE, colour);
     // A dash for what is not known: the words for it are as wide as two figures.
     let none = || value("\u{2014}".to_owned(), theme::DIM);
-    let mut groups = match r.rate {
+    // What reaches the screen is the first figure, whatever makes the frames. The game's own come after it, and only
+    // while others are generated between them.
+    let on_screen = shown(r);
+    let mut groups = match (r.rate, on_screen) {
+        (_, Some((fps, own, times))) => vec![
+            (20.0, 112.0, vec![number(format!("{fps:.0}"), LARGE, theme::WHITE), small("FPS", SMALL, theme::DIM, LARGE)]),
+            (20.0, 112.0 + wide(rendered(), SMALL, Weight::Semibold), {
+                let mut parts = vec![value(format!("{own:.0}"), theme::WHITE), words(rendered())];
+                parts.extend(times.map(|times| value(format!("\u{00D7}{times:.1}"), theme::BRIGHT)));
+                parts
+            }),
+        ],
+        // The generator does not say how many it shows: the title's own are named as such, and nothing is guessed.
+        (Some((fps, _)), None) if matches!(r.presented, Presented::On(_)) => vec![
+            (20.0, 78.0 + wide(rendered(), SMALL, Weight::Semibold), vec![number(format!("{fps:.0}"), LARGE, theme::WHITE), small(rendered(), SMALL, theme::DIM, LARGE)]),
+            (20.0, 50.0 + wide(tr("perf.fg_shown", "On screen"), SMALL, Weight::Semibold), vec![words(tr("perf.fg_shown", "On screen")), none()]),
+        ],
         // From 100 ms on a decimal says nothing.
-        Some((fps, ms)) => vec![
+        (Some((fps, ms)), None) => vec![
             (20.0, 104.0, vec![number(format!("{fps:.0}"), LARGE, theme::WHITE), small("FPS", SMALL, theme::DIM, LARGE)]),
             (20.0, 92.0, vec![value(if ms < 99.95 { format!("{ms:.1}") } else { format!("{ms:.0}") }, theme::WHITE), words("ms")]),
         ],
-        None => vec![(20.0, 104.0, vec![value(no_data().to_owned(), theme::DIM)]), (20.0, 92.0, vec![none(), words("ms")])],
+        (None, None) => vec![(20.0, 104.0, vec![value(no_data().to_owned(), theme::DIM)]), (20.0, 92.0, vec![none(), words("ms")])],
     };
     if r.show & SHOW_GPU != 0 {
         let busy = r.second.and_then(|s| s.busy_pct).map_or_else(none, |pct| value(format!("{pct:.0} %"), theme::WHITE));
         groups.push((21.0, 112.0, vec![words("GPU"), busy]));
-    }
-    if r.show & SHOW_CPU != 0 {
-        let busy = r.cpu.map_or_else(none, |(_, pc, _)| value(format!("{pc:.0} %"), warn_from(pc, 90.0)));
-        groups.push((21.0, 112.0, vec![words("CPU"), busy]));
     }
     if r.show & SHOW_MEMORY != 0 {
         let mut vram = vec![words("VRAM")];
@@ -322,21 +332,21 @@ fn figures(r: &Readout) -> Vec<(f32, f32, Vec<Part>)> {
             None => vram.push(none()),
         }
         groups.push((28.0, 198.0, vram));
-        let ram = if r.ram == 0 { vec![none()] } else { vec![value(format!("{:.1}", gb(r.ram)), theme::WHITE), words("GB")] };
-        groups.push((20.0, 128.0, [vec![words("RAM")], ram].concat()));
-    }
-    if r.presented != Presented::Off {
-        let [_, _, (shown, frames, colour), (_, times, bright)] = generation(r.presented);
-        // The words' length is the language's.
-        groups.push((20.0, 226.0 + wide(shown, SMALL, Weight::Semibold), vec![
-            small(generator(r), SMALL, theme::BRIGHT, VALUE),
-            Part::Gap(2.0),
-            words(shown),
-            value(frames, colour),
-            value(times, bright),
-        ]));
     }
     groups
+}
+
+fn rendered() -> &'static str {
+    tr("perf.rendered", "rendered")
+}
+
+/// With frame generation: the frames that reach the screen a second, the game's own among them, and how many times those
+/// it is. `None` without it, and while the generator does not say.
+fn shown(r: &Readout) -> Option<(f64, f64, Option<f64>)> {
+    match r.presented {
+        Presented::On(g) => g.shown_fps.map(|fps| (f64::from(fps), f64::from(g.real_fps), g.multiplier.map(f64::from))),
+        Presented::Off | Presented::Waiting => None,
+    }
 }
 
 fn alert_colour(alert: Kind) -> Rgb {
@@ -448,9 +458,13 @@ fn generator(r: &Readout) -> &str {
 fn head(p: &mut Pen, r: &Readout) {
     match r.rate {
         Some((fps, ms)) => {
+            // The frames that reach the screen; the game's own beside their time.
+            let on_screen = shown(r);
+            let large = on_screen.map_or(fps, |(all, ..)| all as _);
             // The rate's type stands lower for its size than the others: as if larger.
-            p.s.flow(p.x, 57.4, Align::Left, 9.0, vec![number(format!("{fps:.0}"), 75.0, theme::WHITE), small("FPS", 17.0, theme::DIM, 82.0)]);
-            p.s.text(p.right(), 116.0, format!("{ms:.1} ms"), PRINT, Weight::Regular, theme::DIM, Align::Right);
+            p.s.flow(p.x, 57.4, Align::Left, 9.0, vec![number(format!("{large:.0}"), 75.0, theme::WHITE), small("FPS", 17.0, theme::DIM, 82.0)]);
+            let own = on_screen.map_or_else(String::new, |(_, own, _)| format!("{own:.0} {}   ", rendered()));
+            p.s.text(p.right(), 116.0, format!("{own}{ms:.1} ms"), PRINT, Weight::Regular, theme::DIM, Align::Right);
         }
         None => p.s.text(p.x, 74.0, no_data(), 30.0, Weight::Semibold, theme::DIM, Align::Left),
     }
@@ -1090,7 +1104,7 @@ mod tests {
     fn another_makers_card_has_no_nvidia_lines() {
         for mode in MODES {
             let text = draw(&other_card(mode)).texts();
-            for w in ["GPU", "CPU", "VRAM", "93 %"] {
+            for w in if mode == Mode::Compact { vec!["GPU", "VRAM", "93 %"] } else { vec!["GPU", "CPU", "VRAM", "93 %"] } {
                 assert!(text.contains(w), "{mode:?}: {w}: {text}");
             }
             for w in ["\u{00B0}C", "MHz", " W\n", "Clocks held", "Driver times", "GPU (driver)", "Reflex\n", "Ray Reconstruction", "no data"] {
@@ -1121,10 +1135,9 @@ mod tests {
         scene.items.iter().filter(|i| matches!(i, Item::Slant { area, .. } if area.h == 12.0 && area.w < 14.0)).count()
     }
 
-    /// One strip whatever it shows. Generated frames are one more group at its
-    /// end that moves nothing, and a warning a short line under it.
+    /// One strip whatever it shows, and a warning is a short line under it.
     #[test]
-    fn compact_is_one_strip_and_generated_frames_only_make_it_longer() {
+    fn compact_is_one_strip_and_a_warning_goes_under_it() {
         let mut r = simulated(Mode::Compact);
         let alerts = std::mem::take(&mut r.alerts);
         let longer = draw(&r);
@@ -1133,7 +1146,7 @@ mod tests {
         // All but the light on its edge, which is as long as the strip.
         let same = &plain.items[..plain.items.len() - 1];
         assert_eq!((longer.height, plain.height), (STRIP, STRIP));
-        assert!(longer.width > plain.width && longer.items.starts_with(same), "{} {}", longer.width, plain.width);
+        assert!(longer.width > plain.width, "{} {}", longer.width, plain.width);
         r.alerts = alerts;
         let warned = draw(&r);
         assert!(warned.height == STRIP + 2.0 * LINE && warned.width == plain.width && warned.items.starts_with(same));
@@ -1157,7 +1170,7 @@ mod tests {
             (r.show, r.alerts) = (show, Vec::new());
             let groups = figures(&r).len();
             let strokes = draw(&r).items.iter().filter(|i| matches!(i, Item::Slant { .. })).count();
-            let left = 3 + [SHOW_GPU, SHOW_CPU, SHOW_MEMORY, SHOW_MEMORY].iter().filter(|&g| show & g != 0).count();
+            let left = 2 + [SHOW_GPU, SHOW_MEMORY].iter().filter(|&g| show & g != 0).count();
             assert_eq!((strokes + 1, groups), (left, left), "{show:06b}");
         }
     }
@@ -1182,14 +1195,14 @@ mod tests {
         }
     }
 
-    /// The compact view names the generator beside the frames on the screen;
-    /// the large figure stays the title's own rate.
+    /// The first and the large figure is what reaches the screen; the title's
+    /// own frames are beside it.
     #[test]
-    fn compact_names_the_generator_and_keeps_the_titles_rate_the_large_one() {
+    fn the_frames_on_the_screen_come_first_and_are_the_large_figure() {
         let r = simulated(Mode::Compact);
         let scene = draw(&r);
         let text = scene.texts();
-        assert!(text.contains("41\nFPS\n24.2\nms") && text.contains("DLSS-G 2x\nOn screen\n81\n\u{00D7}2.0"), "{text}");
+        assert!(text.starts_with("81\nFPS\n41\nrendered\n\u{00D7}2.0"), "{text}");
         let large: Vec<&str> = scene
             .items
             .iter()
@@ -1197,10 +1210,10 @@ mod tests {
             .flatten()
             .filter_map(|p| if let Part::Text { text, weight: Weight::Display, .. } = p { Some(text.as_str()) } else { None })
             .collect();
-        assert_eq!(large, ["41"], "no other figure is as large");
+        assert_eq!(large, ["81"], "no other figure is as large");
         // A frame of 100 ms or more has no decimal: it keeps to its place.
         let mut slow = r.clone();
-        slow.rate = Some((0.7, 1400.0));
+        (slow.rate, slow.presented) = (Some((0.7, 1400.0)), Presented::Off);
         assert!(draw(&slow).texts().contains("1\nFPS\n1400\nms"));
         slow.rate = Some((10.0, 99.96));
         assert!(draw(&slow).texts().contains("10\nFPS\n100\nms"));
@@ -1376,10 +1389,10 @@ mod tests {
             let text = draw(&simulated(mode)).texts();
             assert!(["DLSS-G\n2x\nReal\n41", "Generated\n40", "On screen\n81", "\u{00D7}2.0"].iter().all(|w| text.contains(w)), "{mode:?}: {text}");
         }
-        // The compact view: the title's (its large figure) and those on the
-        // screen (the generated are the difference).
+        // The compact view: those on the screen (its large figure) and the
+        // title's (the generated are the difference).
         let text = draw(&simulated(Mode::Compact)).texts();
-        assert!(["41\nFPS", "On screen\n81", "\u{00D7}2.0"].iter().all(|w| text.contains(w)), "{text}");
+        assert!(["81\nFPS", "41\nrendered", "\u{00D7}2.0"].iter().all(|w| text.contains(w)), "{text}");
         let uncounted = Presented::On(crate::metrics::Generation {
             seconds: 1.0,
             real_fps: 60.0,
@@ -1387,7 +1400,7 @@ mod tests {
             generated_fps: None,
             multiplier: None,
         });
-        for (mode, dashes) in [(Mode::Advanced, 3), (Mode::Compact, 2)] {
+        for (mode, dashes) in [(Mode::Advanced, 3), (Mode::Compact, 1)] {
             let mut r = simulated(mode);
             (r.presented, r.rate) = (uncounted, Some((60.0, 16.7)));
             let text = draw(&r).texts();
@@ -1446,7 +1459,7 @@ mod tests {
     #[test]
     fn should_leave_out_the_groups_the_player_turned_off() {
         let cases: [(Mode, &[&str]); 3] = [
-            (Mode::Compact, &["GPU", "CPU", "VRAM", "RAM\n"]),
+            (Mode::Compact, &["GPU", "VRAM"]),
             (Mode::Advanced, &["GPU", "CPU", "VRAM", "30 FPS"]),
             (Mode::Developer, &["GPU", "CPU", "VRAM", "RAM\n", "Held back", "CARD", "\u{00B0}C", "MEMORY", "DLSS Balanced", "Textures", "30 FPS", "60 FPS"]),
         ];
@@ -1458,7 +1471,7 @@ mod tests {
             r.alerts.clear();
             let text = draw(&r).texts();
             assert!(words.iter().all(|w| !text.contains(w)), "{mode:?}: {text}");
-            assert!(text.contains("41\nFPS") && text.contains("24.2"), "the rate always stays: {text}");
+            assert!(text.contains("81\nFPS") && text.contains("41"), "the rate always stays: {text}");
         }
         // Each by itself.
         let without = |group: u32| {

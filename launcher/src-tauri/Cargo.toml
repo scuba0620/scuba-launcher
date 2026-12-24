@@ -1,6 +1,6 @@
 [package]
 name = "scuba-launcher"
-version = "2.1.11"
+version = "2.1.12"
 edition = "2021"
 license = "GPL-3.0-or-later"
 description = "Scuba"

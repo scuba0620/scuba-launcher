@@ -297,6 +297,10 @@ impl Held {
                 let options = id.spec().options;
                 let mut list = all(options.len());
                 let figures: Option<Vec<f64>> = options.iter().map(|text| text.parse().ok()).collect();
+                if id == SettingId::UpscaleQuality {
+                    // From the most frames to the most pixels.
+                    list.sort_by_key(|&v| ["Ultra Perf", "Performance", "Balanced", "Quality", "70%", "Ultra Quality", "Native"].iter().position(|name| *name == options[usize::from(v)]));
+                }
                 if let Some(figures) = figures {
                     list.sort_by(|a, b| figures[usize::from(*a)].total_cmp(&figures[usize::from(*b)]));
                 }
@@ -450,16 +454,10 @@ impl Held {
     }
 
     /// Puts `v` in force without saving it: what one tries before keeping it.
-    pub(super) fn preview(&mut self, id: SettingId, v: u16) -> Result<When, Failure> {
+    fn preview(&mut self, id: SettingId, v: u16) -> Result<When, Failure> {
         let when = OverlaySettings.apply_live_setting(id, v, OverlaySettings.timing(id)).map_err(|_| Failure::Refused)?;
         self.engine.set(id, v);
         Ok(when)
-    }
-
-    /// The engine keeps what a preview gave it; here the row has the value from before it again, so that choosing the
-    /// one seen is a change to make and to save.
-    pub(super) fn forget_preview(&mut self, id: SettingId, was: u16) {
-        self.engine.set(id, was);
     }
 
     fn save(&mut self, id: SettingId, v: u16, when: When) -> Result<(), Failure> {

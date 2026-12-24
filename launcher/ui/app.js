@@ -383,6 +383,8 @@ async function offerProfile() {
 
 async function doPlay(safe, quick = false, clean = false) {
   if (!quick) S.quick = null;
+  // What was chosen is what one means to play with.
+  if (toml() && !(await applyPending(true))) return;
   await offerProfile();
   S.engine = { state: 'preparing', stage: '' };
   draw();
@@ -804,7 +806,7 @@ function benchPanel({ plan, next, results }) {
     ready && h('div', { class: 'tw', style: 'margin-top:3.7vh' }, h('table', null, h('tr', null, h('th', null, say('m_metric')), h('th', { class: 'r' }, 'A'), h('th', { class: 'r' }, 'B'), h('th', { class: 'r' }, say('m_change')), h('th', null, say('m_result'))),
       results.map((r) => h('tr', null, h('td', null, say(`m_${r.key}`)), h('td', { class: 'r' }, cell(r.a, r.key)), h('td', { class: 'r' }, cell(r.b, r.key)), h('td', { class: 'r' }, r.a.runs && r.b.runs ? `${r.change_pct > 0 ? '+' : ''}${percent(r.change_pct, 1)}` : '-'), h('td', null, h('span', { class: `tag ${cls[r.verdict]}` }, say(`vd_${r.verdict}`))))))),
     h('div', { class: 'row-flex', style: 'margin-top:16px' }, next != null ? btn(say('bench_run', next + 1, plan.runs.length), async () => {
-      if ((await attempt('bench_run', { id: plan.id })) !== undefined) { S.engine = { state: 'preparing', stage: '' }; go('play'); }
+      if ((!toml() || (await applyPending(true))) && (await attempt('bench_run', { id: plan.id })) !== undefined) { S.engine = { state: 'preparing', stage: '' }; go('play'); }
     }, 'primary', { disabled: working() || !S.boot.game_ok || !S.boot.chosen }) : h('span', { class: 'tag on' }, say('bench_complete')),
     btn(say('yes_delete'), async () => {
       if (await ask(say('bench_remove_q'), { yes: say('yes_delete'), danger: true })) { await attempt('bench_remove', { id: plan.id }); draw(); }
@@ -1439,7 +1441,7 @@ function garage(page,parts){
    e.preventDefault();
    if(await ask(say('pro_change'),{yes:say('pro_discard')})){S.draft=null;S.advanced=true;await draw();document.querySelector('.g-more')?.scrollIntoView({block:'start'})}
  });
- if(page==='nvidia')rest.flat().find(n=>n?.classList?.contains('stack'))?.prepend(...[livePanel(), fixPanel()].filter(Boolean));
+ if(page==='nvidia'&&!toml())rest.flat().find(n=>n?.classList?.contains('stack'))?.prepend(...[livePanel(), fixPanel()].filter(Boolean));
  const content=h('div',{class:'g-scroll'},form?[garageEditor(page),more]:[actions,rest]);
  return [h('section',{class:'g-inner'},heading,tabs,content)];
 }
@@ -1584,6 +1586,7 @@ async function draw(top) {
   if(innerAt&&main.querySelector('.g-scroll'))main.querySelector('.g-scroll').scrollTop=innerAt;
   const back = used && main.querySelector(`[data-focus="${CSS.escape(used)}"]`);
   if (back) (back.matches('.seg') ? back.querySelector('[aria-pressed=true]') : back)?.focus({ preventScroll: true });
+  applyBar();
   nav();
 }
 
@@ -1605,7 +1608,10 @@ async function start() {
   $('splash-text').textContent = say('loading');
   $('btn-min').addEventListener('click', () => win.minimize());
   $('btn-max').addEventListener('click', () => win.toggleMaximize());
-  $('btn-close').addEventListener('click', () => win.close());
+  $('btn-close').addEventListener('click', async () => {
+    if (toml() && waiting().length && !(await ask(say('pro_change'), { yes: say('pro_discard') }))) return;
+    win.close();
+  });
   T.event.listen('engine', async ({ payload: p }) => {
     const old = S.engine;
     if (p.state === 'preparing' || p.state === 'running') {

@@ -13,7 +13,7 @@ use super::rows::{self, Page, Press, Row, at_once, is_a_set, of_the_screen, on_p
 use super::saved::{self, Loose};
 use super::view::{Action, DialogView};
 use super::words::{label, say, t};
-use super::{BACK, CONFIRM, DOWN, LEFT, Menu, NEXT_PAGE, PREV_PAGE, RIGHT, TOGGLE, UP, reasons, stable};
+use super::{APPLY, BACK, CONFIRM, DOWN, LEFT, Menu, NEXT_PAGE, PREV_PAGE, RIGHT, TOGGLE, UP, reasons, stable};
 use crate::modules::gameinput::mouse::rebind;
 use crate::settings::{OverlaySettings, unified_config};
 
@@ -24,9 +24,6 @@ pub(super) const KEEP_WITHIN: Duration = Duration::from_secs(15);
 
 /// The value `row` shows: the prepared one, else the one held.
 pub(super) fn chosen(menu: &Menu, row: Row) -> Option<u16> {
-    if let Some(late) = menu.late.as_ref().filter(|late| late.row == row) {
-        return Some(late.v);
-    }
     menu.draft.iter().find(|(of, _)| *of == row).map(|(_, v)| *v).or_else(|| menu.held.value(row))
 }
 
@@ -250,34 +247,6 @@ fn commit_beside(menu: &mut Menu, keys: &[Loose], rows: &[(Row, u16)], outcome: 
     menu.held.read();
 }
 
-/// `row` becomes `v`, with the rows that go with it: in force now, or saved for the next start. What is prepared for
-/// others stays prepared.
-pub(super) fn choose(menu: &mut Menu, row: Row, v: u16) {
-    let kept = menu.draft.clone();
-    stage(menu, row, v);
-    let (mine, others): (Vec<_>, Vec<_>) = std::mem::take(&mut menu.draft).into_iter().partition(|change| change.0 == row || !kept.contains(change));
-    menu.draft = others;
-    if mine.is_empty() {
-        return;
-    }
-    let when = menu.held.timing(row, v);
-    let (before, before_beside) = way_back(menu, &mine, &[]);
-    let outcome = commit(menu, &mine);
-    menu.note = Some(if let Some(&row) = outcome.refused.first() {
-        say("menu.note.refused", &[&label(row)])
-    } else if outcome.unsaved > 0 {
-        t("menu.note.not_saved").to_owned()
-    } else {
-        let key = if when == When::Start { "menu.note.set_next" } else { "menu.note.set" };
-        say(key, &[&label(row), &menu.held.text(row, Some(v))])
-    });
-    // Several steps of one option are undone together.
-    let again = menu.undo.len() == before.len() && before.iter().all(|(of, _)| menu.undo.iter().any(|(undone, _)| undone == of));
-    if !again {
-        (menu.undo, menu.undo_beside) = (before, before_beside);
-    }
-}
-
 /// `row` becomes `v` at once ([`at_once`]).
 pub(super) fn change(menu: &mut Menu, row: Row, v: u16) {
     if let Some(lock) = menu.held.lock(row) {
@@ -310,14 +279,12 @@ fn for_the_next_start(menu: &Menu) -> Vec<&'static str> {
     rows.chain(beside).collect()
 }
 
-/// "Apply": asks first where something waits for the next start.
+/// "Apply".
 pub(super) fn request_apply(menu: &mut Menu) {
     if prepared(menu) == 0 {
         menu.note = Some(t("menu.note.nothing_staged").to_owned());
-    } else if for_the_next_start(menu).is_empty() {
-        apply_now(menu);
     } else {
-        menu.dialog = Some(Dialog { ask: Ask::Restart, at: 0 });
+        apply_now(menu);
     }
 }
 
@@ -343,6 +310,7 @@ fn way_back(menu: &Menu, draft: &[(Row, u16)], beside: &[Loose]) -> (Vec<(Row, u
 /// Applies what is prepared; a change of the screen in force is then to be kept within [`KEEP_WITHIN`]. `false` if the
 /// file did not take it.
 fn apply_now(menu: &mut Menu) -> bool {
+    let later = for_the_next_start(menu).len();
     let (draft, beside) = (std::mem::take(&mut menu.draft), std::mem::take(&mut menu.beside));
     let (before, before_beside) = way_back(menu, &draft, &beside);
     let screen: Vec<(Row, u16)> =
@@ -353,6 +321,8 @@ fn apply_now(menu: &mut Menu) -> bool {
         say("menu.note.refused", &[&label(row)])
     } else if outcome.unsaved > 0 {
         t("menu.note.not_saved").to_owned()
+    } else if later > 0 {
+        say("menu.note.applied_restart", &[&outcome.done, &later])
     } else {
         say("menu.note.applied", &[&outcome.done])
     });
@@ -376,11 +346,12 @@ fn apply_now(menu: &mut Menu) -> bool {
 const ACTIONS: usize = 4;
 
 pub(super) fn actions(menu: &Menu) -> Vec<Action> {
-    let draft = prepared(menu) > 0;
+    let n = prepared(menu);
+    let draft = n > 0;
     let undo = !draft && can_undo(menu);
-    let action = |text, usable, main| Action { text, usable, main };
+    let action = |text: &str, usable, main| Action { text: text.to_owned(), usable, main };
     vec![
-        action(t("menu.action.apply"), draft, true),
+        action(&if draft { say("menu.action.apply_n", &[&n]) } else { t("menu.action.apply").to_owned() }, draft, true),
         if undo { action(t("menu.action.undo"), true, false) } else { action(t("menu.action.discard"), draft, false) },
         action(t("menu.action.reset"), true, false),
         action(t("menu.action.stable"), menu.has_stable, false),
@@ -485,8 +456,6 @@ fn reset_controls(menu: &mut Menu) {
 
 #[derive(Debug)]
 pub(super) enum Ask {
-    /// Some prepared changes wait for the next start.
-    Restart,
     /// The menu is being closed with prepared changes.
     Leave,
     /// A change of the screen is in force; it goes back at `until`.
@@ -505,7 +474,6 @@ pub(super) struct Dialog {
 impl Ask {
     fn buttons(&self) -> Vec<&'static str> {
         match self {
-            Ask::Restart => vec![t("menu.ask.save"), t("menu.ask.back")],
             Ask::Leave => vec![t("menu.ask.apply_close"), t("menu.ask.discard_close"), t("menu.ask.go_on")],
             Ask::Keep { .. } => vec![t("menu.ask.keep"), t("menu.ask.revert")],
             Ask::Reset => vec![t("menu.ask.reset_page"), t("menu.ask.reset_all"), t("menu.ask.back")],
@@ -516,7 +484,7 @@ impl Ask {
     /// The button that Escape and B press.
     fn way_out(&self) -> usize {
         match self {
-            Ask::Restart | Ask::Keep { .. } | Ask::Exit => 1,
+            Ask::Keep { .. } | Ask::Exit => 1,
             Ask::Leave | Ask::Reset => 2,
         }
     }
@@ -530,12 +498,6 @@ pub(super) fn buttons(menu: &Menu) -> usize {
 pub(super) fn dialog_view(menu: &Menu) -> Option<DialogView> {
     let d = menu.dialog.as_ref()?;
     let (title, about) = match &d.ask {
-        Ask::Restart => {
-            let rows = for_the_next_start(menu);
-            let names: Vec<&str> = rows.iter().take(5).copied().collect();
-            let more = if rows.len() > names.len() { "..." } else { "" };
-            (say("menu.ask.restart", &[&rows.len()]), say("menu.ask.restart.saved", &[&format!("{}{more}", names.join(", "))]))
-        }
         Ask::Leave => (say("menu.ask.leave", &[&prepared(menu)]), t("menu.ask.leave.about").to_owned()),
         Ask::Keep { until, .. } => {
             let left = until.saturating_duration_since(Instant::now()).as_secs_f32().ceil() as u32;
@@ -550,6 +512,10 @@ pub(super) fn dialog_view(menu: &Menu) -> Option<DialogView> {
 pub(super) fn act_on_dialog(menu: &mut Menu, held: u32) {
     let Some(d) = &mut menu.dialog else { return };
     let n = d.ask.buttons().len();
+    // The button that applies says yes here too.
+    if held & APPLY != 0 && matches!(d.ask, Ask::Leave | Ask::Keep { .. }) {
+        return press(menu, 0);
+    }
     if held & (LEFT | UP) != 0 {
         d.at = (d.at + n - 1) % n;
     } else if held & (RIGHT | DOWN) != 0 {
@@ -567,9 +533,6 @@ pub(super) fn act_on_dialog(menu: &mut Menu, held: u32) {
 pub(super) fn press(menu: &mut Menu, i: usize) {
     let Some(d) = menu.dialog.take() else { return };
     match (d.ask, i) {
-        (Ask::Restart, 0) => {
-            apply_now(menu);
-        }
         (Ask::Leave, 0) => {
             // Something refused or not saved, or a change of the screen to keep: the menu stays and says it.
             if apply_now(menu) && menu.draft.is_empty() && menu.dialog.is_none() {

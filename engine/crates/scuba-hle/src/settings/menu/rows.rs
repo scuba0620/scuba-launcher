@@ -400,6 +400,10 @@ pub(super) fn page_of(row: Row) -> Option<Page> {
     {
         return None;
     }
+    // There is no application of ours at Discord for it to show.
+    if name_of(row) == Some(O("discord_presence")) {
+        return None;
+    }
     if let Some((page, _)) = name_of(row).and_then(placed) {
         return Some(page);
     }
@@ -495,10 +499,9 @@ pub(super) fn of_the_screen(row: Row) -> bool {
     }
 }
 
-/// Whether a change of `row` waits for "Apply": what can leave the player without a picture, and what sets many other
-/// options. The rest is in force, or saved for the next start, as soon as it is chosen.
-pub(super) fn is_asked(row: Row) -> bool {
-    of_the_screen(row) || is_a_set(row)
+/// The rows that only change what this menu lists: they do not wait for "Apply".
+pub(super) fn of_this_menu(row: Row) -> bool {
+    matches!(row, Row::Engine(SettingId::RawTweaks) | Row::Notice(Notice::Filter))
 }
 
 /// Whether `row` sets other options in the file, for the next start.
@@ -533,7 +536,7 @@ mod tests {
 
     #[test]
     fn every_option_of_the_scuba_section_is_on_one_page() {
-        for (i, def) in OWN.iter().enumerate() {
+        for (i, def) in OWN.iter().enumerate().filter(|(_, def)| def.key != "discord_presence") {
             let pages = PAGES.iter().filter(|page| page.page != Page::Quick && on_page(page.page, false, 0).contains(&Row::Own(i))).count();
             assert_eq!(pages, 1, "{}", def.key);
         }

@@ -139,31 +139,62 @@ const button = (label) => later.main.querySelectorAll('button').find((b) => b.te
   await later.go('graphics');
   const line = later.main.querySelector('[data-option=graphics.vignette]');
   const box = line.querySelector('input');
+  // Nothing is written until "Apply", and what waits stays from page to page.
+  const bar = () => later.document.getElementById('apply-bar');
+  const press = async (label) => { await bar().querySelectorAll('button').find((b) => b.textContent === label).fire('click'); };
+  const apply = () => press(later.words.pro_apply[0]);
+  const written = asked('settings_change').length;
   box.checked = false;
   await box.fire('change');
+  assert.equal(asked('settings_change').length, written, 'only chosen');
+  await later.go('display');
+  assert.ok(bar().textContent.includes('1') && bar().className === 'shown');
+  await later.go('graphics');
+  assert.ok(later.main.querySelector('[data-option=graphics.vignette]').textContent.includes('was '), 'the value in force is said');
+  await press(later.words.pro_discard[0]);
+  assert.equal(bar().className, '');
+  const anew = later.main.querySelector('[data-option=graphics.vignette]').querySelector('input');
+  assert.ok(anew.checked, 'discarded');
+  anew.checked = false;
+  await anew.fire('change');
+  await apply();
   assert.deepEqual(asked('settings_change').at(-1), { changes: [{ id: 'graphics.vignette', value: 'off' }] });
   // Its default is no choice: the key leaves the file.
   const again = later.main.querySelector('[data-option=graphics.vignette]').querySelector('input');
   again.checked = true;
   await again.fire('change');
+  await apply();
   assert.deepEqual(asked('settings_change').at(-1), { changes: [{ id: 'graphics.vignette', value: null }] });
   // But an add-on's off is said: without its key one that is in the game folder comes back on.
   await later.go('settings');
   const addon = later.main.querySelector('[data-option=addons.ultimate_edition]').querySelector('input');
-  addon.checked = false;
+  addon.checked = true;
   await addon.fire('change');
+  await apply();
+  assert.deepEqual(asked('settings_change').at(-1), { changes: [{ id: 'addons.ultimate_edition', value: 'on' }] });
+  const off = later.main.querySelector('[data-option=addons.ultimate_edition]').querySelector('input');
+  off.checked = false;
+  await off.fire('change');
+  await apply();
   assert.deepEqual(asked('settings_change').at(-1), { changes: [{ id: 'addons.ultimate_edition', value: 'off' }] });
   const more = later.main.querySelector('[data-option=addons.extra_ids]').querySelector('input');
-  more.value = '';
+  more.value = '123';
   await more.fire('change');
+  await apply();
+  assert.deepEqual(asked('settings_change').at(-1), { changes: [{ id: 'addons.extra_ids', value: '123' }] });
+  const less = later.main.querySelector('[data-option=addons.extra_ids]').querySelector('input');
+  less.value = '';
+  await less.fire('change');
+  await apply();
   assert.deepEqual(asked('settings_change').at(-1), { changes: [{ id: 'addons.extra_ids', value: null }] });
   await later.go('graphics');
 
-  // Home has the DLSS 5 switch and the color fix, and each is saved as it is changed.
+  // Home has the DLSS 5 switch and the color fix, the fix saved as it is changed.
   await later.go('play');
   const nr = later.main.querySelectorAll('input').find((i) => i.getAttribute('data-focus') === 'graphics.dlss_nr' || i.dataset?.focus === 'graphics.dlss_nr');
   nr.checked = true;
   await nr.fire('change');
+  await apply();
   assert.deepEqual(asked('settings_change').at(-1), { changes: [{ id: 'graphics.dlss_nr', value: 'on' }] });
   const fix = later.main.querySelectorAll('input').find((i) => i.getAttribute('data-focus') === 'scuba-fix');
   fix.checked = false;
@@ -195,6 +226,7 @@ const button = (label) => later.main.querySelectorAll('button').find((b) => b.te
   const limit = later.main.querySelector('[data-option=display.frame_rate]').querySelector('input');
   limit.value = '5000';
   await limit.fire('change');
+  await apply();
   assert.deepEqual(asked('settings_change').at(-1), { changes: [{ id: 'display.frame_rate', value: '1000' }] });
 
   // The settings the engine played well with can be put back: from Diagnostics, and beside the notice of a crash.

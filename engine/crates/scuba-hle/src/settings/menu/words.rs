@@ -73,7 +73,13 @@ fn own_text(def: &OwnDef, part: &str, english: &'static str) -> &'static str {
     own::lookup(&format!("own.{}.{part}", def.key)).unwrap_or(english)
 }
 
+/// The name of `row`. What is being tried out is said by what it does, not in its name.
 pub(super) fn label(row: Row) -> &'static str {
+    let name = whole_label(row);
+    [" (Experimental)", " (Exp.)"].iter().find_map(|end| name.strip_suffix(end)).unwrap_or(name)
+}
+
+fn whole_label(row: Row) -> &'static str {
     match row {
         Row::Engine(id) => engine_text(id, "label").unwrap_or(id.spec().label),
         Row::Own(i) => own_text(&OWN[i], "label", OWN[i].label),

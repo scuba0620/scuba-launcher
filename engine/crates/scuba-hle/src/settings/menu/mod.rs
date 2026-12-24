@@ -3,9 +3,9 @@
 //! the shoulders, or by the mouse (`crate::modules::gameinput::menu` gives what is held at each of its polls). It
 //! takes the input while open and through release of the closing press. Drawn by `scuba_gpu::overlay::scuba`.
 //!
-//! A change is in force as soon as it is made, or saved for the next start where the engine reads the option only then.
-//! What can take the picture away and what sets many options at once is prepared first and applied on its own
-//! ([`rows::is_asked`], [`draft`]). Every change goes through the engine's own settings ([`held`]), which keep the file.
+//! A choice is prepared first, and nothing changes in the game until "Apply" (X on a pad, Space on the keyboard), which
+//! takes all of them together ([`draft`]). Every change goes through the engine's own settings ([`held`]), which keep
+//! the file.
 //!
 //! The focus is on the categories or in one of them ([`Menu::side`]): B or Escape goes from the rows to the categories,
 //! and from there out of the menu.
@@ -35,8 +35,8 @@ use scuba_ingame_ui::settings::value;
 use scuba_ingame_ui::{SettingId, When};
 use scuba_settings_core::own::OwnDef;
 
-use self::held::{Failure, Held};
-use self::rows::{PAGES, Page, Row, at_once, is_asked};
+use self::held::Held;
+use self::rows::{PAGES, Page, Row};
 use self::view::Shown;
 use self::words::{label, say, t};
 pub(crate) use self::words::option_name;
@@ -197,14 +197,6 @@ struct Repeat {
     times: u32,
 }
 
-/// A value that goes by while a direction is held.
-struct Late {
-    row: Row,
-    v: u16,
-    /// The value it had, where the ones that go by are already seen in the game.
-    was: Option<(SettingId, u16)>,
-}
-
 pub(super) struct Menu {
     held: Held,
     open: bool,
@@ -212,14 +204,8 @@ pub(super) struct Menu {
     /// Per page: the row the cursor is on and the first one shown.
     cursor: [usize; PAGES.len()],
     top: [usize; PAGES.len()],
-    /// The value being chosen on the selected row.
-    edit: Option<u16>,
-    /// The value it had, while the one being chosen is already seen in the game.
-    tried: Option<(SettingId, u16)>,
     /// The categories have the focus.
     side: bool,
-    /// What a direction held is changing: saved once it is let go, not at each step.
-    late: Option<Late>,
     rebind: Option<Rebind>,
     /// The actions held at the last poll.
     actions: u32,
@@ -258,10 +244,7 @@ impl Menu {
             page: Page::Quick,
             cursor: [0; PAGES.len()],
             top: [0; PAGES.len()],
-            edit: None,
-            tried: None,
             side: false,
-            late: None,
             rebind: None,
             actions: 0,
             repeat: None,
@@ -367,10 +350,6 @@ impl Menu {
             return self.hold_the_closing_press(poll);
         }
 
-        if self.late.is_some() && poll.held & (LEFT | RIGHT) == 0 {
-            self.settle();
-            self.show();
-        }
         let now = Instant::now();
         let act = pressed | self.repeated(poll.held, pressed, now);
         if act != 0 {
@@ -382,7 +361,7 @@ impl Menu {
             let back = draft::tick(self, now);
             let arrived = bench::arrived(self);
             if moved || back || arrived || due {
-                if due && self.edit.is_none() {
+                if due {
                     let rows = self.rows();
                     self.held.glance(&rows);
                 }
@@ -476,15 +455,10 @@ impl Menu {
         panel::hide_menu();
     }
 
-    /// Leaves what was being done on a row: a value being chosen, a key waited for.
+    /// Leaves what was being done on a row: a key waited for, a name typed.
     fn leave_row(&mut self) {
-        self.settle();
-        self.edit = None;
         self.rebind = None;
         self.bench.stop_typing();
-        if let Some((id, was)) = self.tried.take() {
-            let _ = self.held.preview(id, was);
-        }
     }
 
     fn forget_undo_of(&mut self, row: Row) {
@@ -500,10 +474,6 @@ impl Menu {
             return;
         }
         self.note = None;
-        if self.edit.is_some() {
-            self.act_on_edit(act);
-            return;
-        }
         if act & APPLY != 0 {
             draft::request_apply(self);
         } else if act & DISCARD != 0 {
@@ -539,9 +509,6 @@ impl Menu {
 
     /// Moves between the rows, the actions under them and the categories. `true` if it was one of these.
     fn navigate(&mut self, act: u32) -> bool {
-        if act & !(LEFT | RIGHT) != 0 {
-            self.settle();
-        }
         let last = self.rows().len().saturating_sub(1);
         let at = self.cursor().min(last);
         self.set_cursor(at);
@@ -578,149 +545,51 @@ impl Menu {
             Row::Medal(_) => {}
             Row::Tune(line) => optimize::act(self, line, CONFIRM),
             Row::Bench(line) => bench::act(self, line, CONFIRM),
-            _ if self.held.choices(row).len() == 2 => self.step_row(true),
+            // A level goes by the arrows alone.
+            _ if pages::is_level(row) => {}
             _ => {
+                // The next choice, and from the last one the first.
                 let choices = self.held.choices(row);
-                self.edit = draft::chosen(self, row).or(choices.first().copied());
+                let at = draft::chosen(self, row).and_then(|v| choices.iter().position(|c| *c == v));
+                if let Some(&v) = choices.get(at.map_or(0, |at| (at + 1) % choices.len().max(1))) {
+                    self.set(row, v);
+                }
             }
         }
     }
 
-    /// One step of the selected row's value, prepared or at once.
+    /// One step of the selected row's value along its choices.
     fn step_row(&mut self, forward: bool) {
         let Some(row) = self.selected() else { return };
         let way = if forward { RIGHT } else { LEFT };
         match row {
-            _ if self.edit.is_some() => return self.act_on_edit(way),
             Row::Tune(line) => return optimize::act(self, line, way),
             Row::Bench(line) => return bench::act(self, line, way),
             _ => {}
         }
         let to = draft::chosen(self, row);
         let Some(v) = self.next(row, to, forward) else { return };
-        if self.repeat.as_ref().is_some_and(|repeat| repeat.times > 0) && !is_asked(row) && self.held.lock(row).is_none() {
-            self.pass(row, v);
-        } else {
-            self.set(row, v);
-        }
-    }
-
-    /// `v` goes by on `row` while a direction is held: the file is written once, by [`Menu::settle`]. A level is seen in
-    /// the game meanwhile where the engine takes it at once.
-    fn pass(&mut self, row: Row, v: u16) {
-        let mut was = self.late.take().filter(|late| late.row == row).and_then(|late| late.was);
-        if let Row::Engine(id) = row
-            && self.seen_at_once(row, v)
-        {
-            was = was.or_else(|| self.held.value(row).map(|before| (id, before)));
-            let _ = self.held.preview(id, v);
-        }
-        self.late = Some(Late { row, v, was });
-    }
-
-    /// What went by last is the value wanted.
-    fn settle(&mut self) {
-        let Some(Late { row, v, was }) = self.late.take() else { return };
-        if let Some((id, before)) = was {
-            self.held.forget_preview(id, before);
-        }
         self.set(row, v);
     }
 
-    /// Whether the values of `row` are seen in the game as they go by.
-    fn seen_at_once(&self, row: Row, v: u16) -> bool {
-        pages::is_level(row) && !is_asked(row) && self.held.lock(row).is_none() && self.held.timing(row, v) == When::Now
-    }
-
-    /// Gives `row` the value `v`: in force now or from the next start on, or prepared.
+    /// Prepares `v` for `row`. What only changes what this menu lists is taken at once.
     fn set(&mut self, row: Row, v: u16) {
-        if at_once(row) {
+        if rows::of_this_menu(row) {
             draft::change(self, row, v);
-        } else if is_asked(row) {
-            draft::stage(self, row, v);
         } else {
-            draft::choose(self, row, v);
+            draft::stage(self, row, v);
         }
     }
 
-    /// The value next to `from`; a list of levels ends at its ends, the others go round.
+    /// The value next to `from`. The choices are shown side by side: right is the next one there, and the last is the end.
     fn next(&self, row: Row, from: Option<u16>, forward: bool) -> Option<u16> {
         let choices = self.held.choices(row);
-        let n = choices.len();
-        if n == 0 {
-            return None;
-        }
+        let last = choices.len().checked_sub(1)?;
         let Some(at) = from.and_then(|v| choices.iter().position(|c| *c == v)) else {
             return if forward { choices.first() } else { choices.last() }.copied();
         };
-        let by = self.stride(n);
-        let to = match (pages::is_level(row), forward) {
-            (true, true) => (at + by).min(n - 1),
-            (true, false) => at.saturating_sub(by),
-            (false, true) => (at + 1) % n,
-            (false, false) => (at + n - 1) % n,
-        };
-        choices.get(to).copied()
-    }
-
-    fn act_on_edit(&mut self, act: u32) {
-        let (Some(row), Some(now)) = (self.selected(), self.edit) else {
-            self.edit = None;
-            return;
-        };
-        if act & DIRECTIONS != 0 {
-            // Down goes on through the words of a list, up goes up a level.
-            let up_is_more = pages::is_level(row);
-            let forward = act & RIGHT != 0 || act & if up_is_more { UP } else { DOWN } != 0;
-            if let Some(v) = self.next(row, Some(now), forward) {
-                self.try_value(row, v);
-            }
-        } else if act & CONFIRM != 0 {
-            self.edit = None;
-            self.keep_tried(row, now);
-        } else if act & BACK != 0 {
-            self.leave_row();
-        }
-    }
-
-    /// Shows `v` as the value being chosen; a level the engine takes at once is seen in the game as it changes.
-    fn try_value(&mut self, row: Row, v: u16) {
-        self.edit = Some(v);
-        if let Row::Engine(id) = row
-            && (id == SettingId::FirstPersonFov || self.seen_at_once(row, v))
-        {
-            if self.tried.is_none() {
-                self.tried = self.held.value(row).map(|was| (id, was));
-            }
-            let _ = self.held.preview(id, v);
-        }
-    }
-
-    /// The value chosen is the one wanted.
-    fn keep_tried(&mut self, row: Row, v: u16) {
-        let tried = self.tried.take();
-        if row != Row::Engine(SettingId::FirstPersonFov) {
-            if let Some((id, was)) = tried {
-                self.held.forget_preview(id, was);
-            }
-            return self.set(row, v);
-        }
-        match self.held.apply(row, v) {
-            Ok(_) if !draft::on_disk() => self.note = Some(t("menu.note.not_saved").to_owned()),
-            Ok(_) => self.note = Some(say("menu.note.set", &[&label(row), &self.held.text(row, Some(v))])),
-            Err(why) => {
-                // Not kept in the file: the game goes back to what the file has.
-                if let Some((id, was)) = tried {
-                    let _ = self.held.preview(id, was);
-                }
-                self.note = Some(match why {
-                    Failure::NotSaved => t("menu.note.not_saved").to_owned(),
-                    Failure::Refused => say("menu.note.refused", &[&label(row)]),
-                });
-            }
-        }
-        self.watch.restart();
-        self.held.read();
+        let by = self.stride(choices.len());
+        choices.get(if forward { (at + by).min(last) } else { at.saturating_sub(by) }).copied()
     }
 
     // ---- A new key ---------------------------------------------------------------------

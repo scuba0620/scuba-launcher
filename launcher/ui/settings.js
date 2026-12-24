@@ -55,14 +55,6 @@ const OPTION_PAGES = {
 /** The page of an option none of the lists above names, by its group in the engine's table. */
 const GROUP_PAGE = { graphics: 'graphics', display: 'display', controls: 'controls', overlay: 'overlay', experimental: 'graphics', before_start: 'settings', advanced: 'graphics', achievements: 'achievements', monitor: 'overlay', game: 'settings', performance: 'performance', ray_tracing: 'graphics', controller: 'controls', picture: 'graphics', memory: 'performance' };
 
-/** The options of each page's first list, chosen together and applied with one press. */
-const QUICK_OPTIONS = {
-  graphics: ['scuba.picture_mode', 'graphics.texture_detail', 'scuba.ray_tracing', 'graphics.rt_ultra', 'graphics.view_distance', 'graphics.motion_blur'],
-  display: ['display.resolution', 'display.window_mode', 'display.frame_rate', 'display.vsync', 'display.hdr', 'scuba.ultrawide'],
-  nvidia: ['graphics.upscaler', 'graphics.upscaler_mode', 'graphics.sharpening', 'graphics.ray_reconstruction', 'graphics.latency_mode', 'graphics.fg_multiplier'],
-  performance: ['scuba.smooth_pacing', 'scuba.driving_detail', 'scuba.fps_mode', 'scuba.draw_scale', 'scuba.crowd_density', 'scuba.traffic_density', 'graphics.vram_limit'],
-};
-
 /** Whether there is something to choose: an option whose only choice is its default is not shown. */
 const offered = (row) => !(row.kind === 'choice' && row.choices.length < 2 && row.default !== '');
 
@@ -130,15 +122,70 @@ async function loadView(again) {
   if (again || !S.view) S.view = (await attempt('settings_view')) || null;
   return S.view;
 }
-/** Runs a command that answers the options as they are after it. */
+/** Runs a command that answers the options as they are after it. One that replaces many of them takes what waits away. */
 async function settingsDo(command, args) {
   const view = await attempt(command, args);
-  if (view) S.view = view;
+  if (view) {
+    S.view = view;
+    if (command !== 'settings_change') S.pending = {};
+  }
   await draw();
   return !!view;
 }
-// The default is said by taking the key out, but not an add-on's: without its key one found in the game folder is on.
-const setOption = (row, word) => settingsDo('settings_change', { changes: [{ id: row.id, value: word === row.default && !(row.section === 'addons' && row.kind === 'switch') ? null : word }] });
+// ---- what waits for "Apply" ----
+
+/** The choices made and not applied: option and value. They stay while one goes through the pages. */
+const waiting = () => Object.keys((S.pending ??= {}));
+/** The value an option shows: the one chosen, else the one in the file. */
+const chosenOf = (row) => S.pending?.[row.id] ?? row.value;
+/** Chooses `word` for an option; the value it has already takes the choice away. */
+async function setOption(row, word) {
+  if (word === row.value) delete (S.pending ??= {})[row.id];
+  else (S.pending ??= {})[row.id] = word;
+  await draw();
+}
+/** Writes the choices together. `false` if the file did not take them: they stay chosen. */
+async function applyPending(quiet) {
+  const ids = waiting();
+  if (!ids.length) return true;
+  // The default is said by taking the key out, but not an add-on's: without its key one found in the game folder is on.
+  const changes = ids.map((id) => {
+    const row = optionById(id);
+    const word = S.pending[id];
+    return { id, value: row && word === row.default && !(row.section === 'addons' && row.kind === 'switch') ? null : word };
+  });
+  const view = await attempt('settings_change', { changes });
+  if (!view) return false;
+  [S.view, S.pending] = [view, {}];
+  await draw();
+  if (!quiet) toast(say('applied'));
+  return true;
+}
+async function discardPending() {
+  S.pending = {};
+  await draw();
+}
+/** The bar over the foot of the page, there while something waits. */
+function applyBar() {
+  let bar = $('apply-bar');
+  if (!bar) {
+    bar = h('div', { id: 'apply-bar', role: 'status' });
+    document.body.append(bar);
+  }
+  const n = toml() ? waiting().length : 0;
+  bar.className = n ? 'shown' : '';
+  if (!n) return bar.replaceChildren();
+  const closed = !!S.view?.running;
+  bar.replaceChildren(h('span', null, say('opt_waiting', n)), btn(say('pro_discard'), discardPending, 'quiet'),
+    btn(say('pro_apply'), () => applyPending(), 'primary', { disabled: closed, title: closed ? say('opt_running') : 'Ctrl + Enter' }), h('kbd', null, 'Ctrl ↵'));
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || !e.ctrlKey || !waiting().length || S.view?.running || !$('modal').hidden) return;
+  e.preventDefault();
+  // What is being written in a box is a choice too.
+  document.activeElement?.blur?.();
+  setTimeout(applyPending, 0);
+});
 
 // ---- one option ----
 
@@ -201,23 +248,21 @@ function optionNotes(row) {
   return notes;
 }
 
-/** Until when a change waits: "" for one that is seen at once. */
-const optionWhen = (row) => (row.launcher_only || row.when === 'restart' ? 'opt_restart' : row.when === 'frame_reset' ? 'opt_reset' : '');
-
 function optionLine(row, extra) {
-  const control = optionControl(row, row.value, (word) => setOption(row, word));
+  const now = chosenOf(row);
+  const waits = now !== row.value;
+  const control = optionControl(row, now, (word) => setOption(row, word));
   const to = inner(control);
   to.setAttribute('aria-label', optionName(row));
   to.dataset.focus = row.id;
-  const when = optionWhen(row);
-  const name = h('div', { class: 'name' }, row.id.startsWith('scuba.pad_') ? wordOf(row, row.default) : optionName(row), when && [' ', h('span', { class: 'tag', title: say(`${when}_t`) }, say(when))],
+  const name = h('div', { class: 'name' }, row.id.startsWith('scuba.pad_') ? wordOf(row, row.default) : optionName(row), waits && [' ', h('span', { class: 'tag on' }, say('opt_was', wordOf(row, row.value)))],
     row.tier === 'experimental' && [' ', h('span', { class: 'tag warn' }, say('opt_experimental'))]);
   // What each button of the controller is for is said once, over all of them.
   const about = row.id.startsWith('scuba.pad_') || optionAbout(row) === `${optionName(row)}.` ? '' : optionAbout(row);
-  const line = h('div', { class: `opt o-line ${row.set ? 'set' : ''} ${row.idle || row.no_use ? 'idle' : ''}`, 'data-option': row.id },
+  const line = h('div', { class: `opt o-line ${waits ? 'waits' : ''} ${row.set ? 'set' : ''} ${row.idle || row.no_use ? 'idle' : ''}`, 'data-option': row.id },
     h('div', null, name, about && h('div', { class: 'hint' }, about),
       optionNotes(row).map(([text, warn]) => h('div', { class: `hint o-note ${warn ? 'warn-t' : ''}` }, text)), extra),
-    h('div', { class: 'o-control' }, control, row.set && h('button', { type: 'button', class: 'o-back', title: say('opt_back'), 'aria-label': `${say('opt_back')}: ${optionName(row)}`, onclick: () => settingsDo('settings_reset', { ids: [row.id], every: false }) }, '↺')));
+    h('div', { class: 'o-control' }, control, row.set && h('button', { type: 'button', class: 'o-back', title: say('opt_back'), 'aria-label': `${say('opt_back')}: ${optionName(row)}`, onclick: () => (row.value === row.default ? settingsDo('settings_reset', { ids: [row.id], every: false }) : setOption(row, row.default)) }, '↺')));
   line.search = plain(`${optionName(row)} ${row.label} ${row.id} ${optionAbout(row)}`);
   return line;
 }
@@ -242,7 +287,6 @@ function rawPanel(rows) {
 }
 
 const optionReset = (page) => btn(say('reset_page'), () => {
-  S.draft = null;
   return settingsDo('settings_reset', { ids: sectionsOf(page).flatMap(([, rows]) => rows.map((r) => r.id)), every: false });
 }, 'quiet', { disabled: S.view.running });
 
@@ -262,46 +306,6 @@ function optionNews(said) {
       v.outside.length > 12 && h('p', { class: 'note' }, say('opt_and_more', v.outside.length - 12)), h('div', { style: 'margin-top:12px' }, btn(say('ok'), () => settingsDo('settings_seen'))))];
 }
 
-// ---- the first list of a page ----
-
-/** The main options of a page, chosen together: nothing is written until "Apply". */
-function optionEditor(page) {
-  const draft = (S.draft ??= {});
-  const rows = QUICK_OPTIONS[page].map(optionById).filter(Boolean);
-  const note = h('div', { class: 'g-notes', 'aria-live': 'polite' });
-  const notes = () => {
-    const { width, height } = S.boot.screen;
-    const [w, y] = String(draft['display.resolution'] ?? optionById('display.resolution')?.value ?? '').split('x').map(Number);
-    note.textContent = page === 'display' && width && (w > width || y > height) ? say('pro_driver') : '';
-  };
-  const lines = rows.map((row) => {
-    const control = optionControl(row, draft[row.id] ?? row.value, (word) => {
-      if (word === row.value) delete draft[row.id];
-      else draft[row.id] = word;
-      notes();
-      ready();
-    }, true);
-    inner(control).setAttribute('aria-label', optionName(row));
-    return h('label', { class: 'g-row' }, h('span', null, optionName(row)), control);
-  });
-  const apply = async () => {
-    const changes = Object.entries(draft).map(([id, word]) => ({ id, value: word === optionById(id)?.default ? null : word }));
-    const view = changes.length ? await attempt('settings_change', { changes }) : S.view;
-    if (!view) return;
-    [S.view, S.draft] = [view, null];
-    await draw();
-    toast(say('done'));
-  };
-  // It lights up with the first change.
-  const press = btn(say('pro_apply'), apply, 'primary');
-  const ready = () => { press.disabled = !Object.keys(draft).length; };
-  notes();
-  ready();
-  if (press.disabled) S.draft = null;
-  return h('fieldset', { class: 'quick-rows', disabled: S.view.running, onchange: () => { S.draft = Object.keys(draft).length ? draft : null; } }, lines, note,
-    h('div', { class: 'g-actions' }, press, optionReset(page)));
-}
-
 // ---- pages ----
 
 const PAGES_TOML = {};
@@ -313,7 +317,7 @@ function noOptions(page) {
 const optionPage = (page, more = () => ({})) => async () => {
   if (!(await loadView())) return noOptions(page);
   const { before, below, end } = await more();
-  return [head(page), h('div', { class: 'stack' }, optionNews(page in QUICK_OPTIONS), before, optionPanelsOf(page, below), end)];
+  return [head(page), h('div', { class: 'stack' }, optionNews(), before, optionPanelsOf(page, below), end)];
 };
 
 /** What the card and the player's files make of the choices, as the engine will. */
@@ -330,7 +334,7 @@ const PICTURE_MODE = 'scuba.picture_mode';
 function picturePanel() {
   const row = optionById(PICTURE_MODE);
   if (!row) return null;
-  const cards = row.choices.filter((p) => p !== 'ps5-pro' || S.boot.pc.features.ray_tracing).map((p) => h('button', { type: 'button', class: 'card', 'data-focus': `picture-${p}`, disabled: S.view.running, 'aria-pressed': String(p === row.value), onclick: () => setOption(row, p) }, h('b', null, say(`p_${p}`)), h('span', null, say(`pd_${p}`))));
+  const cards = row.choices.filter((p) => p !== 'ps5-pro' || S.boot.pc.features.ray_tracing).map((p) => h('button', { type: 'button', class: 'card', 'data-focus': `picture-${p}`, disabled: S.view.running, 'aria-pressed': String(p === chosenOf(row)), onclick: () => setOption(row, p) }, h('b', null, say(`p_${p}`)), h('span', null, say(`pd_${p}`))));
   return panel(optionName(row), optionAbout(row), h('div', { class: 'cards', 'data-option': row.id }, cards));
 }
 
@@ -343,14 +347,14 @@ function suggestedPanel() {
     differs.length ? btn(say('apply'), async () => { if (await settingsDo('settings_change', { changes: s.settings.map(([id, value]) => ({ id, value })) })) toast(say('applied')); }, 'primary', { disabled: S.view.running }) : h('span', { class: 'tag on' }, say('opt_in_use')));
 }
 
-PAGES_TOML.graphics = optionPage('graphics', () => ({ before: [suggestedPanel(), picturePanel(), fsrProviderPanel(), optiScalerPanel()] }));
+PAGES_TOML.graphics = optionPage('graphics', () => ({ before: [suggestedPanel(), picturePanel()], end: [fsrProviderPanel(), optiScalerPanel()] }));
 PAGES_TOML.display = optionPage('display');
 PAGES_TOML.performance = optionPage('performance');
 PAGES_TOML.controls = optionPage('controls');
 PAGES_TOML.overlay = optionPage('overlay');
 PAGES_TOML.nvidia = optionPage('nvidia', async () => {
   const unlocker = await attempt('mfg_state');
-  return { before: [givesPanel(), capsPanel(), filesPanel()], below: { fg: unlockerRow(unlocker) }, end: [driverPanel(), xessPanel()] };
+  return { below: { fg: unlockerRow(unlocker) }, end: [livePanel(), fixPanel(), givesPanel(), capsPanel(), filesPanel(), driverPanel(), xessPanel()] };
 });
 
 PAGES_TOML.settings = async () => {

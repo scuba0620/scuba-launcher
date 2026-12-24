@@ -4,12 +4,11 @@
 //! one source (`crate::metrics`), the same the benchmark and the support
 //! report read.
 //!
-//! - compact: one strip, the title's rate and frame time, how busy the card
-//!   and the processors are, the card's memory against its budget and the RAM;
-//!   one group more while frames are generated, which names the generator
-//!   ("DLSS-G 2x") beside the frames shown; a short line under it for each
-//!   warning;
-//! - advanced: the rate, the frames' times as a line, the last minute's
+//! - compact: one strip, the frames that reach the screen first; then the
+//!   frame time or, while frames are generated, the title's own rate and how
+//!   many times it is shown; how busy the card is and its memory against its
+//!   budget; a short line under it for each warning;
+//! - advanced: the rate on the screen, the frames' times as a line, the last minute's
 //!   average, 1% low, P99 and stutters, the bars of the card, the processors
 //!   and the card's memory, the generator's figures, the warnings with what to
 //!   do about them;

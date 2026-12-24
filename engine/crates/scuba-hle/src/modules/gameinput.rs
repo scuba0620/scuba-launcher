@@ -137,6 +137,11 @@ pub fn shutdown() {
 }
 
 #[cfg(windows)]
+/// Whether a PlayStation pad is read now: the menu names its buttons then.
+pub(crate) fn playstation_pad() -> bool {
+    playstation::connected()
+}
+
 fn install_console_ctrl_handler() {
     static INSTALLED: std::sync::Once = std::sync::Once::new();
     #[link(name = "kernel32")]
