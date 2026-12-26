@@ -65,6 +65,10 @@ The background and the emblem of the window were made with OpenAI's image model 
   `store.rs`. The names, words and reasons of the options are those of its shared settings crate
   (`engine/crates/suspect-settings-core`), and some of their descriptions in `ui/options.js` are based on its texts.
 
+- The part of the DLSS 5 color fix that gives lamps and lit signs their brightness back (`keepLights` in
+  `addon/shaders.h`) follows `keep_lights` of Coroq 1.5.1 (GPL-3.0-or-later, Copyright (C) 2026 the Coroq contributors,
+  https://git.gtahub.st/InternalEXE/coroq), changed in December 2026 for this fix's own light scale and limits.
+
 ## Ideas and prior work
 
 - The Linux build (experimental, `launcher/src-tauri/src/{platform,linux,pcinfo_linux}.rs`, `launcher/linux/`) follows the

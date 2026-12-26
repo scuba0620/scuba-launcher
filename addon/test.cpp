@@ -48,5 +48,11 @@ int main(int c,char**v){
   double worst=0;int bad=0;std::vector<double> g;for(UINT y=0;y<H;y++)for(UINT x=0;x<W;x++)for(int k=0;k<4;k++){float s=src[(y*W+x)*4+k],o=unhalf(((uint16_t*)(m+y*pitch))[x*4+k]);if(!std::isfinite(o)||o<0){bad++;continue;}if(!std::isfinite(s)||s<=0)continue;if(k==3){if(fabs(o-.5)>.01)bad++;continue;}double r=o/s;if(s>0.01*scale)g.push_back(r),worst=std::max(worst,fabs(r-1));}
   std::sort(g.begin(),g.end());printf("mode seen: format %d width %d tone %.2f skin %.2f\n",(int)lv[2],(int)lv[3],lv[0],lv[1]);
   printf("output/original: p1 %.3f median %.3f p99 %.3f, largest difference %.4f, bad pixels %d\n",g[g.size()/100],g[g.size()/2],g[g.size()*99/100],worst,bad);
+  // BUCKETS=1: how much of its brightness, and of its dullest colour, each level of light keeps
+  if(getenv("BUCKETS")){std::vector<double> lum[16],hue[16];
+    for(UINT y=0;y<H;y++)for(UINT x=0;x<W;x++){float*a4=&src[(y*W+x)*4];uint16_t*b4=(uint16_t*)(m+y*pitch)+x*4;double ms=0,mo=0,least=1e9;bool ok=true;
+      for(int k=0;k<3;k++){double i=a4[k],o=unhalf(b4[k]);if(!std::isfinite(i)||i<=0)ok=false;ms=std::max(ms,i);mo=std::max(mo,o);if(i>0)least=std::min(least,o/i);}
+      if(!ok)continue;int n=std::min(15,std::max(0,(int)(log2(ms/scale/0.02)*1.0)));lum[n].push_back(mo/ms);hue[n].push_back(least);}
+    for(int n=0;n<16;n++)if(lum[n].size()>50){auto mid=[](std::vector<double>&v){std::sort(v.begin(),v.end());return v[v.size()/2];};printf("light %8.2f: keeps %.3f, dullest colour %.3f\n",0.02*pow(2,n),mid(lum[n]),mid(hue[n]));}}
   if(sd.Format==28){uint8_t*z;CHK(rs->Map(0,0,(void**)&z));double t=0;int cl=0,n=0;for(UINT y=0;y<sd.Height;y++)for(UINT x=0;x<sd.Width;x++)for(int k=0;k<3;k++){int w=z[y*sp+x*4+k];t+=w;cl+=w>=254;n++;}printf("picture DLSS 5 got: %ux%u, mean %.1f/255, clipped %.2f%%\n",(unsigned)sd.Width,sd.Height,t/n,100.*cl/n);}
 }

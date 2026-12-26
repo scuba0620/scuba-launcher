@@ -3,7 +3,7 @@ static const char* kShaderSource = R"HLSL(
 cbuffer C : register(b0) {
     uint2 fullSize; uint2 modelSize;
     float key; float rate; float strength; float maxGain;
-    uint reset; float minExposure; float maxExposure; uint pad;
+    uint reset; float minExposure; float maxExposure; float lights;
 };
 Texture2D<float4> Hdr : register(t0);
 Texture2D<float4> SdrIn : register(t1);
@@ -88,6 +88,14 @@ void main(uint3 id : SV_DispatchThreadID) {
 #endif
 
 #ifdef PASS_APPLY
+// Lamps, lit signs and beacons that DLSS 5 turned grey get their brightness and colour back (see launcher/NOTICE.md).
+// Nothing darker than LIT_FROM in the picture DLSS 5 was shown is touched, and nothing is ever made darker.
+static const float LIT_FROM = 0.80, LIT_FULL = 0.95;
+float3 keepLights(float3 before, float3 result) {
+    float3 least = before * (lights * smoothstep(LIT_FROM, LIT_FULL, enc1(min(peak(before), 1.0))));
+    float3 part = result < least ? (least - result) / max(before - result, 1e-6) : 0.0;
+    return lerp(result, before, saturate(peak(part)));
+}
 [numthreads(8, 8, 1)]
 void main(uint3 id : SV_DispatchThreadID) {
     if (id.x >= fullSize.x || id.y >= fullSize.y) return;
@@ -111,6 +119,7 @@ void main(uint3 id : SV_DispatchThreadID) {
     float was = luma(t) + 0.004, is = luma(moved) + 0.004;
     float gain = is / was;
     moved *= clamp(gain, 1.0 / maxGain, maxGain) / gain;
+    if (lights > 0.0) moved = keepLights(t, moved);
     float3 result = moved / (s * exposure);
     Target[id.xy] = float4(clean(result), original.a);
 }

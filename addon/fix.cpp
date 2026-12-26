@@ -41,7 +41,7 @@ static void say(const char* f, ...) {
 }
 
 struct Options {
-    bool enabled = true, exact = false; float scale = 1.0f, key = 0.18f, strength = 1.0f, maxGain = 2.5f, rate = 0.06f;
+    bool enabled = true, exact = false; float scale = 1.0f, key = 0.18f, strength = 1.0f, maxGain = 2.5f, rate = 0.06f, lights = 0.95f;
     int toggleKey = VK_F7; bool sound = true;
     int style = 0; float intensity = 1, structure = 1, tone = 0, skin = -1;
 };
@@ -67,6 +67,7 @@ static void readOptions(bool first) {
     o.key = iniNumber(L"brightness", d.key, 0.03f, 0.6f);
     o.strength = iniNumber(L"strength", d.strength, 0, 1);
     o.maxGain = iniNumber(L"max_change", d.maxGain, 1, 8);
+    o.lights = iniNumber(L"keep_lights", 1, 0, 1) >= 0.5f ? d.lights : 0;
     int fkey = (int)iniNumber(L"toggle_key", 7, 0, 24);
     o.toggleKey = fkey ? VK_F1 + fkey - 1 : 0;
     o.sound = iniNumber(L"toggle_sound", 1, 0, 1) >= 0.5f;
@@ -77,8 +78,8 @@ static void readOptions(bool first) {
     o.skin = iniNumber(L"skin", d.skin, -1, 1);
     opt = o;
     keyOff = false;
-    say("settings: enabled=%d resolution=%.2f brightness=%.2f strength=%.2f max_change=%.1f own=%d style=%d intensity=%.2f structure=%.2f tone=%.2f skin=%.2f",
-        o.enabled, o.scale, o.key, o.strength, o.maxGain, o.exact, o.style, o.intensity, o.structure, o.tone, o.skin);
+    say("settings: enabled=%d resolution=%.2f brightness=%.2f strength=%.2f max_change=%.1f keep_lights=%d own=%d style=%d intensity=%.2f structure=%.2f tone=%.2f skin=%.2f",
+        o.enabled, o.scale, o.key, o.strength, o.maxGain, o.lights > 0, o.exact, o.style, o.intensity, o.structure, o.tone, o.skin);
 }
 
 // ---- NGX parameter maps: vtable slots, as the engine's dlss.rs finds them ----
@@ -114,7 +115,7 @@ static bool findSlots() {
 }
 
 // ---- D3D12 objects ----
-struct Constants { uint32_t full[2], model[2]; float key, rate, strength, maxGain; uint32_t reset; float minExp, maxExp; uint32_t pad; };
+struct Constants { uint32_t full[2], model[2]; float key, rate, strength, maxGain; uint32_t reset; float minExp, maxExp, lights; };
 static_assert(sizeof(Constants) == 48, "constants");
 static ID3D12Device* device; static ID3D12RootSignature* root; static ID3D12PipelineState *psoMeter, *psoEncode, *psoApply, *psoCopy;
 static ID3D12DescriptorHeap* heap; static UINT step; static ID3D12Resource* meter;
@@ -307,7 +308,7 @@ static uint32_t hookEval(void* listp, const void* handle, const void* params, co
     srv(3, color, cd.Format); srv(4, on ? sdrIn : nullptr, sdr); srv(5, on ? nrOut : nullptr, sdr); // after it
     uav(6, on ? sdrIn : nullptr, sdr); uav(7, output, od.Format);
 
-    Constants k = {{(uint32_t)cd.Width, cd.Height}, {m.w, m.h}, opt.key, opt.rate, opt.strength, opt.maxGain, freshMeter ? 1u : 0u, 1e-3f, 1e3f, 0};
+    Constants k = {{(uint32_t)cd.Width, cd.Height}, {m.w, m.h}, opt.key, opt.rate, opt.strength, opt.maxGain, freshMeter ? 1u : 0u, 1e-3f, 1e3f, opt.lights};
     auto bind = [&](UINT s, UINT u) {
         l->SetDescriptorHeaps(1, &heap); l->SetComputeRootSignature(root);
         l->SetComputeRoot32BitConstants(0, 12, &k, 0);
