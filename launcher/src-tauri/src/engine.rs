@@ -1576,7 +1576,7 @@ mod tests {
     /// Later than every release and beta before it, its own beta included.
     #[test]
     fn the_shown_version_is_the_packages() {
-        assert_eq!((crate::LABEL, crate::VERSION), ("v2.1.12", "2.1.12"));
+        assert_eq!((crate::LABEL, crate::VERSION), ("v2.1.13", "2.1.13"));
         for earlier in ["1.1.0", "1.2.0", "1.2.1-beta.2.1", "1.2.1", "1.2.0-beta", "1.2.0-beta.9", "1.2.0-beta.9.1", "2.0.0-beta"] {
             assert!(version_key(crate::VERSION) > version_key(earlier));
         }

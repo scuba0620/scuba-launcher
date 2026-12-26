@@ -4,7 +4,7 @@
 'use strict';
 
 /** This program's own version; S.boot.version is that of the release it is made from. */
-const SCUBA = '2.1.12';
+const SCUBA = '2.1.13';
 
 const SIDE = [
   [null, ['play']],
@@ -209,6 +209,7 @@ function engineBuilt() {
 }
 
 const NEWS = [
+  ['2.1.13', 'December 2026', ['With DLSS 5 on, lamps and lit signs keep their brightness and color at night', 'F2 now switches DLSS 5 off and on in the game. F7 is only first person']],
   ['2.1.12', 'December 2026', ['Changes wait until you press Apply, in the game menu and in the launcher', 'Every option shows its other choices side by side', 'The FPS counter starts with the frames you see, after frame generation']],
   ['2.1.11', 'December 2026', ['The built-in mod menu is gone. Your own mods stay as they are']],
   ['2.1.10', 'December 2026', ['Fixed flickering grain, like static, in some interiors with Ray Reconstruction on']],

@@ -2,6 +2,16 @@
 
 Notable changes in each version. The launcher and the engine have their own version numbers, because an update to one often leaves the other as it is.
 
+## 2.1.13 - 2026-12-25
+
+The engine is still 2.0.8.
+
+### Fixed
+- With DLSS 5 on, lamps and lit signs could come out dull and grey, mostly at night. The DLSS 5 color fix now gives them their brightness and color back. `keep_lights=0` in `scuba-dlss5.ini`, in the mods folder, leaves them as they were.
+
+### Changed
+- F2 switches DLSS 5 off and on in the game. It was F7, which also changes to first person. A key you chose yourself stays.
+
 ## 2.1.12 - 2026-12-23
 
 Includes engine 2.0.8.
