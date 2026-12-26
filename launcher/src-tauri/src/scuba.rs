@@ -32,10 +32,18 @@ pub fn settle_fix(home: &Home, on: bool) -> Result<(), String> {
         home::write_atomic(&dll, DLL)?;
     }
     let ini = dir.join(FIX_INI);
-    if !ini.exists() {
+    // Settings nobody changed since 2.1.12 or before are made new: their key, F7, was also the first person view's.
+    if !ini.exists() || std::fs::read_to_string(&ini).is_ok_and(|text| former(&text)) {
         home::write_atomic(&ini, INI)?;
     }
     Ok(())
+}
+
+/// Whether the color fix's settings are still those Scuba wrote up to 2.1.12.
+fn former(text: &str) -> bool {
+    let mut set: Vec<&str> = text.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with(';')).collect();
+    set.sort_unstable();
+    set == ["[dlss5]", "brightness=0.18", "enabled=1", "max_change=2.5", "strength=1.0", "toggle_key=7", "toggle_sound=1"]
 }
 
 /// The variables Scuba gives a start with mods.
@@ -277,6 +285,13 @@ mod tests {
         std::fs::write(home.mods().join(FIX_INI), "mine").unwrap();
         settle_fix(home, true).unwrap();
         assert_eq!(std::fs::read(home.mods().join(FIX_INI)).unwrap(), b"mine");
+        let old = "; old\r\n[dlss5]\r\nenabled=1\r\ntoggle_key=7\r\ntoggle_sound=1\r\nbrightness=0.18\r\nstrength=1.0\r\nmax_change=2.5\r\n";
+        for (text, renewed) in [(old.to_string(), true), (old.replace("0.18", "0.25"), false), (old.replace("key=7", "key=9"), false)] {
+            std::fs::write(home.mods().join(FIX_INI), &text).unwrap();
+            settle_fix(home, true).unwrap();
+            let now = std::fs::read(home.mods().join(FIX_INI)).unwrap();
+            assert_eq!(now, if renewed { INI } else { text.as_bytes() }, "{text}");
+        }
         settle_fix(home, false).unwrap();
         assert!(!home.mods().join(FIX_DLL).exists() && home.mods().join(FIX_INI).exists());
         assert_eq!(fix_said(home), "");

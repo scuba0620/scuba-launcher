@@ -78,7 +78,7 @@ Windows may show a "Windows protected your PC" message, because the program does
 |---|---|
 | **F10** | Settings menu |
 | **F9** | Performance monitor: each press shows the next size |
-| **F7** | DLSS 5 on or off, for comparing |
+| **F2** | DLSS 5 on or off, for comparing |
 | **Insert** | Mod menu, when it is turned on |
 
 ## Questions

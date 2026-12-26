@@ -42,7 +42,7 @@ static void say(const char* f, ...) {
 
 struct Options {
     bool enabled = true, exact = false; float scale = 1.0f, key = 0.18f, strength = 1.0f, maxGain = 2.5f, rate = 0.06f, lights = 0.95f;
-    int toggleKey = VK_F7; bool sound = true;
+    int toggleKey = VK_F2; bool sound = true;
     int style = 0; float intensity = 1, structure = 1, tone = 0, skin = -1;
 };
 static Options opt;
@@ -68,7 +68,7 @@ static void readOptions(bool first) {
     o.strength = iniNumber(L"strength", d.strength, 0, 1);
     o.maxGain = iniNumber(L"max_change", d.maxGain, 1, 8);
     o.lights = iniNumber(L"keep_lights", 1, 0, 1) >= 0.5f ? d.lights : 0;
-    int fkey = (int)iniNumber(L"toggle_key", 7, 0, 24);
+    int fkey = (int)iniNumber(L"toggle_key", 2, 0, 24);
     o.toggleKey = fkey ? VK_F1 + fkey - 1 : 0;
     o.sound = iniNumber(L"toggle_sound", 1, 0, 1) >= 0.5f;
     o.style = (int)iniNumber(L"style", 0, 0, 2);

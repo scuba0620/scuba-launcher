@@ -36,7 +36,7 @@ int main(int c,char**v){
   void*P=0,*hnd=0;al(&P);auto vt=*(void***)P;auto su=(void(*)(void*,const char*,unsigned))vt[4];auto sr=(void(*)(void*,const char*,void*))vt[1];auto sf=(void(*)(void*,const char*,float))vt[6];
   su(P,"DLSSNR.Width",W);su(P,"DLSSNR.Height",H);printf("create %08x\n",cr(l,18,P,&hnd));
   for(int i=0;i<N;i++){
-    if(getenv("PRESS")&&*getenv("PRESS")){int a=atoi(getenv("PRESS"));if(i==a||i==a+4){HWND w=CreateWindowA("STATIC","t",WS_VISIBLE|WS_POPUP,0,0,50,50,0,0,0,0);SetForegroundWindow(w);keybd_event(VK_F7,0,0,0);Sleep(60);}if(i==a+1||i==a+5){keybd_event(VK_F7,0,KEYEVENTF_KEYUP,0);Sleep(60);}}
+    if(getenv("PRESS")&&*getenv("PRESS")){int a=atoi(getenv("PRESS"));if(i==a||i==a+4){HWND w=CreateWindowA("STATIC","t",WS_VISIBLE|WS_POPUP,0,0,50,50,0,0,0,0);SetForegroundWindow(w);keybd_event(VK_F2,0,0,0);Sleep(60);}if(i==a+1||i==a+5){keybd_event(VK_F2,0,KEYEVENTF_KEYUP,0);Sleep(60);}}
     if(i){mv(col,SR,CD);mv(out,UA,CD);}
     auto a=loc(up,DXGI_FORMAT_R16G16B16A16_FLOAT,W,H,pitch),b=loc(col,(DXGI_FORMAT)0,0,0,0),o=loc(out,(DXGI_FORMAT)0,0,0,0);l->CopyTextureRegion(&b,0,0,0,&a,0);if(!getenv("GARBAGE"))l->CopyTextureRegion(&o,0,0,0,&a,0);mv(col,CD,SR);mv(out,CD,UA);
     sr(P,"DLSSNR.Color",col);sr(P,"DLSSNR.Output",out);for(auto s:{"Color","Output"}){char k[64];sprintf(k,"DLSSNR.%sSubrectWidth",s);su(P,k,W);sprintf(k,"DLSSNR.%sSubrectHeight",s);su(P,k,H);}sf(P,"DLSSNR.LocalToneStrength",.5f);

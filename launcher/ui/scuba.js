@@ -122,7 +122,7 @@ function fixPanel() {
   if (!s) return null;
   return panel('DLSS 5 color fix', null,
     h('div', { class: 'opt' }, h('div', null, h('div', { class: 'name' }, 'Correct the brightness before DLSS 5'),
-      h('div', { class: 'hint' }, 'Without this, the engine gives DLSS 5 a picture with no exposure and the colors come out wrong. In the game, F7 switches DLSS 5 off and on so you can compare.')), fixSwitch()),
+      h('div', { class: 'hint' }, 'Without this, the engine gives DLSS 5 a picture with no exposure and the colors come out wrong. In the game, F2 switches DLSS 5 off and on so you can compare.')), fixSwitch()),
     h('p', { class: `note ${s.fix_said === 'failed' ? 'warn-t' : ''}` }, FIX_SAID[s.fix_said]));
 }
 
