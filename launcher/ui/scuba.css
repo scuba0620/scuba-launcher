@@ -195,3 +195,11 @@ td > bdi:has(+ .tag) { margin-inline-end:8px; }
 .home-play .second .play::after { display: none; }
 .home-play > .checks:empty { display: none; }
 .vu-card .btn { align-self: flex-start; }
+
+/* The three starts */
+.starts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.starts .card { display: flex; flex-direction: column; justify-content: flex-start; padding: 16px 18px; }
+.first-start { padding: 60px 37px 6px; }
+.starts .card b { font-size: 1.1rem; }
+.starts .card small { display: block; margin-top: auto; padding-top: 10px; color: var(--accent); font-size: .85rem; }
+@media (max-width: 760px) { .starts { grid-template-columns: 1fr; } }

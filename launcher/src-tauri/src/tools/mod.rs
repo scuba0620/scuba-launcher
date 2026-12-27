@@ -188,6 +188,19 @@ pub async fn mfg_install(path: String) -> Answer<mfg::Done> {
     .await
 }
 
+/// Gets the version of the unlocker that was checked from its maker's releases and uses it. Only for the cards that
+/// need it: the engine does the same by itself on RTX 40.
+#[tauri::command]
+pub async fn mfg_download() -> Answer<mfg::Done> {
+    if !matches!(arch(), crate::gpu::Arch::Turing | crate::gpu::Arch::Ampere) {
+        return Err("mfg_not_needed".into());
+    }
+    let zip = mfg::download(&Home::find()?).await?;
+    let done = mfg_install(zip.display().to_string()).await;
+    let _ = std::fs::remove_file(zip);
+    done
+}
+
 #[tauri::command]
 pub async fn mfg_remove() -> Answer<mfg::Done> {
     change(|home| {

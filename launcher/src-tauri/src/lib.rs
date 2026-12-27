@@ -1553,6 +1553,7 @@ pub fn run() {
             tools::settings_file_show,
             tools::mfg_state,
             tools::mfg_install,
+            tools::mfg_download,
             tools::mfg_remove,
             ready
         ])

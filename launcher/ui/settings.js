@@ -338,16 +338,7 @@ function picturePanel() {
   return panel(optionName(row), optionAbout(row), h('div', { class: 'cards', 'data-option': row.id }, cards));
 }
 
-function suggestedPanel() {
-  const s = S.boot.suggestion;
-  if (!S.boot.pc.card || !s.settings?.length) return null;
-  const differs = s.settings.filter(([id, word]) => optionById(id) && optionById(id).value !== word);
-  const list = (differs.length ? differs : s.settings).map(([id, word]) => `${nameOf(id)}: ${optionById(id) ? wordOf(optionById(id), word) : word}`).join(' · ');
-  return h('section', { class: 'panel spread' }, h('div', null, h('h2', null, say('suggested', s.tier)), h('p', { class: 'sub' }, list), h('p', { class: 'note', style: 'margin-top:4px' }, say('suggested_sub'))),
-    differs.length ? btn(say('apply'), async () => { if (await settingsDo('settings_change', { changes: s.settings.map(([id, value]) => ({ id, value })) })) toast(say('applied')); }, 'primary', { disabled: S.view.running }) : h('span', { class: 'tag on' }, say('opt_in_use')));
-}
-
-PAGES_TOML.graphics = optionPage('graphics', () => ({ before: [suggestedPanel(), picturePanel()], end: [fsrProviderPanel(), optiScalerPanel()] }));
+PAGES_TOML.graphics = optionPage('graphics', () => ({ before: [startPanel(), picturePanel()], end: [fsrProviderPanel(), optiScalerPanel()] }));
 PAGES_TOML.display = optionPage('display');
 PAGES_TOML.performance = optionPage('performance');
 PAGES_TOML.controls = optionPage('controls');

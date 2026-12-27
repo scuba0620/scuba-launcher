@@ -80,6 +80,49 @@ pub struct Suggestion {
     /// The same for an engine with `scuba.toml`: options by id with their words (`settings.rs`), the console among
     /// them.
     pub settings: Vec<(String, &'static str)>,
+    /// The three starts the window offers, from the fastest to the best looking; empty without a card.
+    pub starts: Vec<Start>,
+}
+
+/// One of the three starts: whole sets of the same options, so that one takes the place of another.
+#[derive(Debug, Serialize, PartialEq, Clone)]
+pub struct Start {
+    pub key: &'static str,
+    pub settings: Vec<(String, &'static str)>,
+}
+
+/// The starts for `machine`: the profiles of the game menu, with NVIDIA's frame generation at 2x on the cards that
+/// have it of their own, and with what the sessions played with Scuba say on top. At 4K an RTX 5070 Ti drew about 27
+/// frames a second at DLSS Balanced and 35 at Performance: a slower card is not asked for more than Performance there,
+/// nor one of its speed for more than Balanced.
+fn starts(machine: &Machine, f: &crate::gpu::Features, tier: u32, speed: u8, picture: &'static str) -> Vec<Start> {
+    let strong = tier >= 12 && speed >= 3;
+    [("smooth", Preference::Performance), ("balanced", Preference::Balanced), ("best", Preference::Quality)]
+        .map(|(key, preference)| {
+            let best = key == "best";
+            let mut set: Vec<(String, &'static str)> = Vec::new();
+            for a in adaptive::plan(machine, preference).advice {
+                let value = match a.key {
+                    "ray_tracing" if !f.ray_tracing => continue,
+                    "latency_mode" if !f.reflex => continue,
+                    "fg_multiplier" => continue,
+                    "upscaler" if !f.dlss => "fsr",
+                    "upscaler_mode" if machine.height > 1600 && speed <= 3 => "perf",
+                    "upscaler_mode" if machine.height > 1600 && speed == 4 && a.value != "perf" => "balanced",
+                    "ray_tracing" if best && strong && a.value == "off" => "lite",
+                    _ => a.value,
+                };
+                set.push((format!("{}.{}", a.section, a.key), value));
+            }
+            if f.ray_reconstruction {
+                set.push(("graphics.ray_reconstruction".into(), if best && strong { "on" } else { "off" }));
+            }
+            // It takes memory of its own: not on a card with little of it.
+            set.push(("graphics.fg_multiplier".into(), if f.frame_generation >= 2 && tier >= 8 { "2x" } else { "off" }));
+            set.push(("meta.console".into(), picture));
+            Start { key, settings: set }
+        })
+        .into()
 }
 
 /// A recommendation as the engines up to 2.0.0-beta name it.
@@ -121,7 +164,8 @@ pub fn suggestion(pc: &Pc, output: Option<&str>) -> Suggestion {
     let picture = if tier >= 12 && speed.unwrap_or(3) >= 3 { "series-x" } else { "series-s" };
     let options = advice.iter().map(|a| former(a.key, a.value)).filter(|(k, v)| crate::options::known(k, v)).collect();
     let settings = advice.iter().map(|a| (format!("{}.{}", a.section, a.key), a.value)).chain([("meta.console".to_string(), picture)]).collect();
-    Suggestion { tier, picture, options, settings }
+    let starts = if pc.card.is_some() { starts(&machine, f, tier, speed.unwrap_or(3), picture) } else { Vec::new() };
+    Suggestion { tier, picture, options, settings, starts }
 }
 
 /// How a session's peak use stands against its budget, in percent: "ok", "tight" (90 and over:
@@ -239,6 +283,35 @@ mod tests {
             assert_eq!(s.settings.iter().any(|(id, _)| id == "scuba.ray_tracing"), arch.rtx(), "{name}");
             assert!(s.settings.len() >= s.options.len());
         }
+    }
+
+    #[test]
+    fn the_three_starts_are_for_the_card_and_take_each_others_place() {
+        let cards = [("GTX 1650", 3962, Arch::TuringGtx), ("RTX 2060", 6144, Arch::Turing), ("RTX 3070", 8018, Arch::Ampere), ("RTX 4060 Laptop GPU", 8018, Arch::Ada), ("RTX 4070", 12_282, Arch::Ada), ("RTX 5070 Ti", 16_048, Arch::Blackwell), ("RTX 5090", 32_607, Arch::Blackwell)];
+        for (name, mb, arch) in cards {
+            for size in ["1920x1080", "2560x1440", "3840x2160"] {
+                let starts = suggestion(&pc(name, mb, arch), Some(size)).starts;
+                assert_eq!(starts.iter().map(|s| s.key).collect::<Vec<_>>(), ["smooth", "balanced", "best"]);
+                let ids = |s: &Start| s.settings.iter().map(|(id, _)| id.clone()).collect::<Vec<_>>();
+                assert!(starts.iter().all(|s| ids(s) == ids(&starts[0])), "{name}: the same options in each");
+                for (id, value) in starts.iter().flat_map(|s| &s.settings) {
+                    let def = crate::settings::find(id).unwrap_or_else(|| panic!("{id}"));
+                    assert_eq!(def.value(value).and_then(|v| def.word(&v)).as_deref(), Some(*value), "{name}: {id}");
+                }
+            }
+        }
+        let of = |name, mb, arch, size, n: usize, id: &str| suggestion(&pc(name, mb, arch), Some(size)).starts[n].settings.iter().find(|s| s.0 == id).map(|s| s.1);
+        let mine = |size, n, id| of("RTX 4070", 12_282, Arch::Ada, size, n, id);
+        for n in 0..3 {
+            assert_eq!(mine("3840x2160", n, "graphics.upscaler_mode"), Some("perf"), "4K is Performance on this card");
+            assert_eq!(mine("2560x1440", n, "graphics.fg_multiplier"), Some("2x"));
+            assert_eq!(of("RTX 3070", 8018, Arch::Ampere, "2560x1440", n, "graphics.fg_multiplier"), Some("off"), "NVIDIA's own is not there");
+        }
+        assert_eq!([0, 1, 2].map(|n| mine("2560x1440", n, "graphics.upscaler_mode").unwrap()), ["perf", "balanced", "quality"]);
+        assert_eq!([0, 1, 2].map(|n| mine("2560x1440", n, "graphics.ray_reconstruction").unwrap()), ["off", "off", "on"]);
+        assert_eq!(of("RTX 5070 Ti", 16_048, Arch::Blackwell, "3840x2160", 2, "graphics.upscaler_mode"), Some("balanced"));
+        assert_eq!(of("GTX 1650", 3962, Arch::TuringGtx, "1920x1080", 2, "graphics.ray_reconstruction"), None);
+        assert!(suggestion(&Pc::default(), None).starts.is_empty());
     }
 
     /// Community case 1: RTX 3060 Laptop 6 GB, 5491 MB used over a budget of 5155 (106%), guard off.

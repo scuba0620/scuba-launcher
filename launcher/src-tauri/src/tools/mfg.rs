@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The player's own MFG Unlocker (dashdogy's, MIT licence, unofficial). It comes from a file the player
-//! downloaded and chose, a DLL or a ZIP with it, of which a copy is kept in `launcher\mfg-unlocker`; nothing
-//! is downloaded here. That copy is the one of the settings (`Config::mfg_unlocker`), whatever engine plays: a
+//! downloaded and chose, a DLL or a ZIP with it, or from [`download`], which gets the one version checked here
+//! from its maker's own releases when the player asks. A copy is kept in `launcher\mfg-unlocker`. That copy is the one of the settings (`Config::mfg_unlocker`), whatever engine plays: a
 //! start hands its path to the engines up to 2.0.0-beta (`unlocker.rs`) and puts it in the `mfg\` folder of a
 //! later one (`toml_start.rs`), where alone that engine sees it. Ported from `mfg_unlocker.rs` and
 //! `mods\pe.rs` of the launcher that came with the engine (GPL-3.0-or-later).
@@ -18,6 +18,21 @@ const KEPT: &str = "mfg-unlocker";
 const MOST_BYTES: u64 = 64 << 20;
 /// The published versions known by their DLL's SHA-256.
 const RELEASES: [(&str, &str); 1] = [("ae31d1d40ad47c017e7a61c94b40ee828475ebc544bf4a84711c70b7fa46db7c", "1.7.3")];
+
+/// The version [`download`] gets, from its maker's releases: its ZIP. What is in it must be [`RELEASES`]' DLL.
+const ZIP_URL: &str = "https://github.com/dashdogy/MFG-Unlocker/releases/download/v1.7.3/MFGUnlocker-v1.7.3.zip";
+const ZIP_BYTES: u64 = 5_365_303;
+const ZIP_SHA256: &str = "004a22747fd00aa0ea906b5d9a6f2f7ef35578631b7f3849da73cba811cd1222";
+
+/// Downloads that ZIP into the downloads folder. It is refused unless it is the very file that was checked.
+pub async fn download(home: &Home) -> Result<PathBuf, String> {
+    let release = crate::update::Release { url: ZIP_URL.into(), size: ZIP_BYTES, sha256: ZIP_SHA256.into(), ..Default::default() };
+    let done = crate::update::download(home, &release, &|_, _| ()).await?;
+    // `install` goes by the name.
+    let zip = done.with_file_name("MFGUnlocker.zip");
+    std::fs::rename(&done, &zip).map_err(|e| format!("mfg_write:{e}"))?;
+    Ok(zip)
+}
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
 pub struct Dll {

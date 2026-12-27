@@ -93,7 +93,7 @@ window.OPTION_TEXT = {
   'graphics.rt_gi_ultra': ['Iluminación global ultra', 'Better bounced light in shade and interiors. Costs GPU time and graphics memory.', 'Mejor luz indirecta en sombras e interiores. Cuesta tiempo de GPU y memoria gráfica.'],
   'graphics.rr_raw': ['Reflejos sin filtro', 'Raw reflections go straight to Ray Reconstruction. It turns on DLSS, Ray Reconstruction and at least the crisp ray tracing.', 'Los reflejos van sin filtrar a Ray Reconstruction. Activa DLSS, Ray Reconstruction y, como mínimo, el trazado de rayos nítido.'],
   'graphics.frame_warp_with_fg': ['Frame Warp con generación', 'Keeps Frame Warp on while frames are generated.', 'Mantiene Frame Warp mientras se generan fotogramas.'],
-  'graphics.mfg_unlocker': ['MFG Unlocker', 'Uses the MFG Unlocker when it is there. The file is chosen in NVIDIA settings.', 'Usa el MFG Unlocker si está. El archivo se elige en Ajustes NVIDIA.'],
+  'graphics.mfg_unlocker': ['MFG Unlocker', 'Lets frame generation go past NVIDIA’s limit for your card. Built in for RTX 40; RTX 20 and 30 need the file below.', 'Permite pasar del límite de NVIDIA para tu tarjeta. Integrado en las RTX 40; las RTX 20 y 30 necesitan el archivo de abajo.'],
   'controls.first_person_fov': ['Campo de visión en primera persona', 'Horizontal degrees at 16:9 (game version 1.0.2.1). 0: the game’s own.', 'Grados horizontales a 16:9 (versión 1.0.2.1 del juego). 0: el del juego.'],
   'graphics.weather_fix': ['Arreglo del clima por estación', 'Fixes seasonal weather and leaves the story’s alone.', 'Corrige el clima de cada estación y respeta el de la historia.'],
   'graphics.rain_fix': ['Arreglo de la lluvia', 'Brings back the rain outside missions.', 'Recupera la lluvia fuera de las misiones.'],

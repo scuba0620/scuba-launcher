@@ -86,6 +86,38 @@ function divePanel(session, curve) {
     curve?.length > 1 ? diveProfile(curve) : h('p', { class: 'note' }, 'This session has no frame times. Sessions shorter than a minute may not record them.'));
 }
 
+// ---- the three starts ----
+
+const STARTS = { smooth: ['Smooth', 'The most FPS. A softer picture.'], balanced: ['Balanced', 'Good FPS and a good picture.'], best: ['Best picture', 'The sharpest picture and better light. Fewer FPS.'] };
+/** Whole settings for this card (`vram.rs`). A choice waits for "Apply" like any other, and Play applies it first. */
+function startPanel(first) {
+  const starts = S.boot.suggestion.starts;
+  if (!starts?.length || !S.view) return null;
+  const known = (s) => s.settings.map(([id, word]) => [optionById(id), word]).filter(([row]) => row);
+  const said = (s) => ['graphics.upscaler_mode', 'graphics.fg_multiplier', 'graphics.ray_reconstruction'].map((id) => {
+    const [row, word] = known(s).find(([r]) => r.id === id) || [];
+    if (!row || word === 'off') return null;
+    return id === 'graphics.upscaler_mode' ? `${known(s).find(([r]) => r.id === 'graphics.upscaler')?.[1] === 'dlss' ? 'DLSS' : 'FSR'} ${wordOf(row, word)}` : id === 'graphics.fg_multiplier' ? `Frame gen ${word}` : 'Ray Reconstruction';
+  }).filter(Boolean).join(' · ');
+  const choose = async (s) => {
+    for (const [row, word] of known(s)) {
+      if (word === row.value) delete (S.pending ??= {})[row.id];
+      else (S.pending ??= {})[row.id] = word;
+    }
+    await draw();
+  };
+  return panel(first ? 'How should it run?' : 'Settings for your card', S.boot.pc.card?.name, h('div', { class: 'cards starts' }, starts.map((s) => h('button', {
+    type: 'button', class: 'card', 'data-focus': `start-${s.key}`, disabled: S.view.running, 'aria-pressed': String(known(s).every(([row, word]) => chosenOf(row) === word)), onclick: () => choose(s),
+  }, h('b', null, STARTS[s.key][0]), h('span', null, STARTS[s.key][1]), h('small', null, said(s))))),
+  h('p', { class: 'note', style: 'margin-top:14px' }, 'Worked out from your card and screen, not measured. Every option can still be changed.'));
+}
+
+/** On the first page until something was played. */
+function firstStart(session) {
+  const starts = !session && !S.scuba?.played && startPanel(true);
+  return starts ? h('div', { class: 'first-start' }, starts) : null;
+}
+
 // ---- the first page ----
 
 const HOME_OPTIONS = ['graphics.dlss_nr', 'scuba.neural_rendering_scale', 'graphics.fg_multiplier', 'graphics.upscaler_mode', 'graphics.hdr', 'display.hdr'];
@@ -178,7 +210,7 @@ function homePage(b, session, curve, notices) {
   if (S.waiting) notices = h('div', { id: 'vs-update' }, h('div', { class: 'vs-notice', role: 'status' }, h('span', null, `Scuba ${S.waiting} is ready to install`), btn('Update', updateAll, 'primary', { disabled: gameBusy() })));
   const [state, ...rest] = playText().split(/(?<=[.:])\s/);
   return [
-    divePanel(session, curve),
+    firstStart(session) || divePanel(session, curve),
     h('div', { class: 'home-cols' },
       h('section', { class: 'home-play' }, bring ? [
         h('h1', null, 'Set up Scuba'), bring,

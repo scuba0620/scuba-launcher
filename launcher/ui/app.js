@@ -623,10 +623,12 @@ function capsPanel() {
   const native = f.frame_generation >= 2;
   const hags = f.frame_generation_why === 'hags';
   const unlocked = b.mfg_unlocker?.there && f.dlss && !hags;
+  // RTX 40: the engine goes past 2x by itself (`mfg.rs` there), unless its option is off.
+  const builtIn = f.frame_generation === 2 && toml() && S.view?.rows.find((r) => r.id === 'graphics.mfg_unlocker')?.value !== 'off';
   return panel(say('caps'), b.pc.card?.name, h('div', { class: 'caps' },
     cap('dlss', f.dlss, say('cap_no')), cap('dlaa', f.dlaa, say('cap_no')), cap('ray_reconstruction', f.ray_reconstruction, say('cap_no')), cap('reflex', f.reflex, say('cap_no')),
     cap('fg', f.dlss, say('cap_no'), native && files, native ? 'cap_files' : hags ? 'cap_fg_hags' : 'cap_fg_fsr'),
-    cap('mfg', f.frame_generation >= 3 || unlocked, hags ? say('cap_hags') : say('cap_mfg_why'), f.frame_generation >= 3 && files, f.frame_generation >= 3 ? 'cap_files' : 'cap_mfg_unlocker'),
+    cap('mfg', f.frame_generation >= 3 || unlocked || builtIn, hags ? say('cap_hags') : say('cap_mfg_why'), f.frame_generation >= 3 && files, f.frame_generation >= 3 ? 'cap_files' : unlocked ? 'cap_mfg_unlocker' : 'cap_mfg_built_in'),
     neuralCap(cap)));
 }
 

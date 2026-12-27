@@ -145,8 +145,17 @@ function unlockerRow(state) {
     const path = await T.dialog.open({ filters: [{ name: 'DLL, ZIP', extensions: ['dll', 'zip'] }] });
     if (path) await install(path);
   };
+  const get = async () => {
+    if (!(await ask(say('mfg_get_q'), { yes: say('mfg_get') }))) return;
+    toast(spanish() ? 'Descargando…' : 'Downloading…');
+    const done = await attempt('mfg_download');
+    if (!done) return;
+    toast(done.settings_failed ? say('mfg_settings_failed', errorText(done.settings_failed)) : say('mfg_done', done.file), !!done.settings_failed);
+    await reload();
+    await draw();
+  };
   const off = working();
-  const control = h('div', { class: 'row-flex' }, state.other && btn(say('mfg_take'), () => install(state.other), 'primary', { disabled: off, title: state.other }), btn(say(u ? 'mfg_change' : 'mfg_choose'), choose, '', { disabled: off }), u && btn(say('mfg_remove'), remove, 'quiet', { disabled: off }));
+  const control = h('div', { class: 'row-flex' }, !u && later && state.use_here === 'needed' && btn(say('mfg_get'), get, 'primary', { disabled: off }), state.other && btn(say('mfg_take'), () => install(state.other), 'primary', { disabled: off, title: state.other }), btn(say(u ? 'mfg_change' : 'mfg_choose'), choose, '', { disabled: off }), u && btn(say('mfg_remove'), remove, 'quiet', { disabled: off }));
   const row = optionRow(say('o_mfg_unlocker'), `${say(later ? 'h_mfg_file' : 'h_mfg_unlocker')} ${say(`mfg_here_${state.use_here}`)}`, control, !!u && !u.why);
   row.classList.add('o-file');
   if (u) {
