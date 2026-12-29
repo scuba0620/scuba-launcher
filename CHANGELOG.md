@@ -2,6 +2,17 @@
 
 Notable changes in each version. The launcher and the engine have their own version numbers, because an update to one often leaves the other as it is.
 
+## 2.1.14 - 2026-12-29
+
+The engine is still 2.0.8.
+
+### Added
+- Three sets of settings worked out for your card and screen: Smooth, Balanced and Best picture. They are on the first page until you have played, and on the Graphics page after that. Nothing changes until you press Apply or Play.
+- RTX 20 and 30: a button on the DLSS page downloads the unofficial MFG Unlocker 1.7.3 from its maker's releases. A file that is not exactly the one checked is refused.
+
+### Fixed
+- RTX 40: the launcher said that frame generation above 2x needs the MFG Unlocker. It is built into the engine.
+
 ## 2.1.13 - 2026-12-25
 
 The engine is still 2.0.8.
