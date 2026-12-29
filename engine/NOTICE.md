@@ -17,6 +17,10 @@ The nudge that makes the title take its saved HDR settings at the start
 Hair colours read when their upload is recorded (`crates/scuba-gpu/src/hairtables.rs`) follow VODKA 0.9.2 (issue 4932,
 pull request 1881, with credits there to @sanleesam, @pedrovl97-netizen, @fromthemoonx and @1tsethan), GPL-3.0-or-later.
 
+The average of the nine samples in the two local shadow denoisers (`crates/scuba-shader/src/emit/by_hash/code.rs`, code
+fingerprints b4e6f7a4f66fa67a and c06829c071375be2, and its test) is taken from larp-more-better 0.9.1, which adapted it
+from VODKA (pull request 4057 by @Zedjones) and Tequila (46c20f77), all GPL-3.0-or-later.
+
 The original notice follows, as its authors wrote it.
 
 ---

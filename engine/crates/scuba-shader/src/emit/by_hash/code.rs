@@ -1720,6 +1720,83 @@ const POPS_NOTHING_TO_WAIT_FOR: &[u32] = &[
             0x041D_0506,
         ],
     },
+    // b1eb5db361c10621 and c07823591d4c66c0 (local shadow denoisers): on the
+    // no-history path (cell +0xa0 > 10 and class == 0), the title sums the
+    // lane's own visibility and eight +-2 neighbor lanes (range 0..9) into v5
+    // without dividing by 9 before `v_sqrt_f32` and `round(63 * sqrt(v)) << 2`.
+    // Sums above 1.03 overflow the 6-bit visibility field and wrap modulo 256
+    // in the atlas byte, causing grainy black/bright speckles on and around
+    // characters. Drop the two redundant `s_mov_b64 s[4:5], exec` saves before
+    // the 7th and 8th readlane loops (`s[4:5]` is already `exec` from the prior
+    // `s_mov_b64 exec, s[4:5]`, with no external branch targets inside the
+    // range and identical `-7` dword loop backedges) to make 8 bytes for
+    // `v_mul_f32 v5, lit(0x3de38e39), v5` (`* 1.0f / 9.0f`) right after the
+    // 8th add, strictly inside the active 9-tap exec mask before the join.
+    // See NOTICE.md.
+    Code {
+        len: 9536,
+        fnv: 0xb4e6_f7a4_f66f_a67a,
+        from: 0x23c0,
+        to: 0x241c,
+        every_host: true,
+        words: &[
+            0xBE86_047E, // 23c0 s_mov_b64 s[6:7], exec (dropped redundant s[4:5]=exec)
+            0x7E20_0500, // 23c4 v_readfirstlane_b32 s16, v0
+            0x7DA4_0010, // 23c8 v_cmpx_eq_u32 exec_lo, s16, v0
+            0xD760_0010, // 23cc v_readlane_b32 s16, v5, s16
+            0x0000_2105,
+            0x7E0E_0210, // 23d4 v_mov_b32 v7, s16
+            0xBE86_3A06, // 23d8 s_andn2_wrexec_b64 s[6:7], s[6:7]
+            0xBF89_FFF9, // 23dc s_cbranch_execnz 23c4
+            0xBEFE_0404, // 23e0 s_mov_b64 exec, s[4:5]
+            0x0600_1507, // 23e4 v_add_f32 v0, v7, v10
+            0x4A0E_1109, // 23e8 v_add_nc_u32 v7, v9, v8
+            0xBE86_047E, // 23ec s_mov_b64 s[6:7], exec (dropped redundant s[4:5]=exec)
+            0x7E20_0507, // 23f0 v_readfirstlane_b32 s16, v7
+            0x7DA4_0E10, // 23f4 v_cmpx_eq_u32 exec_lo, s16, v7
+            0xD760_0010, // 23f8 v_readlane_b32 s16, v5, s16
+            0x0000_2105,
+            0x7E16_0210, // 2400 v_mov_b32 v11, s16
+            0xBE86_3A06, // 2404 s_andn2_wrexec_b64 s[6:7], s[6:7]
+            0xBF89_FFF9, // 2408 s_cbranch_execnz 23f0
+            0xBEFE_0404, // 240c s_mov_b64 exec, s[4:5]
+            0x060A_010B, // 2410 v_add_f32 v5, v11, v0
+            0x100A_0AFF, // 2414 v_mul_f32 v5, lit(0x3de38e39), v5 (* 1/9)
+            0x3DE3_8E39,
+        ],
+    },
+    Code {
+        len: 9536,
+        fnv: 0xc068_29c0_7137_5be2,
+        from: 0x2388,
+        to: 0x23e4,
+        every_host: true,
+        words: &[
+            0xBE86_047E, // 2388 s_mov_b64 s[6:7], exec (dropped redundant s[4:5]=exec)
+            0x7E20_0500, // 238c v_readfirstlane_b32 s16, v0
+            0x7DA4_0010, // 2390 v_cmpx_eq_u32 exec_lo, s16, v0
+            0xD760_0010, // 2394 v_readlane_b32 s16, v5, s16
+            0x0000_2105,
+            0x7E0E_0210, // 239c v_mov_b32 v7, s16
+            0xBE86_3A06, // 23a0 s_andn2_wrexec_b64 s[6:7], s[6:7]
+            0xBF89_FFF9, // 23a4 s_cbranch_execnz 238c
+            0xBEFE_0404, // 23a8 s_mov_b64 exec, s[4:5]
+            0x0600_1507, // 23ac v_add_f32 v0, v7, v10
+            0x4A0E_1109, // 23b0 v_add_nc_u32 v7, v9, v8
+            0xBE86_047E, // 23b4 s_mov_b64 s[6:7], exec (dropped redundant s[4:5]=exec)
+            0x7E20_0507, // 23b8 v_readfirstlane_b32 s16, v7
+            0x7DA4_0E10, // 23bc v_cmpx_eq_u32 exec_lo, s16, v7
+            0xD760_0010, // 23c0 v_readlane_b32 s16, v5, s16
+            0x0000_2105,
+            0x7E16_0210, // 23c8 v_mov_b32 v11, s16
+            0xBE86_3A06, // 23cc s_andn2_wrexec_b64 s[6:7], s[6:7]
+            0xBF89_FFF9, // 23d0 s_cbranch_execnz 23b8
+            0xBEFE_0404, // 23d4 s_mov_b64 exec, s[4:5]
+            0x060A_010B, // 23d8 v_add_f32 v5, v11, v0
+            0x100A_0AFF, // 23dc v_mul_f32 v5, lit(0x3de38e39), v5 (* 1/9)
+            0x3DE3_8E39,
+        ],
+    },
     // CS_GenerateRayCoords (022eb4531da1421b) emits a 2x2 block of fog
     // reconstruction tiles per group. The final group can extend one tile
     // past the visible grid on either axis. Padding must never take a slot

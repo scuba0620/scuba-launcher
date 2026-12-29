@@ -2,6 +2,13 @@
 
 Notable changes in each version. The launcher and the engine have their own version numbers, because an update to one often leaves the other as it is.
 
+## 2.1.15 - 2026-12-29
+
+Includes engine 2.0.9.
+
+### Fixed
+- Shadows from headlights, street lamps and other nearby lights could show grainy black and white specks on and around characters. Nine samples were added up without being averaged, so the result overflowed. Only the two shaders that do this are built again; the rest of the shader cache is kept.
+
 ## 2.1.14 - 2026-12-29
 
 The engine is still 2.0.8.

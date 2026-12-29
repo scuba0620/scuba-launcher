@@ -4,7 +4,7 @@
 'use strict';
 
 /** This program's own version; S.boot.version is that of the release it is made from. */
-const SCUBA = '2.1.14';
+const SCUBA = '2.1.15';
 
 const SIDE = [
   [null, ['play']],
@@ -241,6 +241,7 @@ function engineBuilt() {
 }
 
 const NEWS = [
+  ['2.1.15', 'December 2026', ['Shadows from headlights and street lamps on and around characters no longer fill with grainy specks']],
   ['2.1.14', 'December 2026', ['Smooth, Balanced or Best picture: whole settings worked out for your card, on the first page until you have played and on Graphics after that', 'RTX 20 and 30: the frame generation unlocker can be downloaded with one press', 'RTX 40: the launcher now says that 3x and more are built in']],
   ['2.1.13', 'December 2026', ['With DLSS 5 on, lamps and lit signs keep their brightness and color at night', 'F2 now switches DLSS 5 off and on in the game. F7 is only first person']],
   ['2.1.12', 'December 2026', ['Changes wait until you press Apply, in the game menu and in the launcher', 'Every option shows its other choices side by side', 'The FPS counter starts with the frames you see, after frame generation']],
