@@ -7,6 +7,7 @@ import re
 import shutil
 import stat
 import subprocess
+import sys
 import threading
 import time
 from dataclasses import dataclass
@@ -122,7 +123,7 @@ class Runner:
             os.chmod(name, stat.S_IWRITE)
             function(name)
         if (path := self._own(path)).is_dir():
-            shutil.rmtree(path, onexc=writable)
+            shutil.rmtree(path, **{"onexc" if sys.version_info >= (3, 12) else "onerror": writable})
 
     def _fresh_data(self):
         """Saves and settings as they were at the start of the session, for every run."""
