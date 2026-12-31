@@ -965,6 +965,27 @@ pub(crate) static DEVICE_WRITES: [std::sync::atomic::AtomicU64; 2] =
 /// computed sampler index to.
 const SAMPLERS: u32 = 2048;
 
+/// Where a sampler heap keeps the twin of each of the title's samplers, this many places on: the same sampler without
+/// the level bias the title sets for its upscaler (`crate::sampler::make_twin`). The title's own heap has 128, so the
+/// places are free. Read by the programs `scuba-shader` `emit/by_hash/code.rs` sends there.
+const SAMPLER_TWINS: u32 = 1024;
+
+/// The place of the twin of sampler `index` in a heap of `count` of the title's: none where that is one of the title's
+/// own, or past the heap.
+fn twin_of(index: u32, count: u32) -> Option<u32> {
+    let twin = index.checked_add(SAMPLER_TWINS)?;
+    (index < SAMPLER_TWINS && twin >= count && twin < SAMPLERS).then_some(twin)
+}
+
+#[cfg(test)]
+#[test]
+fn a_twin_is_in_a_place_of_its_own() {
+    assert_eq!(twin_of(75, 128), Some(1099));
+    assert_eq!((twin_of(1023, 128), twin_of(1024, 1025), twin_of(u32::MAX, 128)), (Some(2047), None, None));
+    // A title heap that reaches so far keeps its own samplers.
+    assert_eq!((twin_of(75, 1099), twin_of(75, 1100)), (Some(1099), None));
+}
+
 impl HostHeap {
     pub(crate) fn new(sampler: bool, count: u32) -> Option<Self> {
         let host = host()?;
@@ -1285,6 +1306,17 @@ fn null_fill_count(sampler: bool, count: u32, size: u32) -> u32 {
 /// it fills (a 2,048-slot sampler heap gets a 2,048-slot block).
 fn null_fill_block_size(total: u32) -> u32 {
     total.min(1 << 16)
+}
+
+/// Makes the twin of the title's sampler `view` at `at` ([`SAMPLER_TWINS`]).
+fn make_twin(view: &View, at: D3D12_CPU_DESCRIPTOR_HANDLE) {
+    match (view, host()) {
+        (View::ConsoleSampler(words), Some(host)) => crate::sampler::make_twin(&host.device, words, at),
+        // One of the host's own kind has no bias of the upscaler's.
+        _ => {
+            make(view, at);
+        }
+    }
 }
 
 /// A plain point sampler at `at`.
@@ -3680,6 +3712,11 @@ impl HostHeap {
             } else if !self.sampler && sampler_in_views(&view, "a title slot mirrored") {
                 (None, None)
             } else {
+                if self.sampler
+                    && let Some(twin) = twin_of(index, self.count)
+                {
+                    make_twin(&view, self.cpu(twin));
+                }
                 kept_in_slot = true;
                 let (made, lease) = crate::directslab::capture_view_lease(|| {
                     make_into(resolved.as_ref().unwrap_or(&view), self.cpu(index), KeepSink::Heap(self, index, &mut displaced), &mut paging)

@@ -21,6 +21,14 @@ The average of the nine samples in the two local shadow denoisers (`crates/scuba
 fingerprints b4e6f7a4f66fa67a and c06829c071375be2, and its test) is taken from larp-more-better 0.9.1, which adapted it
 from VODKA (pull request 4057 by @Zedjones) and Tequila (46c20f77), all GPL-3.0-or-later.
 
+The normal maps of concrete roads read without the upscaler's level bias (`crates/scuba-shader/src/emit/by_hash/code.rs`,
+code fingerprint 394167a709426e5b, and its test; `SAMPLER_TWINS` in `crates/scuba-gpu/src/descriptor/host.rs`; `twin` in
+`crates/scuba-gpu/src/sampler.rs`) are taken from Mandy (b24e78f7), which traced the cause with VODKA 0.9.1 (1951ae2 and
+31f7b40, issues 4431 and 5267), all GPL-3.0-or-later. The option and its change during play were added here.
+
+The clock of small water (`apps/scuba/src/water_clock.rs`) is taken from Mandy (762c88a6), with the comparison of the
+title's calls from Tequila (89a0481f, after LarpSandwich Native), all GPL-3.0-or-later. The option was added here.
+
 The original notice follows, as its authors wrote it.
 
 ---

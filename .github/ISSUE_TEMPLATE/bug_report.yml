@@ -10,7 +10,7 @@ body:
     attributes:
       label: Launcher and engine versions
       description: Shown at the bottom of the launcher's sidebar
-      placeholder: Scuba 2.1.15, Scuba Engine 2.0.9
+      placeholder: Scuba 2.1.16, Scuba Engine 2.0.10
     validations: { required: true }
   - type: input
     id: card

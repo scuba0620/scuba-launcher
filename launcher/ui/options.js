@@ -133,6 +133,8 @@ window.OPTION_TEXT = {
   'scuba.smooth_pacing': ['Ritmo de fotogramas uniforme', '', 'Iguala los fotogramas cortos y largos cuando el juego no llega al límite de FPS. Descansa mientras la generación de fotogramas está activa.'],
   'scuba.driving_detail': ['Detalle de la calle en orden', '', 'Carga el detalle de calles y edificios en el orden en que lo pide el juego, para que aparezca antes a gran velocidad. Puede costar algún FPS.'],
   'scuba.steady_reflections': ['Agua y cristal estables', '', 'Evita que los reflejos del agua y el cristal desaparezcan durante un fotograma. Necesita la reconstrucción de rayos con reflejos sin filtrar. Cuesta muy poco.'],
+  'scuba.no_road_rings': ['Sin anillos de los faros en la carretera', '', 'Evita los anillos de luz que los faros dibujan de noche en carreteras y puentes de hormigón. El relieve del suelo se ve un poco más suave.'],
+  'scuba.water_real_time': ['Olas pequeñas a su velocidad real', '', 'Las olas de la orilla y las piscinas ya no van demasiado rápido por encima de 30 FPS (versión 1.0.2.1 del juego).'],
   'scuba.fps_mode': ['Modo FPS', '', 'Activado: 60\u00a0% de gente y coches, sombras locales, reflejos y espejos más baratos y sin objetos diminutos. Máximo: cerca del 40\u00a0%.'],
   'scuba.draw_scale': ['Distancia de dibujado', '', 'Escala la distancia del detalle de objetos y hierba y, por debajo del 100\u00a0%, deja fuera más objetos pequeños para descargar el procesador.'],
   'scuba.ray_tracing': ['Preset de trazado de rayos', '', 'Desactivado: sombras trazadas al mínimo. Ligero: sombras trazadas en baja. Completo: las del juego.'],

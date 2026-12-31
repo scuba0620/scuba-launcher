@@ -553,6 +553,9 @@ pub fn run(
     // build 1.0.2.1 only), before the title runs.
     // SAFETY: the mapped title image; no title thread runs yet.
     unsafe { scuba_hle::water_order::install(&hash, image.base(), image.info().size_of_image as usize) };
+    // The waves of small water at one speed at any frame rate (`water_real_time`).
+    // SAFETY: the mapped title image; no title thread runs yet.
+    unsafe { crate::water_clock::install(&hash, image.base()) };
     crate::copyback::install(&hash, image.base()).map_err(anyhow::Error::msg)?;
     #[cfg(feature = "diagnostics")]
     crate::hooks::mip_counts(&hash, image.base());

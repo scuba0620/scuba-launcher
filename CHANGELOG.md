@@ -2,6 +2,17 @@
 
 Notable changes in each version. The launcher and the engine have their own version numbers, because an update to one often leaves the other as it is.
 
+## 2.1.16 - 2026-12-31
+
+Includes engine 2.0.10.
+
+### Fixed
+- Headlights could make curved rings of light on concrete roads and bridges at night. The bumps of that concrete are now read at the detail the picture has, so they look a little softer. Only the shader of that ground is built again; the rest of the shader cache is kept.
+- Waves at the shore and in pools ran too fast above 30 FPS. They now keep their speed at any frame rate.
+
+### Added
+- A switch for each of the two, on by default: **No headlight rings on roads** and **Small waves at real speed**, in the game menu under Image and in the launcher under Graphics. Both work while you play.
+
 ## 2.1.15 - 2026-12-29
 
 Includes engine 2.0.9.

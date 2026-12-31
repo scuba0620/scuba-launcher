@@ -255,6 +255,8 @@ const ORDER: [(Page, &[Name]); 10] = [
             E(SettingId::VolumetricsQuality),
             E(SettingId::ReflectionQuality),
             E(SettingId::WaterQuality),
+            O("water_real_time"),
+            O("no_road_rings"),
             E(SettingId::TreeTessellation),
         ],
     ),

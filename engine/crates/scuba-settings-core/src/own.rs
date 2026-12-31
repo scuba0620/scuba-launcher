@@ -419,6 +419,26 @@ pub const OWN: &[OwnDef] = &[
     ),
     own(
         Picture,
+        "no_road_rings",
+        "No headlight rings on roads",
+        "Stops the curved rings of light that headlights make on concrete roads and bridges at night. The road's bumps look a little softer.",
+        Live,
+        Kind::Bool,
+        "on",
+        Some("SCUBA_NO_ROAD_RINGS"),
+    ),
+    own(
+        Picture,
+        "water_real_time",
+        "Small waves at real speed",
+        "Waves at the shore and in pools no longer run too fast above 30 FPS (game version 1.0.2.1).",
+        Live,
+        Kind::Bool,
+        "on",
+        Some("SCUBA_WATER_REAL_TIME"),
+    ),
+    own(
+        Picture,
         "dark_edges",
         "Dark screen edges",
         "The darkened top, bottom and sides of the picture. Default: they go with the screen vignette. On keeps them without the vignette, Off removes only them.",
@@ -743,6 +763,7 @@ mod tests {
             "left_stick_curve",
             "right_stick_sensitivity",
             "right_stick_curve",
+            "water_real_time",
         ] {
             assert!(find(key).unwrap().about.contains("(game version 1.0.2.1)"), "{key}");
         }

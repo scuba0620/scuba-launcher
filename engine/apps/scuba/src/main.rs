@@ -45,6 +45,7 @@ mod translate;
 mod ultrawide;
 mod vehfree;
 mod vehlock;
+mod water_clock;
 mod weather;
 mod ziplogs;
 

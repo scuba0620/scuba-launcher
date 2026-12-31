@@ -348,10 +348,24 @@ pub(crate) fn auto_offset(second: f32) -> f32 {
 
 /// Upscaler-marked host sampler slots and their console descriptions, for live rewriting when
 /// `texture_bias` or render scale changes.
-static MARKED: Mutex<Option<HashMap<usize, [u32; 27]>>> = Mutex::new(None);
+static MARKED: Mutex<Option<HashMap<usize, Written>>> = Mutex::new(None);
 /// Active host sampler heaps (start, end, kept alive) so live rewrites stay within valid heaps.
 static HEAPS: Mutex<Vec<Noted<ID3D12DescriptorHeap>>> = Mutex::new(Vec::new());
 static NEXT_REGISTRATION: AtomicU64 = AtomicU64::new(1);
+
+/// What a marked slot was made from.
+#[derive(Clone, Copy)]
+struct Written {
+    words: [u32; 27],
+    /// Made by [`twin`], not [`console`].
+    twin: bool,
+}
+
+impl Written {
+    fn desc(&self) -> D3D12_SAMPLER_DESC {
+        if self.twin { twin(&self.words) } else { console(&self.words) }
+    }
+}
 
 struct Noted<H> {
     token: u64,
@@ -369,7 +383,7 @@ impl Drop for Registration {
     }
 }
 
-fn unregister<H>(heaps: &Mutex<Vec<Noted<H>>>, marked: &Mutex<Option<HashMap<usize, [u32; 27]>>>, token: u64, retire: impl FnOnce(H)) {
+fn unregister<H>(heaps: &Mutex<Vec<Noted<H>>>, marked: &Mutex<Option<HashMap<usize, Written>>>, token: u64, retire: impl FnOnce(H)) {
     if let Some(heap) = forget(heaps, marked, token) {
         retire(heap);
     }
@@ -389,7 +403,7 @@ fn note<H>(heaps: &Mutex<Vec<Noted<H>>>, heap: H, start: usize, bytes: usize) ->
     token
 }
 
-fn forget<H>(heaps: &Mutex<Vec<Noted<H>>>, marked: &Mutex<Option<HashMap<usize, [u32; 27]>>>, token: u64) -> Option<H> {
+fn forget<H>(heaps: &Mutex<Vec<Noted<H>>>, marked: &Mutex<Option<HashMap<usize, Written>>>, token: u64) -> Option<H> {
     let mut heaps = heaps.lock().unwrap_or_else(|e| e.into_inner());
     let at = heaps.iter().position(|noted| noted.token == token)?;
     let gone = heaps.swap_remove(at);
@@ -400,19 +414,66 @@ fn forget<H>(heaps: &Mutex<Vec<Noted<H>>>, marked: &Mutex<Option<HashMap<usize, 
     Some(gone.heap)
 }
 
-/// Records or clears an upscaler-marked console sampler at CPU descriptor handle `at`.
-pub(crate) fn written(at: usize, words: Option<&[u32; 27]>) {
-    let marked = words.filter(|w| f32::from_bits(w[12]).is_finite() && f32::from_bits(w[12]) < 0.0);
+/// Whether the title set a bias for its upscaler in the sampler `words`.
+fn asks_upscaler_bias(words: &[u32; 27]) -> bool {
+    let second = f32::from_bits(words[12]);
+    second.is_finite() && second < 0.0
+}
+
+/// Records or clears an upscaler-marked console sampler, or its twin, at CPU descriptor handle `at`.
+fn mark(at: usize, words: Option<&[u32; 27]>, twin: bool) {
+    let marked = words.filter(|w| asks_upscaler_bias(w));
     let mut m = MARKED.lock().unwrap_or_else(|e| e.into_inner());
     let m = m.get_or_insert_with(HashMap::new);
     match marked {
         Some(w) => {
-            m.insert(at, *w);
+            m.insert(at, Written { words: *w, twin });
         }
         None => {
             m.remove(&at);
         }
     }
+}
+
+/// [`mark`] for a sampler of the title's own.
+pub(crate) fn written(at: usize, words: Option<&[u32; 27]>) {
+    mark(at, words, false);
+}
+
+/// The live `[scuba]` option `no_road_rings`: the twins of the title's samplers go without its upscaler's level bias;
+/// else a twin is the sampler itself. No shader depends on it.
+static TWINS_UNBIASED: AtomicBool = AtomicBool::new(true);
+
+/// Turns the twins' own bias on or off and makes those there are again, also while the title runs.
+pub fn set_twins_unbiased(on: bool) {
+    if TWINS_UNBIASED.swap(on, Ordering::Relaxed) == on {
+        return;
+    }
+    let made = remake_slots(|written| written.twin);
+    tracing::info!(on, samplers = made, "samplers: concrete roads' normal maps read without the upscaler's level bias");
+}
+
+/// The twin of the title's sampler `words`, for the reads that alias with the bias the title sets for its upscaler
+/// (`crate::descriptor::host`, `SAMPLER_TWINS`): as [`console`], without that bias.
+fn twin(words: &[u32; 27]) -> D3D12_SAMPLER_DESC {
+    twin_with(words, TWINS_UNBIASED.load(Ordering::Relaxed))
+}
+
+fn twin_with(words: &[u32; 27], unbiased: bool) -> D3D12_SAMPLER_DESC {
+    if unbiased && asks_upscaler_bias(words) {
+        let mut plain = *words;
+        plain[12] = 0.0f32.to_bits();
+        return console(&plain);
+    }
+    console(words)
+}
+
+/// Makes the twin of the title's sampler `words` at `at`, a slot of a sampler heap of ours.
+pub(crate) fn make_twin(device: &ID3D12Device, words: &[u32; 27], at: D3D12_CPU_DESCRIPTOR_HANDLE) {
+    // Marked first: a change of the options meanwhile makes it again.
+    mark(at.ptr, Some(words), true);
+    // SAFETY: the caller's slot.
+    unsafe { device.CreateSampler(&twin(words), at) };
 }
 
 /// `set_upscaler_bias`'s numbers for a curve in place of `auto`'s own.
@@ -497,22 +558,28 @@ pub(crate) fn render_scale_changed() {
     }
 }
 
-fn remake(v: f32) {
-    let Some(host) = crate::host::host_if_initialized() else { return };
+/// Makes the marked samplers `which` picks again, as the options are now: how many.
+fn remake_slots(which: impl Fn(&Written) -> bool) -> usize {
+    let Some(host) = crate::host::host_if_initialized() else { return 0 };
     let heaps = HEAPS.lock().unwrap_or_else(|e| e.into_inner());
     let marked = MARKED.lock().unwrap_or_else(|e| e.into_inner());
     let mut made = 0;
-    for (&at, words) in marked.iter().flatten() {
+    for (&at, written) in marked.iter().flatten().filter(|(_, written)| which(written)) {
         if !heaps.iter().any(|noted| (noted.start..noted.end).contains(&at)) {
             continue;
         }
         // SAFETY: slot lies inside a live host sampler heap held in `HEAPS`.
-        unsafe {
-            host.device
-                .CreateSampler(&console(words), D3D12_CPU_DESCRIPTOR_HANDLE { ptr: at });
-        }
+        unsafe { host.device.CreateSampler(&written.desc(), D3D12_CPU_DESCRIPTOR_HANDLE { ptr: at }) };
         made += 1;
     }
+    made
+}
+
+fn remake(v: f32) {
+    if crate::host::host_if_initialized().is_none() {
+        return;
+    }
+    let made = remake_slots(|_| true);
     if v < 0.0 {
         let scale = crate::dlss::render_scale();
         let curve = auto_curve();
@@ -554,7 +621,7 @@ pub(crate) fn console(words: &[u32; 27]) -> D3D12_SAMPLER_DESC {
 
 #[cfg(test)]
 mod registration_tests {
-    use super::{HashMap, Mutex, Noted, forget, note, unregister};
+    use super::{HashMap, Mutex, Noted, Written, console, forget, note, twin_with, unregister};
     use std::cell::Cell;
     use std::rc::Rc;
 
@@ -566,10 +633,29 @@ mod registration_tests {
         }
     }
 
-    type Marked = Mutex<Option<HashMap<usize, [u32; 27]>>>;
+    type Marked = Mutex<Option<HashMap<usize, Written>>>;
+
+    /// The twin is the sampler the title made in all but the bias for its upscaler, and the same where it is off or
+    /// there is no such bias.
+    #[test]
+    fn a_twin_has_no_bias_of_the_upscalers() {
+        for (primary, secondary) in [(0.0f32, -1.585f32), (0.25, -2.0), (0.0, -1.0)] {
+            let mut words = [0u32; 27];
+            (words[1], words[2], words[3], words[10], words[13]) = (3, 3, 2, 1000.0f32.to_bits(), 8);
+            (words[11], words[12]) = (primary.to_bits(), secondary.to_bits());
+            let (own, twin) = (console(&words), twin_with(&words, true));
+            assert_eq!(twin.MipLODBias, primary);
+            assert!(own.MipLODBias <= primary);
+            let same = |a, b| assert_eq!(format!("{a:?}"), format!("{b:?}"));
+            same(super::D3D12_SAMPLER_DESC { MipLODBias: own.MipLODBias, ..twin }, own);
+            same(twin_with(&words, false), own);
+            words[12] = 0.5f32.to_bits();
+            same(twin_with(&words, true), console(&words));
+        }
+    }
 
     fn marked_at(slots: &[usize]) -> Marked {
-        Mutex::new(Some(slots.iter().map(|&slot| (slot, [0; 27])).collect()))
+        Mutex::new(Some(slots.iter().map(|&slot| (slot, Written { words: [0; 27], twin: false })).collect()))
     }
 
     fn marked_slots(marked: &Marked) -> Vec<usize> {
