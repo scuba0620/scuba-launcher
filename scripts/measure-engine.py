@@ -117,6 +117,12 @@ def prepare(args):
         switches = {s["name"]: str(s["value"]) for s in compare.read_json(args.switches)["switches"]}
         if not 1 <= len(switches) <= 11 or not all(re.fullmatch(r"SCUBA_[A-Z0-9_]+", s) for s in switches):
             fail("la lista de interruptores lleva de 1 a 11 nombres SCUBA_...")
+    fixed = {}
+    for item in args.set or ():
+        key, equals, value = item.partition("=")
+        if not equals or not re.fullmatch(r"SCUBA_[A-Z0-9_]+", key) or key in switches or key in fixed:
+            fail(f"--set {item}: se escribe SCUBA_NOMBRE=valor, sin repetir ninguno ni los de la lista de interruptores")
+        fixed[key] = value
     home = Path(args.player_home)
     game = Path(args.game) if args.game else Path(compare.read_json(home / "launcher" / "config.json")["game_dir"]) / "game_scarlett_master.exe"
     if not game.is_file():
@@ -160,7 +166,7 @@ def prepare(args):
         (folder / "route.txt").write_text(route, encoding="utf-8")
         plan = {"name": name, "plan": args.plan, "made": time.strftime("%Y-%m-%d %H:%M:%S"), "base": names[0], "picture": args.picture,
                 "console": args.console, "game": str(game), "seed": args.seed, "menu_script": args.menu_script and str(Path(args.menu_script).resolve()),
-                "programs": {n: {"from": str(f), "sha256": sha} for n, (f, sha) in programs.items()}, "switches": switches, "steps": steps}
+                "programs": {n: {"from": str(f), "sha256": sha} for n, (f, sha) in programs.items()}, "switches": switches, "set": fixed, "steps": steps}
         # Last: a session without its plan was never ready.
         (folder / "plan.json").write_text(json.dumps(plan, indent=1, ensure_ascii=False), encoding="utf-8")
     except BaseException:
@@ -205,6 +211,8 @@ def main():
     p.add_argument("--switches", default=SWITCHES, help="the switches of the mixed plan")
     p.add_argument("--mixed-with", metavar="NAME", help="the program of the mixed plan (the first)")
     p.add_argument("--picture", choices=list(PICTURES), default="light", help="light: small, so that the processor sets the pace; player: as in scuba.toml")
+    p.add_argument("--set", action="append", metavar="SCUBA_NAME=VALUE",
+                   help="a variable for every run, over the picture's: SCUBA_CARD_TIMES=1 logs the card's time by shader")
     p.add_argument("--console", choices=["series-x", "series-s"], default="series-x")
     p.add_argument("--repeats", type=int, choices=range(2, 13), default=4, help="runs of each program in variants")
     p.add_argument("--passes", type=int, choices=range(1, 5), default=2, help="flights over the route in a run; the last is measured")

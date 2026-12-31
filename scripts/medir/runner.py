@@ -144,6 +144,7 @@ class Runner:
     def environment(self, step, home, data, page, script):
         env = {k: v for k, v in os.environ.items() if not OURS.match(k)}
         env.update(ALWAYS, **PICTURES[self.plan["picture"]])
+        env.update(self.plan.get("set", {}))
         env.update({
             "SCUBA_DATA_DIR": str(data), "SCUBA_CACHE_DIR": str(self.folder / "cache"),
             # The player's settings.ini may name a folder of its own for these.

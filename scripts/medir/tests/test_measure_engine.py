@@ -47,7 +47,7 @@ class Preparing(unittest.TestCase):
     def prepare(self, **how):
         how = {"plan": "night", "name": "n", "program": [f"{n}={self.here / n}" for n in "abc"], "runtime": str(self.here / "installed"),
                "cache_from": str(self.here / "cache"), "switches": measure.SWITCHES, "mixed_with": None, "picture": "light", "console": "series-x",
-               "repeats": 4, "passes": 2, "route": None, "menu_script": None, "seed": 20, "player_home": self.here / "player", "game": None, **how}
+               "repeats": 4, "passes": 2, "route": None, "menu_script": None, "seed": 20, "player_home": self.here / "player", "game": None, "set": None, **how}
         with contextlib.redirect_stdout(io.StringIO()):
             return measure.prepare(argparse.Namespace(**how))
 
@@ -66,6 +66,14 @@ class Preparing(unittest.TestCase):
         # The same seed gives the same order.
         again = compare.read_json(self.prepare(name="m") / "plan.json")
         self.assertEqual(again["steps"], plan["steps"])
+
+    def test_variables_for_every_run(self):
+        folder = self.prepare(plan="check", set=["SCUBA_CARD_TIMES=1", "SCUBA_X=a=b"])
+        plan = compare.read_json(folder / "plan.json")
+        self.assertEqual(plan["set"], {"SCUBA_CARD_TIMES": "1", "SCUBA_X": "a=b"})
+        for wrong in (["PATH=x"], ["SCUBA_X"], ["SCUBA_X=1", "SCUBA_X=2"]):
+            with self.assertRaises(SystemExit, msg=str(wrong)):
+                self.prepare(name="x", plan="check", set=wrong)
 
     def test_what_is_refused(self):
         self.prepare()

@@ -67,7 +67,7 @@ class Sessions(unittest.TestCase):
     def runner(self, steps, starts, switches=None, limits=QUICK, new=True):
         if new:
             steps = [{"id": i, "plan": p, "program": "base", "on": list(on)} for i, (p, on) in enumerate(steps, 1)]
-            plan = {"name": "s", "plan": "x", "base": "base", "picture": "light", "console": "series-x", "game": "g", "switches": switches or {}, "steps": steps}
+            plan = {"name": "s", "plan": "x", "base": "base", "picture": "light", "console": "series-x", "game": "g", "switches": switches or {}, "set": {"SCUBA_FIXED": "1", "SCUBA_NO_MODS": "0"}, "steps": steps}
             (self.folder / "plan.json").write_text(json.dumps(plan))
         (self.folder / "starts").write_text("\n".join(starts))
         engine = Path(__file__).with_name("fake_engine.py")
@@ -88,7 +88,7 @@ class Sessions(unittest.TestCase):
         seen = [eval(l) for l in (self.folder / "seen").read_text(encoding="utf-8").splitlines()]
         for name in ("SCUBA_LEFT_OVER", "SCUBA_OLD"):
             self.assertNotIn(name, seen[0])
-        self.assertEqual((seen[0]["SCUBA_ENFORCE_PIPELINE"], seen[0]["SCUBA_NO_MODS"], seen[0].get("SCUBA_A"), seen[2]["SCUBA_A"]), ("1", "1", None, "1"))
+        self.assertEqual((seen[0]["SCUBA_ENFORCE_PIPELINE"], seen[0]["SCUBA_NO_MODS"], seen[0]["SCUBA_FIXED"], seen[0].get("SCUBA_A"), seen[2]["SCUBA_A"]), ("1", "0", "1", None, "1"))
         for name, value in seen[0].items():
             if ":" in value:
                 self.assertTrue(value.startswith(str(self.folder.resolve())), (name, value))
