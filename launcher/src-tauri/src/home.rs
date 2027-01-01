@@ -172,6 +172,8 @@ pub struct Config {
     pub lang: String,
     /// The window's color theme ([`THEMES`]); empty: the first look.
     pub theme: String,
+    /// Odin mode: Odin the bernadoodle in place of Scuba the Aussie, here and in the game.
+    pub odin: bool,
     pub game_dir: String,
     /// The engine version to play.
     pub selected: String,
@@ -222,6 +224,7 @@ impl Default for Config {
         Self {
             lang: String::new(),
             theme: String::new(),
+            odin: false,
             game_dir: String::new(),
             selected: String::new(),
             channel: "stable".into(),

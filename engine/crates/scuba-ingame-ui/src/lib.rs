@@ -8,6 +8,7 @@ pub mod host;
 pub mod input;
 pub mod line;
 pub mod logo;
+pub mod odin;
 pub mod paint;
 pub mod prewarm;
 pub mod restart;

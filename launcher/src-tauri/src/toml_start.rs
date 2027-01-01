@@ -106,6 +106,9 @@ pub fn plan(home: &Home, cfg: &Config, pc: &Pc, extra: &Extra, version: Installe
     if let Some(card) = pc.card.as_ref().filter(|_| pc.others.iter().any(|o| o.vendor == NVIDIA)) {
         env.insert("SCUBA_ADAPTER".into(), card.name.clone());
     }
+    if cfg.odin {
+        env.insert(crate::scuba::ODIN.into(), "1".into());
+    }
     if extra.safe || extra.clean {
         for (name, value) in crate::engine::NO_MODS {
             env.insert(name.into(), value.into());
@@ -530,6 +533,20 @@ mod tests {
         let doc = settings::parse(doc);
         let effective = settings::effective(Path::new("nowhere"), &doc, pc, false);
         environment(&s.0, Path::new("cache"), &doc, pc, &effective, false, &|name| inherited.filter(|_| name == LARGE_PAGES).map(str::to_string))
+    }
+
+    /// Odin is also in a start without mods; an engine is told nothing of him while the mode is off.
+    #[test]
+    fn odin_mode_goes_to_the_engine_in_every_start() {
+        let (s, mut cfg) = ready("toml-odin");
+        for extra in [Extra::default(), Extra { safe: true, ..Extra::default() }, Extra { clean: true, ..Extra::default() }] {
+            cfg.odin = false;
+            assert!(!start(&s, &cfg, &pc(Arch::Ada, 32_000), &extra).env.contains_key(crate::scuba::ODIN));
+            cfg.odin = true;
+            assert_eq!(start(&s, &cfg, &pc(Arch::Ada, 32_000), &extra).env[crate::scuba::ODIN], "1");
+        }
+        let read = include_str!("../../../engine/crates/scuba-ingame-ui/src/logo.rs");
+        assert!(read.contains(crate::scuba::ODIN), "the engine reads another name");
     }
 
     #[test]

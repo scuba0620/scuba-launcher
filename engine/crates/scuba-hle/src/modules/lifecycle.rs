@@ -291,12 +291,13 @@ fn hook(hwnd: HWND) {
     start_pgo_stop_watcher();
 }
 
-/// Gives the title's window the program's icon: its resource 1 (`apps/scuba/build.rs`), shared, never destroyed.
+/// Gives the title's window the program's icon: its resource 1, or 2 in Odin mode
+/// (`apps/scuba/build.rs`), shared, never destroyed.
 fn set_icon(hwnd: HWND) {
     // SAFETY: a resource of this program by its number; the window is one this thread just created.
     unsafe {
         let program = windows_sys::Win32::System::LibraryLoader::GetModuleHandleW(std::ptr::null());
-        let icon = wm::LoadIconW(program, std::ptr::without_provenance(1)) as LPARAM;
+        let icon = wm::LoadIconW(program, std::ptr::without_provenance(if scuba_ingame_ui::logo::odin() { 2 } else { 1 })) as LPARAM;
         if icon != 0 {
             for size in [wm::ICON_SMALL, wm::ICON_BIG] {
                 wm::SendMessageW(hwnd, wm::WM_SETICON, size as WPARAM, icon);
