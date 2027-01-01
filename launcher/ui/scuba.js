@@ -4,7 +4,7 @@
 'use strict';
 
 /** This program's own version; S.boot.version is that of the release it is made from. */
-const SCUBA = '2.1.18';
+const SCUBA = '2.1.19';
 
 const SIDE = [
   [null, ['play']],
@@ -241,6 +241,7 @@ function engineBuilt() {
 }
 
 const NEWS = [
+  ['2.1.19', 'January 2027', ['Cleaner glass in this window: the sidebar, dialogs and the “Apply” bar bend what is behind their edge', 'Calmer panels, buttons, switches and lists, without the shine and the heavy edges', 'What is scrolled up fades out before it reaches the window buttons', 'Six color themes, in Settings: Lagoon is the look so far, and Deep sea, Kelp, Anemone, Sunset and Ink are new']],
   ['2.1.18', 'January 2027', ['Without HDR, the slider of the game’s own brightness screen works again while Gamma is at 15']],
   ['2.1.17', 'December 2026', ['Near-square screens, such as a Galaxy Z Fold7 that the PC is streamed to, are filled without black bars when the resolution is the same as the monitor']],
   ['2.1.16', 'December 2026', ['Headlights no longer make curved rings of light on concrete roads and bridges', 'Small waves at the shore and in pools keep their real speed above 30 FPS', 'Both are on, and can be switched off in the game menu under Image or in the launcher under Graphics']],
@@ -267,6 +268,24 @@ const NEWS = [
 ];
 const newsPage = () => [head('news'), h('div', { class: 'stack' }, NEWS.map(([version, date, lines]) =>
   panel(`Scuba ${version}`, date, h('ul', { class: 'checks' }, lines.map((line) => h('li', { class: 'ok-c' }, icon('ok'), h('span', null, line)))))))];
+
+// ---- color themes ----
+
+/** Their colors are in glass.css, under the same names; '' is the first look. `home.rs` keeps the one chosen. */
+const THEMES = [['', 'Lagoon'], ['deep', 'Deep sea'], ['kelp', 'Kelp'], ['anemone', 'Anemone'], ['sunset', 'Sunset'], ['ink', 'Ink']];
+const applyTheme = (key) => document.documentElement.setAttribute('data-theme', key || 'lagoon');
+function themePanel() {
+  const now = cfg().theme || '';
+  const choose = async (key) => {
+    if (key === (cfg().theme || '')) return;
+    await save((c) => { c.theme = key; });
+    const change = () => { applyTheme(cfg().theme); return draw(); };
+    if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(change);
+    else await change();
+  };
+  return panel('Color theme', 'For this window only. Play stays red in all of them.', h('div', { class: 'themes', role: 'group', 'aria-label': 'Color theme' }, THEMES.map(([key, name]) =>
+    h('button', { type: 'button', class: 'card', 'data-focus': `theme-${key}`, 'aria-pressed': String(key === now), onclick: () => choose(key) }, h('i', { class: 'theme-drop', 'data-theme': key || 'lagoon', 'aria-hidden': 'true' }), h('b', null, name)))));
+}
 
 // ---- folders anyone can find ----
 

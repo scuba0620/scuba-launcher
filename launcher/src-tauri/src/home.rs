@@ -153,11 +153,25 @@ impl Default for VramChoice {
     }
 }
 
+/// The color themes of the window, by their names in `ui/glass.css` and `ui/scuba.js`.
+pub const THEMES: [&str; 5] = ["deep", "kelp", "anemone", "sunset", "ink"];
+
+#[test]
+fn every_theme_has_its_colors_and_its_name() {
+    let (css, js) = (include_str!("../../ui/glass.css"), include_str!("../../ui/scuba.js"));
+    for theme in THEMES {
+        assert!(css.contains(&format!("[data-theme={theme}] {{")), "{theme} has no colors");
+        assert!(js.contains(&format!("['{theme}', '")), "{theme} has no name");
+    }
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(default)]
 pub struct Config {
     /// "", "en" or "es" (empty: Windows' language).
     pub lang: String,
+    /// The window's color theme ([`THEMES`]); empty: the first look.
+    pub theme: String,
     pub game_dir: String,
     /// The engine version to play.
     pub selected: String,
@@ -207,6 +221,7 @@ impl Default for Config {
     fn default() -> Self {
         Self {
             lang: String::new(),
+            theme: String::new(),
             game_dir: String::new(),
             selected: String::new(),
             channel: "stable".into(),

@@ -291,6 +291,9 @@ async fn save_config(mut config: Config) -> Answer<Config> {
         if !config.lang.is_empty() && !UI_LANGUAGES.contains(&config.lang.as_str()) {
             config.lang = old.lang.clone();
         }
+        if !home::THEMES.contains(&config.theme.as_str()) {
+            config.theme.clear();
+        }
         if config.channel != "experimental" {
             config.channel = "stable".into();
         }
