@@ -199,6 +199,9 @@ mod tests {
         assert_eq!(virtual_size((2560, 1600), true, 1.0), Some((3840, 2400)));
         assert_eq!(virtual_size((1920, 1200), false, 1.0), Some((3840, 2400)));
         assert_eq!(virtual_size((1920, 1200), true, 1.0), Some((3840, 2400)));
+        // The Galaxy Z Fold7's inner screen, both ways up.
+        assert_eq!(virtual_size((2184, 1968), false, 1.0), Some((3840, 3460)));
+        assert_eq!(virtual_size((1968, 2184), false, 1.0), Some((3840, 4261)));
         assert_eq!(virtual_size((2560, 1440), true, 1.0), Some((3840, 2160)));
         assert_eq!(virtual_size((0, 1440), true, 1.0), None);
         assert_eq!(virtual_size((3440, 1440), true, f32::NAN), None);

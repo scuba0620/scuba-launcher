@@ -1509,7 +1509,7 @@ mod output_tests {
     #[test]
     fn taller_16_10_auto_enables_virtual_hud_on_supported_series_x() {
         let retail = "b99f876b74d4a77f03af5f878223b27bd647b5c35a79d5decd9f716504239e93";
-        for res in [(2560, 1600), (1920, 1200), (3840, 2400), (1680, 1050), (1280, 800)] {
+        for res in [(2560, 1600), (1920, 1200), (3840, 2400), (1680, 1050), (1280, 800), (2184, 1968), (1968, 2184)] {
             assert!(should_auto_enable_virtual_hud(res, false, retail), "{res:?}");
             assert!(!should_auto_enable_virtual_hud(res, true, retail), "{res:?}");
             assert!(!should_auto_enable_virtual_hud(res, false, "other"), "{res:?}");
@@ -1747,13 +1747,13 @@ mod v070_ux_tests {
         assert_eq!(resolve_match_monitor(2560, 1600, true), (2560, 1440));
         assert_eq!(resolve_match_monitor(1920, 1080, true), (1920, 1080));
         assert_eq!(resolve_match_monitor(1280, 800, true), (1280, 720));
-        // Series X preserves native 16:9, ultrawide, and 16:10 (2560x1600 / 1920x1200) monitor resolutions.
+        // Series X preserves native 16:9, ultrawide, 16:10 and near-square monitor resolutions.
         assert_eq!(resolve_match_monitor(3840, 2160, false), (3840, 2160));
         assert_eq!(resolve_match_monitor(2560, 1440, false), (2560, 1440));
         assert_eq!(resolve_match_monitor(3440, 1440, false), (3440, 1440));
         assert_eq!(resolve_match_monitor(2560, 1600, false), (2560, 1600));
         assert_eq!(resolve_match_monitor(1920, 1200, false), (1920, 1200));
-        assert_eq!(resolve_match_monitor(2880, 1800, false), (2560, 1440));
+        assert_eq!(resolve_match_monitor(2880, 1800, false), (2880, 1800));
     }
 
     #[test]

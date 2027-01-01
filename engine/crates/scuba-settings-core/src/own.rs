@@ -401,7 +401,7 @@ pub const OWN: &[OwnDef] = &[
         Picture,
         "ultrawide",
         "Ultrawide",
-        "Auto: the screen's own size when the resolution matches the monitor, and exactly the size you pick otherwise. On: a 16:9 resolution also takes the screen's shape (2560x1440 becomes 3440x1440 on a 21:9 screen). Off: a wide screen gets a 16:9 picture.",
+        "Auto: the screen's own size and shape when the resolution matches the monitor, also near-square ones, and exactly the size you pick otherwise. On: a 16:9 resolution also takes the screen's shape (2560x1440 becomes 3440x1440 on a 21:9 screen). Off: a wide screen gets a 16:9 picture.",
         Restart,
         Kind::Enum(&[c("auto", 2.0), c("on", 1.0), c("off", 0.0)]),
         "auto",

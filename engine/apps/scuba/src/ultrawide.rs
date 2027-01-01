@@ -6,7 +6,7 @@
 
 use scuba_hle::settings;
 
-/// Fixed menu choices. Match monitor also supports custom wide dimensions.
+/// Fixed menu choices. Match monitor also takes the size of a screen of any other shape ([`wide`], [`tall`]).
 const NATIVE: [(u32, u32); 10] = [
     (5120, 2160),
     (3840, 2400),
@@ -24,11 +24,17 @@ const NATIVE: [(u32, u32); 10] = [
 const TITLE: [(u32, u32); 5] = [(3840, 2160), (2560, 1440), (1920, 1080), (1664, 936), (1280, 720)];
 
 pub fn is_native(res: (u32, u32)) -> bool {
-    NATIVE.contains(&res) || (wide(res) && res.0 <= 16384)
+    NATIVE.contains(&res) || ((wide(res) || tall(res)) && res.0.max(res.1) <= 16384)
 }
 
 fn wide((w, h): (u32, u32)) -> bool {
     w >= 1280 && h >= 720 && u64::from(w) * 900 > u64::from(h) * 1616
+}
+
+/// Taller than 16:9 beyond 1366x768's rounding, down to 3:4: laptops, tablets and a foldable phone's inner screen held
+/// either way (the Galaxy Z Fold7's 2184x1968 and 1968x2184). A phone held upright is past it.
+fn tall((w, h): (u32, u32)) -> bool {
+    w >= 1280 && h >= 720 && u64::from(w) * 900 < u64::from(h) * 1584 && u64::from(w) * 4 >= u64::from(h) * 3
 }
 
 /// Scale both axes at the D3D12 texture limit. Leave native pixel sizes exact.
@@ -68,7 +74,7 @@ pub fn shaped(resolved: Option<(u32, u32)>, series_s: bool) -> Option<(u32, u32)
 }
 
 /// The size `ultrawide` puts in place of `res`; `None`: it stays. `auto` is the engine's own way. `on` gives a 16:9
-/// size the monitor's shape where a native output has it: as high on a wider monitor, as wide on a taller one. `off`
+/// size the monitor's shape: as high on a wider monitor, as wide on a taller one. `off`
 /// keeps the title's 16:9 inside a monitor of another shape; a size the player picked stays as picked.
 fn shape(choice: &str, res: (u32, u32), picked: bool, monitor: Option<(u32, u32)>) -> Option<(u32, u32)> {
     if !picked && choice != "off" && wide(res) && res.0 > 16384 {
@@ -87,15 +93,10 @@ fn shape(choice: &str, res: (u32, u32), picked: bool, monitor: Option<(u32, u32)
             (to != res).then_some(to)
         }
         "on" if TITLE.contains(&res) && wide(monitor?) => fit_wide(monitor?, res.1),
-        "on" if TITLE.contains(&res) => {
-            let ratio = |(w, h): (u32, u32)| f64::from(w) / f64::from(h.max(1));
-            let monitor = monitor.map(ratio)?;
-            let wide = ratio(res);
-            NATIVE
-                .into_iter()
-                .filter(|&(w, h)| if monitor > wide { h == res.1 } else { w == res.0 })
-                .filter(|&size| (ratio(size) / monitor - 1.0).abs() < 0.05)
-                .min_by(|&a, &b| (ratio(a) - monitor).abs().total_cmp(&(ratio(b) - monitor).abs()))
+        "on" if TITLE.contains(&res) && tall(monitor?) => {
+            let (w, h) = monitor?;
+            let to = (res.0, (f64::from(h) * f64::from(res.0) / f64::from(w)).round() as u32 & !1);
+            is_native(to).then_some(to)
         }
         _ => None,
     }
@@ -153,6 +154,25 @@ mod tests {
         }
         let s = shape("auto", (2560, 1440), false, Some((5120, 1440))).unwrap();
         assert!(s.0 * s.1 <= 2560 * 1440 && s.0.abs_diff(s.1 * 32 / 9) <= 1);
+    }
+
+    #[test]
+    fn near_square_screens_use_the_native_route() {
+        for res in [(2184, 1968), (1968, 2184), (2880, 1800), (2256, 1504), (2048, 1536), (1536, 2048), (1280, 1024)] {
+            assert!(is_native(res), "{res:?}");
+            assert_eq!(shape("auto", res, false, Some(res)), None, "{res:?}");
+            assert_eq!(shape("auto", (1920, 1080), true, Some(res)), None, "a picked size stays");
+        }
+        for res in [(1080, 2520), (1440, 2560), (1024, 768), (1360, 768), (1366, 768), (12288, 16385)] {
+            assert!(!is_native(res), "{res:?}");
+        }
+        assert_eq!(shape("on", (2560, 1440), true, Some((2184, 1968))), Some((2560, 2306)));
+        assert_eq!(shape("on", (1920, 1080), true, Some((2184, 1968))), Some((1920, 1730)));
+        assert_eq!(shape("off", (2184, 1968), false, Some((2184, 1968))), Some((1920, 1080)));
+        // Series S, whose monitor size is clamped to 16:9, stays there: its HUD has no taller stage.
+        assert_eq!(shape("auto", (1920, 1080), false, Some((2184, 1968))), None);
+        // The cover screen, held sideways, is an ultrawide.
+        assert!(is_native((2520, 1080)));
     }
 
     #[test]
