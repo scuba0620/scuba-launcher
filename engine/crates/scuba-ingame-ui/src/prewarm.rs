@@ -308,7 +308,7 @@ pub fn paint_boot(p: &mut Painter, v: &PrewarmView) {
     let cx = fw * 0.5;
     let heading = v.title.as_str();
     let baseline = bar.y - HEADING_GAP;
-    let (x, y) = (cx - LOGO_H * logo::WIDE / logo::HIGH * 0.5, baseline - HEADING.size * 0.72 - LOGO_GAP - LOGO_H);
+    let (x, y) = (cx - LOGO_H * logo::shown().0 / logo::HIGH * 0.5, baseline - HEADING.size * 0.72 - LOGO_GAP - LOGO_H);
     logo::paint(p, x + 1.0, y + 1.0, LOGO_H, SHADOW);
     logo::paint(p, x, y, LOGO_H, logo::INK);
     p.text_center(heading, cx + 1.0, baseline + 1.0, HEADING, SHADOW);

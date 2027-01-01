@@ -322,7 +322,9 @@ v_signed: ['Signed release', 'Versión firmada'], v_local: ['Added by hand', 'A�
   news_sub: ['What changed in Scuba.', 'Qué ha cambiado en Scuba.'], news_none: ['There is no news yet.', 'Todavía no hay novedades.'], news_offline: ['This version has no online news.', 'Esta versión no tiene novedades en línea.'],
   
   settings_sub: ['The launcher and how the game starts.', 'El launcher y cómo arranca el juego.'], s_launcher: ['Launcher', 'Launcher'], s_language: ['Language', 'Idioma'], s_lang_auto: ['Automatic (Windows)', 'Automático (Windows)'], s_game: ['Game folder', 'Carpeta del juego'], s_game_none: ['Not chosen', 'Sin elegir'],
-  s_skip: ['Skip the intro videos', 'Saltar los vídeos de inicio'], s_min: ['Minimise while playing', 'Minimizar al jugar'], s_updates: ['Look for updates on start', 'Buscar actualizaciones al abrir'],
+  s_skip: ['Skip the intro videos', 'Saltar los vídeos de inicio'], s_min: ['Minimise while playing', 'Minimizar al jugar'],
+  s_odin: ['Odin mode', 'Modo Odin'], s_odin_sub: ['Odin the bernadoodle takes the Aussie’s place in this window and on the desktop shortcut, and in the game from its next start.', 'Odin, el bernedoodle, ocupa el lugar del Aussie en esta ventana y en el acceso directo del escritorio y, desde el próximo inicio, también en el juego.'],
+  s_updates: ['Look for updates on start', 'Buscar actualizaciones al abrir'],
   dlc_title: ['Additional content', 'Contenido adicional'],
   dlc_sub: ['Ultimate Edition and Vice City Pack, as your own game files show them. An add-on counts as installed only when its own package is in your game folder: a folder with its own MicrosoftGame.config and the add-on’s store ID.', 'Ultimate Edition y Vice City Pack, según lo que hay en tus propios archivos del juego. Un contenido adicional cuenta como instalado solo si su propio paquete está en la carpeta del juego: una carpeta con su propio MicrosoftGame.config y el identificador de tienda de ese contenido.'],
   dlc_ultimate: ['Ultimate Edition', 'Ultimate Edition'], dlc_vice_city: ['Vice City Pack', 'Vice City Pack'],

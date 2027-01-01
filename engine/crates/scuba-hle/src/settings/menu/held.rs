@@ -70,6 +70,12 @@ const POSITIONS: [AchievementToastPosition; 4] = [
     AchievementToastPosition::BottomRight,
 ];
 
+/// An amount as the tables write one, and its unit: "75%", "+3 dB", "0.25".
+pub(super) fn amount(text: &str) -> Option<(f64, &'static str)> {
+    let unit = ["%", " dB", " nits", "\u{00B0}"].into_iter().find(|unit| text.ends_with(unit)).unwrap_or_default();
+    Some((text.strip_suffix(unit)?.parse().ok()?, unit))
+}
+
 pub(super) fn file_now() -> UnifiedDoc {
     unified_config::active_path().and_then(|path| unified_config::canonical_snapshot(&path).ok()).unwrap_or_default()
 }
@@ -306,7 +312,14 @@ impl Held {
                 }
                 list
             }
-            Row::Own(i) => all(words::own_words(&OWN[i]).len()),
+            Row::Own(i) => {
+                let amounts: Option<Vec<f64>> = words::own_words(&OWN[i]).into_iter().map(|word| Some(amount(word)?.0)).collect();
+                let mut list = all(words::own_words(&OWN[i]).len());
+                if let Some(amounts) = amounts {
+                    list.sort_by(|a, b| amounts[usize::from(*a)].total_cmp(&amounts[usize::from(*b)]));
+                }
+                list
+            }
             Row::Notice(notice) => all(match notice {
                 Notice::Toasts => TOASTS.len(),
                 Notice::Position => POSITIONS.len(),

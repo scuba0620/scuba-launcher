@@ -752,11 +752,15 @@ fn row(s: &mut Scene, a: Area, r: &RowView, focused: bool, marked: bool, places:
         max -= text.chars().count() as f32 * 7.2 + BETWEEN;
         Part::Text { text: text.to_owned(), size: 13.0, weight: Weight::Semibold, colour, spacing: 0.0 }
     });
-    let was = r.was.as_ref().map(|was| {
+    let was = r.was.as_ref().and_then(|was| {
         let text = say("menu.was", &[was]);
-        let wide = about_wide(&text, 13.0).min(190.0);
-        max -= wide + BETWEEN;
-        Part::Cut { text, size: 13.0, weight: Weight::Regular, colour: theme::TEXT, max: 190.0 }
+        let wide = about_wide(&text, 13.0).min(190.0) + BETWEEN;
+        // Beside a slider there is less room: its name goes first.
+        if matches!(r.control, Control::Level(_)) && about_wide(&r.label, 17.0) > max - wide {
+            return None;
+        }
+        max -= wide;
+        Some(Part::Cut { text, size: 13.0, weight: Weight::Regular, colour: theme::TEXT, max: 190.0 })
     });
     let label = Part::Cut { text: r.label.clone(), size: 17.0, weight, colour, max: max.max(60.0) };
     s.flow(LEFT, middle, Align::Left, BETWEEN, [label].into_iter().chain(was).chain(tag).collect());

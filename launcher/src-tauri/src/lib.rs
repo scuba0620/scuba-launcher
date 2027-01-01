@@ -282,8 +282,9 @@ async fn boot(again: bool) -> Answer<Boot> {
 
 /// Keeps the settings the window changed; unknown options and switches are left out.
 #[tauri::command]
-async fn save_config(mut config: Config) -> Answer<Config> {
-    off(move || {
+async fn save_config(app: AppHandle, mut config: Config) -> Answer<Config> {
+    let handle = app.clone();
+    let kept = off(move || {
         let home = Home::find()?;
         let old = Config::load(&home);
         config.options.retain(|k, v| options::known(k, v));
@@ -300,9 +301,14 @@ async fn save_config(mut config: Config) -> Answer<Config> {
         // The MFG Unlocker has its own two commands (`tools::mfg`).
         config.mfg_unlocker = old.mfg_unlocker.clone();
         config.save(&home)?;
+        if config.odin != old.odin {
+            dress_shortcuts(&handle, &home, config.odin);
+        }
         Ok(config)
     })
-    .await
+    .await?;
+    startup::show_icon(&app, kept.odin);
+    Ok(kept)
 }
 
 #[tauri::command]
@@ -462,6 +468,12 @@ fn desktop(app: &AppHandle) -> Answer<PathBuf> {
     app.path().desktop_dir().map_err(|_| "no_desktop".into())
 }
 
+/// The desktop's shortcuts to this launcher as Odin mode has them. One that Windows does not let change stays as it
+/// is: the next start of the launcher tries again.
+fn dress_shortcuts(app: &AppHandle, home: &Home, odin: bool) {
+    let _ = desktop(app).and_then(|desktop| shortcut::dress(&desktop, &launcher_exe()?, &home.root.join("odin.ico"), odin));
+}
+
 fn launcher_exe() -> Answer<PathBuf> {
     std::env::current_exe().map_err(|_| "no_launcher".into())
 }
@@ -481,7 +493,14 @@ async fn shortcut_look(app: AppHandle) -> Answer<Option<String>> {
 
 #[tauri::command]
 async fn shortcut_make(app: AppHandle) -> Answer<ShortcutDone> {
-    off(move || shortcut::make(&desktop(&app)?, &launcher_exe()?).map(|(made, name)| ShortcutDone { state: if made { "created" } else { "there" }, name })).await
+    off(move || {
+        let (made, name) = shortcut::make(&desktop(&app)?, &launcher_exe()?)?;
+        if let Ok(home) = Home::find() {
+            dress_shortcuts(&app, &home, Config::load(&home).odin);
+        }
+        Ok(ShortcutDone { state: if made { "created" } else { "there" }, name })
+    })
+    .await
 }
 
 #[tauri::command]

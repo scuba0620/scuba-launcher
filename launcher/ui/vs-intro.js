@@ -1,5 +1,10 @@
 // Decorative only. Start timing after the real artwork has been painted.
 const mark = document.querySelector('.mark');
+// Odin mode: the launcher says so before this page loads (`startup.rs`).
+if (window.SCUBA_ODIN) {
+  document.body.classList.add('odin');
+  mark.querySelector('img').src = 'odin.svg';
+}
 const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
 
 async function fillLogo() {

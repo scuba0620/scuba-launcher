@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The puppy as the engine draws it: in one colour from outlines (the first start's screen, logo.rs) and as a small
-picture (the menu and the monitor, puppy.rgba: 160 x 160, red green blue alpha). Needs shapely, svgelements, cairosvg,
+"""The puppy, and Odin of Odin mode, as the engine draws them: in one colour from outlines (the first start's screen, logo.rs) and as a small
+picture (the menu and the monitor, puppy.rgba and odin.rgba: 160 x 160, red green blue alpha). Needs shapely, svgelements, cairosvg,
 pillow. Run from the repository's root."""
 import io, re, importlib.util, sys, os, tempfile
 from shapely.geometry import Polygon, LineString
@@ -11,6 +11,7 @@ from PIL import Image
 
 src = open('launcher/branding/make-logo.py').read()
 here = os.getcwd(); os.chdir(tempfile.mkdtemp()); ns = {}; exec(src, ns); os.chdir(here)
+odin = {}; exec(open('launcher/branding/make-odin.py').read(), odin)
 
 def shape(d):
     out = []
@@ -81,6 +82,48 @@ png = cairosvg.svg2png(url='launcher/branding/scuba.svg', output_width=640, outp
 im = Image.open(io.BytesIO(png)).convert('RGBA').resize((160, 160), Image.LANCZOS)
 open('engine/crates/scuba-gpu/assets/puppy.rgba', 'wb').write(im.tobytes())
 print(len(rings), [len(r) for r in rings], wide)
+
+# Odin, as tall as the puppy: his ears hang over his head, his muzzle and brows are set off by a line.
+def odin_rings():
+    global x0, y0, k
+    ears, head = both(shape(d(odin['ear'])[0])), shape(d(odin['head'])[0])
+    curls = unary_union([both(shape(d(odin['up'])[0])), shape(d(odin['over'])[0])])
+    muzzle, brows = shape(d(odin['muzzle'])[0]), both(shape(d(odin['brow'])[0]))
+    gap = lambda a, b, by=8: a.difference(b.buffer(by))
+    fringe = shape(d(odin['over'])[0])
+    top = gap(goggles.difference(lens), fringe, 7)
+    g = gap(gap(unary_union([head, both(shape(d(odin['up'])[0]))]), ears), goggles)
+    g = g.difference(muzzle.boundary.buffer(4)).difference(brows.boundary.buffer(3.5))
+    g = g.difference(both(oval(186, 254, 35, 39))).union(both(oval(176, 240, 11, 13)))
+    g = g.difference(shape(d(odin['nose'])[2]))
+    g = g.difference(LineString([(206, 356), (222, 367), (242, 363), (256, 350), (270, 363), (290, 367), (306, 356)]).buffer(4.5)).difference(LineString([(256, 336), (256, 352)]).buffer(4.5))
+    g = gap(g, fringe, 7)
+    g = unary_union([g, gap(ears, goggles), top, fringe]).buffer(0).simplify(0.55)
+    parts = [p for p in (g.geoms if hasattr(g, 'geoms') else [g]) if p.area > 60]
+    x0, y0, x1, y1 = unary_union(parts).bounds
+    k = 100 / (y1 - y0)
+    return [ring(p) for p in parts], (x1 - x0) * k
+
+odins, odin_wide = odin_rings()
+body = f'''//! Odin, the bernadoodle of `launcher/branding/odin.svg`, in one colour: what [`crate::logo`] draws in Odin mode.
+//! Made by `scripts/engine-mark.py`.
+
+/// The drawing's own width; it is as high as the puppy's, [`crate::logo::HIGH`].
+pub const WIDE: f32 = {odin_wide + .01:.2f};
+
+pub const OUTLINES: [&[(f32, f32)]; {len(odins)}] = [
+'''
+for r in odins:
+    body += '    &[\n'
+    for i in range(0, len(r), 7):
+        body += '        ' + ', '.join(f'({min(max(x, 0), odin_wide):.2f}, {min(max(y, 0), 100):.2f})' for x, y in r[i:i + 7]) + ',\n'
+    body += '    ],\n'
+open('engine/crates/scuba-ingame-ui/src/odin.rs', 'w').write(body + '];\n')
+png = cairosvg.svg2png(bytestring=odin['svg']().encode(), output_width=640, output_height=640)
+im = Image.open(io.BytesIO(png)).convert('RGBA').resize((160, 160), Image.LANCZOS)
+open('engine/crates/scuba-gpu/assets/odin.rgba', 'wb').write(im.tobytes())
+print(len(odins), [len(r) for r in odins], odin_wide)
+if len(sys.argv) > 1: rings, wide = odins, odin_wide
 if len(sys.argv) > 1:
     from PIL import ImageDraw
     t = ''.join(f'M{" L".join(f"{x:.2f} {y:.2f}" for x, y in r)}Z' for r in rings)

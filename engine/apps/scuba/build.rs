@@ -57,14 +57,18 @@ fn main() {
     source_commit();
 }
 
-/// Scuba's icon as the program's resource 1, and the name and version Windows shows for the program.
+/// Scuba's icon as the program's resource 1, Odin's as its 2, and the name and version Windows shows for the program.
 fn program_resource() {
-    let icon = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../crates/scuba-gpu/assets/scuba-engine.ico");
-    println!("cargo:rerun-if-changed={}", icon.display());
-    assert!(icon.is_file(), "missing: {}", icon.display());
+    let icons = ["scuba-engine.ico", "odin.ico"].map(|name| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../crates/scuba-gpu/assets").join(name));
+    let mut text = String::new();
+    for (number, icon) in (1..).zip(&icons) {
+        println!("cargo:rerun-if-changed={}", icon.display());
+        assert!(icon.is_file(), "missing: {}", icon.display());
+        text += &format!("{number} ICON \"{}\"\n", icon.display().to_string().replace('\\', "/"));
+    }
+    text += &version_info();
     let out = PathBuf::from(std::env::var_os("OUT_DIR").expect("Cargo sets OUT_DIR"));
     let (script, resource) = (out.join("program.rc"), out.join("program.res"));
-    let text = format!("1 ICON \"{}\"\n{}", icon.display().to_string().replace('\\', "/"), version_info());
     std::fs::write(&script, text).unwrap_or_else(|e| panic!("{}: {e}", script.display()));
     let rc = resource_compiler().expect("rc.exe of the Windows SDK (or RC=<file>) makes the program's icon and version");
     let done = Command::new(rc).arg("/nologo").arg("/fo").arg(&resource).arg(&script).output().expect("start rc.exe");

@@ -567,8 +567,15 @@ impl Menu {
             Row::Bench(line) => return bench::act(self, line, way),
             _ => {}
         }
-        let to = draft::chosen(self, row);
-        let Some(v) = self.next(row, to, forward) else { return };
+        let choices = self.held.choices(row);
+        let from = draft::chosen(self, row).filter(|_| draft::loose_text(self, row).is_none());
+        // A level at a number that is none of its places goes to the next one that way.
+        let at = if from.is_none() && pages::is_level(row) { pages::level_at(self, row, &choices) } else { None };
+        let to = match at {
+            Some(at) => choices.get(if forward { at.ceil() } else { at.floor() } as usize).copied(),
+            None => self.next(row, draft::chosen(self, row), forward),
+        };
+        let Some(v) = to else { return };
         self.set(row, v);
     }
 

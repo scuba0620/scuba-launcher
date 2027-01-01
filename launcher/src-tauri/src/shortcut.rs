@@ -3,7 +3,8 @@
 //! launcher makes one (its `shortcut.rs`, "Create shortcut" in Settings). The same `--play` goes in
 //! Steam's launch options. The shortcut names this program, so a start always uses the saved
 //! settings. It is made and removed only when the player presses the button, and a file this
-//! launcher did not make is never replaced or removed.
+//! launcher did not make is never replaced or removed. Odin mode changes the icon, and only that, of
+//! every shortcut on the desktop to this program, unless the player gave it an icon of their own.
 
 use std::path::{Path, PathBuf};
 
@@ -21,11 +22,13 @@ pub fn command(exe: &Path) -> String {
 }
 
 /// What a `.lnk` file starts.
-#[derive(Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 struct Link {
     target: PathBuf,
     args: String,
     folder: PathBuf,
+    /// The file its icon is from; empty: the program's own.
+    icon: PathBuf,
 }
 
 fn same(a: &Path, b: &Path) -> bool {
@@ -80,6 +83,50 @@ pub fn remove(desktop: &Path, exe: &Path) -> Result<Option<String>, String> {
     Ok(gone)
 }
 
+/// Odin's icon as a file, for the shortcuts that show it.
+const ODIN: &[u8] = include_bytes!("../../branding/odin.ico");
+
+/// Gives the desktop's shortcuts to this program Odin's icon (the file `icon`), or the program's again. How many changed.
+pub fn dress(desktop: &Path, exe: &Path, icon: &Path, odin: bool) -> Result<usize, String> {
+    if odin && std::fs::read(icon).ok().as_deref() != Some(ODIN) {
+        crate::home::write_atomic(icon, ODIN)?;
+    }
+    let mut changed = 0;
+    for entry in std::fs::read_dir(desktop).map_err(|e| e.to_string())?.flatten() {
+        let path = entry.path();
+        if !path.extension().is_some_and(|e| e.eq_ignore_ascii_case("lnk")) {
+            continue;
+        }
+        let Some(link) = read(&path).filter(|l| same(&l.target, exe)) else { continue };
+        let of_the_program = link.icon.as_os_str().is_empty() || same(&link.icon, exe);
+        if if odin { of_the_program } else { same(&link.icon, icon) } {
+            set_icon(&path, if odin { icon } else { exe })?;
+            changed += 1;
+        }
+    }
+    Ok(changed)
+}
+
+/// Changes a shortcut's icon and nothing else of it, and has the desktop draw it again.
+fn set_icon(path: &Path, icon: &Path) -> Result<(), String> {
+    use windows::core::{Interface, HSTRING};
+    use windows::Win32::System::Com::{IPersistFile, STGM_READWRITE};
+    use windows::Win32::UI::Shell::{SHChangeNotify, SHCNE_UPDATEITEM, SHCNF_PATHW};
+    let (file, icon) = (HSTRING::from(path.as_os_str()), HSTRING::from(icon.as_os_str()));
+    with_link(move |link| {
+        // SAFETY: owned, NUL-terminated strings that live through each call.
+        unsafe {
+            let saved = link.cast::<IPersistFile>()?;
+            saved.Load(&file, STGM_READWRITE)?;
+            link.SetIconLocation(&icon, 0)?;
+            saved.Save(&file, true)?;
+            SHChangeNotify(SHCNE_UPDATEITEM, SHCNF_PATHW, Some(file.as_ptr().cast()), None);
+        }
+        Ok(())
+    })
+    .ok_or_else(|| "shortcut_failed".into())
+}
+
 /// Runs `f` with a shell link object, on a thread of its own (a clean COM apartment).
 fn with_link<T: Send + 'static>(f: impl FnOnce(&windows::Win32::UI::Shell::IShellLinkW) -> windows::core::Result<T> + Send + 'static) -> Option<T> {
     use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED};
@@ -113,14 +160,16 @@ fn read(path: &Path) -> Option<Link> {
     let file = HSTRING::from(path.as_os_str());
     with_link(move |link| {
         let (mut target, mut args, mut folder) = (vec![0u16; 32768], vec![0u16; 4096], vec![0u16; 32768]);
+        let (mut icon, mut number) = (vec![0u16; 32768], 0);
         // SAFETY: the buffers live through each call; the link is only loaded and read.
         unsafe {
             link.cast::<IPersistFile>()?.Load(&file, STGM_READ)?;
             link.GetPath(&mut target, std::ptr::null_mut(), 0)?;
             link.GetArguments(&mut args)?;
             link.GetWorkingDirectory(&mut folder)?;
+            link.GetIconLocation(&mut icon, &mut number)?;
         }
-        Ok(Link { target: text(&target).into(), args: text(&args), folder: text(&folder).into() })
+        Ok(Link { target: text(&target).into(), args: text(&args), folder: text(&folder).into(), icon: text(&icon).into() })
     })
 }
 
@@ -176,6 +225,38 @@ mod tests {
         assert_eq!(remove(&desktop, &exe).unwrap().as_deref(), Some("Scuba"));
         assert!(!desktop.join(NAMES[0]).exists());
         assert_eq!(remove(&desktop, &exe).unwrap(), None);
+    }
+
+    #[test]
+    fn odin_mode_changes_only_the_icon_of_shortcuts_to_this_program_and_back() {
+        let (s, desktop, exe) = fixture("shortcut-odin");
+        let odin = s.0.root.join("odin.ico");
+        let (made, mine) = (desktop.join(NAMES[0]), desktop.join("My game.LNK"));
+        make(&desktop, &exe).unwrap();
+        write(&mine, &exe).unwrap();
+        // One to another program, one with an icon the player chose, and no shortcut at all.
+        let (other, own) = (exe.with_file_name("other.exe"), s.0.root.join("own.ico"));
+        std::fs::write(&other, "y").unwrap();
+        let (to_other, with_own) = (desktop.join("Other.lnk"), desktop.join("Own.lnk"));
+        write(&to_other, &other).unwrap();
+        write(&with_own, &exe).unwrap();
+        set_icon(&with_own, &own).unwrap();
+        std::fs::write(desktop.join("Notes.lnk"), "personal").unwrap();
+        let before = read(&made).unwrap();
+
+        assert_eq!(dress(&desktop, &exe, &odin, true).unwrap(), 2);
+        assert_eq!(std::fs::read(&odin).unwrap(), ODIN);
+        for path in [&made, &mine] {
+            assert_eq!(read(path).unwrap(), Link { icon: odin.clone(), ..before.clone() });
+        }
+        assert_eq!(dress(&desktop, &exe, &odin, true).unwrap(), 0, "nothing to do twice");
+        assert_eq!(look(&desktop, &exe).as_deref(), Some("Scuba"), "still ours");
+        assert_eq!(dress(&desktop, &exe, &odin, false).unwrap(), 2);
+        assert_eq!(read(&made).unwrap(), before);
+        assert_eq!(dress(&desktop, &exe, &odin, false).unwrap(), 0);
+
+        assert!(same(&read(&to_other).unwrap().icon, &other) && same(&read(&with_own).unwrap().icon, &own));
+        assert_eq!(std::fs::read(desktop.join("Notes.lnk")).unwrap(), b"personal");
     }
 
     #[test]

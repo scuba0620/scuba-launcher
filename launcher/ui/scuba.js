@@ -4,7 +4,7 @@
 'use strict';
 
 /** This program's own version; S.boot.version is that of the release it is made from. */
-const SCUBA = '2.1.19';
+const SCUBA = '2.1.20';
 
 const SIDE = [
   [null, ['play']],
@@ -241,6 +241,7 @@ function engineBuilt() {
 }
 
 const NEWS = [
+  ['2.1.20', 'January 2027', ['In the game menu (F10), percentages and other amounts are sliders: trigger strength, haptics and stick sensitivity, and also crowd and traffic density, motion blur, mouse sensitivity and the DLSS 5 amounts', 'Odin mode, in Settings: Odin the bernadoodle takes the place of Scuba the Aussie, here, on the desktop shortcut and in the game']],
   ['2.1.19', 'January 2027', ['Cleaner glass in this window: the sidebar, dialogs and the “Apply” bar bend what is behind their edge', 'Calmer panels, buttons, switches and lists, without the shine and the heavy edges', 'What is scrolled up fades out before it reaches the window buttons', 'Six color themes, in Settings: Lagoon is the look so far, and Deep sea, Kelp, Anemone, Sunset and Ink are new']],
   ['2.1.18', 'January 2027', ['Without HDR, the slider of the game’s own brightness screen works again while Gamma is at 15']],
   ['2.1.17', 'December 2026', ['Near-square screens, such as a Galaxy Z Fold7 that the PC is streamed to, are filled without black bars when the resolution is the same as the monitor']],
@@ -286,6 +287,18 @@ function themePanel() {
   return panel('Color theme', 'For this window only. Play stays red in all of them.', h('div', { class: 'themes', role: 'group', 'aria-label': 'Color theme' }, THEMES.map(([key, name]) =>
     h('button', { type: 'button', class: 'card', 'data-focus': `theme-${key}`, 'aria-pressed': String(key === now), onclick: () => choose(key) }, h('i', { class: 'theme-drop', 'data-theme': key || 'lagoon', 'aria-hidden': 'true' }), h('b', null, name)))));
 }
+
+// ---- Odin mode ----
+
+/** Odin the bernadoodle in place of Scuba the Aussie, wherever this window shows the mark. */
+function applyOdin(on) {
+  for (const img of document.querySelectorAll('#splash img, .vs-mark img')) img.setAttribute('src', on ? 'odin.svg' : 'mark.svg');
+}
+const odinRow = () => optionRow(say('s_odin'), say('s_odin_sub'), h('input', { type: 'checkbox', class: 'switch', 'data-focus': 'odin', checked: cfg().odin, onchange: async (e) => {
+  const on = e.target.checked;
+  await save((c) => { c.odin = on; });
+  applyOdin(cfg().odin);
+} }));
 
 // ---- folders anyone can find ----
 
