@@ -17,7 +17,7 @@
   // ?later: an engine with scuba.toml (?running: with the game open; ?rich: presets, copies, changes made in F10 and
   // what came from the earlier engine).
   const later = q.has('later');
-  const config = { fsr4xyz_enabled: false, lang: q.get('lang') || 'es', game_dir: q.has('new') ? '' : 'D:\\Games\\Example', selected: '', channel: 'stable', picture: 'series-s', options: { upscaler: 'dlss', upscaler_mode: 'quality' }, vram: { profile: q.get('vram') || 'auto', guard: true, target_pct: 0, kept_mips_mb: 0, stream_budget_mb: 0, card_budget_mb: 0, inflate_cache_mb: 0 }, experiments: {}, skip_intro: true, measure: true, dred: false, backups_dir: '', check_updates: true, close_to_game: true, news_seen: '' };
+  const config = { fsr4xyz_enabled: false, lang: q.get('lang') || 'es', theme: q.get('theme') || '', game_dir: q.has('new') ? '' : 'D:\\Games\\Example', selected: '', channel: 'stable', picture: 'series-s', options: { upscaler: 'dlss', upscaler_mode: 'quality' }, vram: { profile: q.get('vram') || 'auto', guard: true, target_pct: 0, kept_mips_mb: 0, stream_budget_mb: 0, card_budget_mb: 0, inflate_cache_mb: 0 }, experiments: {}, skip_intro: true, measure: true, dred: false, backups_dir: '', check_updates: true, close_to_game: true, news_seen: '' };
   const onoff = ['off', 'on'];
   // ?card=20|30|40|50 (?rtx50 too; 30 by default); ?uw: a 21:9 screen; ?dlc: an add-on package found; ?nr: the DLSS 5 model there;
   // ?mfg: an MFG Unlocker chosen (?mfggone: chosen, then moved away); ?nohags: GPU scheduling off; ?nofsr: no FidelityFX runtime;

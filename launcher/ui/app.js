@@ -157,6 +157,7 @@ async function reload(again = false) {
   if (b) S.boot = b;
   S.view = null;
   applyLanguage(b?.config.lang || S.boot?.windows_lang || 'en');
+  applyTheme(S.boot?.config.theme);
   return b;
 }
 async function refreshChecks() {
@@ -1144,10 +1145,10 @@ function chart(values) {
   };
   const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none', role: 'img', 'aria-label': say('d_curve') });
   const marks = [0, 16.7, 33.3, top].filter((v, i, a) => v <= top && (i === 3 || v < top * 0.9) && a.indexOf(v) === i);
-  for (const v of marks) svg.append(el('line', { x1: L, x2: W, y1: y(v), y2: y(v), stroke: '#223038', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke' }));
-  svg.append(el('path', { d: values.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(''), stroke: '#BFE3DA', 'stroke-width': 2, 'vector-effect': 'non-scaling-stroke' }));
+  for (const v of marks) svg.append(el('line', { x1: L, x2: W, y1: y(v), y2: y(v), stroke: 'var(--hair)', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke' }));
+  svg.append(el('path', { d: values.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(''), stroke: 'var(--accent)', 'stroke-width': 2, 'vector-effect': 'non-scaling-stroke' }));
   values.forEach((v, i) => { if (v > top) svg.append(el('path', { d: `M${x(i) - 9} 8h18l-9-8z`, fill: '#E9B44C', stroke: 'none' })); });
-  const cross = el('line', { y1: 0, y2: B, stroke: '#93A6AC', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke', visibility: 'hidden' });
+  const cross = el('line', { y1: 0, y2: B, stroke: 'var(--text2)', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke', visibility: 'hidden' });
   svg.append(cross);
   const tip = h('div', { class: 'tip', hidden: true });
   const labels = marks.map((v) => h('span', { class: 'note num', style: `position:absolute;left:0;top:${y(v)}px;transform:translateY(-55%);font-size:clamp(11px,.83vw,15px)` }, num(v)));
@@ -1294,7 +1295,7 @@ function aboutPanel() {
   return panel(say('s_about'), null, ['about_1', 'about_2', 'about_3'].map((k) => h('p', { class: 'sub', style: 'margin-top:8px' }, say(k))), h('p', { class: 'note num', style: 'margin-top:10px' }, `Scuba ${SCUBA}${b.chosen ? ` · ${say('engine')} ${b.chosen}` : ''}`));
 }
 
-PAGES.settings = async () => [head('settings'), h('div', { class: 'stack' }, bringPanel(), launcherPanel(), await quickPanel(), addonsPanel(), S.boot.chosen && optionPanels('settings'), foldersPanel(), aboutPanel())];
+PAGES.settings = async () => [head('settings'), h('div', { class: 'stack' }, bringPanel(), launcherPanel(), themePanel(), await quickPanel(), addonsPanel(), S.boot.chosen && optionPanels('settings'), foldersPanel(), aboutPanel())];
 
 // ---- frame ----
 

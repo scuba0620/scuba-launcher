@@ -6,6 +6,9 @@ Notable changes in each version. The launcher and the engine have their own vers
 
 Includes engine 2.0.12, unchanged. Only the launcher's window looks different.
 
+### Added
+- Six color themes for the launcher, in **Settings**: Lagoon (the look so far), Deep sea, Kelp, Anemone, Sunset and Ink. A theme applies at once and is kept. Play is red in all of them, and the menu in the game is not changed.
+
 ### Changed
 - The glass in the launcher is redrawn. The sidebar, dialogs, the music box and the "Apply" bar frost what is behind them and bend it at a clear rim, with a fine bright edge that follows the pointer. Before, only the sidebar bent anything.
 - Panels, buttons, switches, lists and the Play button lost their shine and heavy edges. Switches and side-by-side choices turn to glass while they are held.

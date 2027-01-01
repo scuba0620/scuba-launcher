@@ -247,6 +247,20 @@ const button = (label) => later.main.querySelectorAll('button').find((b) => b.te
   await later.go('pc');
   assert.equal(asked('large_pages_allow').length + asked('pagefile_fix').length + asked('driver_profile').length, 0, 'looking at a page changes nothing of Windows');
 }
+// ---- a color theme: kept, and on the window at once ----
+
+{
+  const w = await open('?later');
+  w.use('en');
+  await w.go('settings');
+  const themes = w.main.querySelectorAll('button').filter((b) => b.getAttribute('data-focus')?.startsWith('theme-'));
+  assert.equal(themes.length, 6);
+  assert.equal(themes[0].getAttribute('aria-pressed'), 'true', 'the first look until another is chosen');
+  await themes[2].fire('click');
+  assert.equal(w.calls.filter(([name]) => name === 'save_config').at(-1)[1].config.theme, 'kelp');
+  assert.equal(w.document.documentElement.getAttribute('data-theme'), 'kelp');
+}
+
 // ---- DLSS 5's model: a warning only to who has DLSS 5 on ----
 
 for (const [query, on, busy, warns, words] of [['?later', false, false, false, 'cap_nr_off'], ['?later', true, false, true, 'cap_nr_model'], ['?later', true, true, false, 'cap_nr_looking'], ['?later&nr', true, false, false, 'cap_yes']]) {
