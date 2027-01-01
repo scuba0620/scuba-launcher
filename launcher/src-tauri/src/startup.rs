@@ -138,7 +138,8 @@ pub(super) fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Erro
         .ok_or("missing launcher window configuration")?;
     // The main window uses its original config, but starts hidden. Creating
     // the logo first lets it paint while WebView2 loads the launcher.
-    let odin = crate::home::Home::find().is_ok_and(|home| crate::home::Config::load(&home).odin);
+    let home = crate::home::Home::find().ok();
+    let odin = home.as_ref().is_some_and(|home| crate::home::Config::load(home).odin);
     let main = WebviewWindowBuilder::from_config(app, config)?.initialization_script(mark_script(odin));
     let logo = show_logo(app, odin);
     if let Err(error) = main.build() {
@@ -147,6 +148,11 @@ pub(super) fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Erro
     }
     if odin {
         show_icon(app, true);
+    }
+    // A shortcut made in Windows since the last time, or one that could not be changed then.
+    if let Some(home) = home {
+        let handle = app.clone();
+        let _ = std::thread::Builder::new().name("shortcut-icons".into()).spawn(move || crate::dress_shortcuts(&handle, &home, odin));
     }
     if !logo || app.get_webview_window(INTRO).is_none() {
         reveal(app, false);

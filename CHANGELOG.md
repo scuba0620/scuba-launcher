@@ -7,7 +7,7 @@ Notable changes in each version. The launcher and the engine have their own vers
 Includes engine 2.0.13.
 
 ### Added
-- **Odin mode**, in **Settings**: Odin the bernadoodle, with Scuba's dive mask, takes the place of the Aussie. In the launcher that is the start animation, the sidebar, and the window's and taskbar's icon, at once. In the game it is the F10 menu, the performance monitor, the screen that prepares the shaders and the window's icon, from the next start. It is off until you turn it on. The program files and desktop shortcuts keep the Aussie.
+- **Odin mode**, in **Settings**: Odin the bernadoodle, with Scuba's dive mask, takes the place of the Aussie. In the launcher that is the start animation, the sidebar, the window's and taskbar's icon, and the icon of desktop shortcuts to the launcher, at once. A shortcut with an icon you chose yourself keeps it. In the game it is the F10 menu, the performance monitor, the screen that prepares the shaders and the window's icon, from the next start. It is off until you turn it on. The program files keep the Aussie.
 
 ### Changed
 - In the F10 menu, percentages and other amounts are sliders in place of a row of buttons. Drag them, or use left and right on the keyboard or a controller. On the **Controller** page: trigger strength, haptics gain, speaker gain and the sensitivity of both sticks. Elsewhere: the DLSS 5 amounts, Frame Warp reach, draw and view distance, crowd and traffic density, motion blur, mouse sensitivity, and the monitor's size and background. The values to choose from are the same.
