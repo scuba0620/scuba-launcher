@@ -2,6 +2,16 @@
 
 Notable changes in each version. The launcher and the engine have their own version numbers, because an update to one often leaves the other as it is.
 
+## 2.1.20 - 2027-01-01
+
+Includes engine 2.0.13.
+
+### Changed
+- In the F10 menu, percentages and other amounts are sliders in place of a row of buttons. Drag them, or use left and right on the keyboard or a controller. On the **Controller** page: trigger strength, haptics gain, speaker gain and the sensitivity of both sticks. Elsewhere: the DLSS 5 amounts, Frame Warp reach, draw and view distance, crowd and traffic density, motion blur, mouse sensitivity, and the monitor's size and background. The values to choose from are the same.
+- Named choices, and amounts that also have a **Default** or **Auto**, stay side by side.
+
+The shader cache is kept.
+
 ## 2.1.19 - 2027-01-01
 
 Includes engine 2.0.12, unchanged. Only the launcher's window looks different.

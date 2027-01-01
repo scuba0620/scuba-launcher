@@ -332,6 +332,56 @@ fn a_level_held_goes_by_and_waits() {
     assert_eq!(rig.saved("graphics", "sharpening"), None);
 }
 
+/// What is more or less of one thing is a slider, from the least to the most; names, and amounts with a "Default" or an
+/// "Auto" beside them, are picked side by side.
+#[test]
+fn amounts_are_sliders_from_the_least_to_the_most() {
+    let Some(mut rig) = alone("amounts_are_sliders_from_the_least_to_the_most") else { return };
+    use SettingId::{DlssNrIntensity, DsHapticsGain, DsSpeakerGain, DsTriggerStrength, FrameGen, LookSensitivity, MotionBlur, Refresh, StreamBudget, UpscaleQuality};
+    let sliders = [DsTriggerStrength, DsHapticsGain, DsSpeakerGain, DlssNrIntensity, MotionBlur, LookSensitivity].map(engine);
+    let own_sliders = ["left_stick_sensitivity", "right_stick_sensitivity", "crowd_density", "monitor_scale", "neural_rendering_scale"];
+    for row in sliders.into_iter().chain(own_sliders.map(|key| own(key).unwrap())) {
+        assert!(pages::is_level(row), "{row:?}");
+        go_to(&mut rig.menu, row);
+        let choices = rig.menu.held.choices(row);
+        let (least, most) = (choices[0], choices[choices.len() - 1]);
+        rig.menu.show();
+        assert_eq!(rig.menu.shown.rail_slot, None, "{row:?}: no buttons under it");
+        // To both ends with the mouse.
+        for (x, end) in [(view::TRACK[1], most), (view::TRACK[0], least)] {
+            let y = view::row_middle(rig.menu.shown, rig.slot());
+            rig.click([x, y]);
+            assert_eq!(draft::chosen(&rig.menu, row), Some(end), "{row:?}");
+        }
+        rig.tap(LEFT);
+        assert_eq!(draft::chosen(&rig.menu, row), Some(least), "{row:?}: the end");
+        rig.tap(RIGHT);
+        assert_eq!(draft::chosen(&rig.menu, row), Some(choices[1]), "{row:?}");
+        let amount = |v: &u16| held::amount(&rig.menu.held.text(row, Some(*v))).map(|(amount, _)| amount);
+        assert!(choices.iter().filter_map(amount).is_sorted(), "{row:?}");
+    }
+    let picked = [UpscaleQuality, FrameGen, Refresh, StreamBudget].map(engine);
+    for row in picked.into_iter().chain(["left_stick_curve", "ds_strength_left", "kept_textures_mb"].map(|key| own(key).unwrap())) {
+        assert!(!pages::is_level(row), "{row:?}");
+    }
+}
+
+/// A number in the file that is none of a slider's places is shown between them, and the arrows go on from there.
+#[test]
+fn a_slider_at_a_number_of_the_players_own_goes_to_the_next_place() {
+    let text = "[display]\nhdr_paper_white = 90\n";
+    let Some(mut rig) = alone_with("a_slider_at_a_number_of_the_players_own_goes_to_the_next_place", text) else { return };
+    let white = engine(SettingId::HdrPaperWhite);
+    for (way, nits) in [(RIGHT, "100 nits"), (LEFT, "80 nits")] {
+        go_to(&mut rig.menu, white);
+        let choices = rig.menu.held.choices(white);
+        assert_eq!((draft::chosen(&rig.menu, white), pages::level_at(&rig.menu, white, &choices)), (None, Some(0.5)));
+        rig.tap(way);
+        assert_eq!(rig.menu.held.text(white, draft::chosen(&rig.menu, white)), nits);
+        rig.tap(DISCARD);
+    }
+}
+
 /// B goes from the rows to the categories and from there out; the shoulders change the category from both.
 #[test]
 fn a_pad_goes_through_the_categories_and_out() {
@@ -1204,6 +1254,14 @@ fn pictures() {
     go_to(&mut menu, engine(SettingId::Sharpening));
     menu.step_row(true);
     picture(&mut menu, "level");
+    menu.device = Device::Pad;
+    go_to(&mut menu, own("right_stick_sensitivity").unwrap());
+    menu.step_row(true);
+    picture(&mut menu, "sticks");
+    go_to(&mut menu, own("neural_rendering_scale").unwrap());
+    menu.step_row(false);
+    picture(&mut menu, "neural");
+    menu.device = Device::Keyboard;
     menu.page = Page::Optimize;
     menu.set_cursor(0);
     picture(&mut menu, "this-pc");

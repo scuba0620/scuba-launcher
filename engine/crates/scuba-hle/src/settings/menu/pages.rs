@@ -12,16 +12,43 @@ use super::reasons::{self, Reason, standing, why_not};
 use super::rows::{self, Notice, PAGES, Row, def_of, group_of};
 use super::view::{self, Control, Help, RowView, Shown, Tag, View};
 use super::words::{self, about, keys, label, say, t};
-use super::{Device, Menu, bench, draft, optimize, when_words};
+use super::{Device, Menu, bench, draft, held, optimize, when_words};
 use crate::modules::gameinput::mouse::rebind;
 
-/// A list of levels: it ends at its ends and the mouse drags it.
+/// More or less of one thing: a slider, which ends at its ends and the mouse drags.
 pub(super) fn is_level(row: Row) -> bool {
     match row {
-        Row::Engine(id) => id.spec().control == Kind::Slider,
+        Row::Engine(id) => id.spec().control == Kind::Slider || are_amounts(id.spec().options),
+        Row::Own(i) => are_amounts(&words::own_words(&scuba_settings_core::own::OWN[i])),
         Row::Notice(notice) => notice == Notice::Volume,
         _ => false,
     }
+}
+
+/// Whether `choices` are amounts of one unit, with or without an "Off" below them. A word such as "Default" or "Auto"
+/// has no place on a slider, and a few of them are quicker to pick side by side.
+fn are_amounts(choices: &[&str]) -> bool {
+    let amounts = if choices.first().is_some_and(|first| first.eq_ignore_ascii_case("off")) { &choices[1..] } else { choices };
+    let unit = |text: &str| held::amount(text).map(|(_, unit)| unit);
+    choices.len() >= 4 && unit(amounts[0]).is_some() && amounts.iter().all(|text| unit(text) == unit(amounts[0]))
+}
+
+/// Where the value of a level is among its `choices`, counted from the first one; between two of them for a number in
+/// the file that is none of them. `None` for one that says no amount.
+pub(super) fn level_at(menu: &Menu, row: Row, choices: &[u16]) -> Option<f32> {
+    let loose = draft::loose_text(menu, row);
+    let v = draft::chosen(menu, row).filter(|_| loose.is_none());
+    if let Some(at) = v.and_then(|v| choices.iter().position(|c| *c == v)) {
+        return Some(at as f32);
+    }
+    let amount = |text: &str| held::amount(text).map(|(amount, _)| amount);
+    let now = amount(&loose.unwrap_or_else(|| menu.held.text(row, v)))?;
+    let marks: Vec<(usize, f64)> = choices.iter().enumerate().filter_map(|(i, &c)| Some((i, amount(&menu.held.text(row, Some(c)))?))).collect();
+    let (&(first, least), &(last, most)) = (marks.first()?, marks.last()?);
+    if now <= least || now >= most {
+        return Some(if now <= least { first } else { last } as f32);
+    }
+    marks.windows(2).find(|two| now < two[1].1).map(|two| two[0].0 as f32 + ((now - two[0].1) / (two[1].1 - two[0].1)) as f32)
 }
 
 fn is_switch(menu: &Menu, row: Row) -> bool {
@@ -244,20 +271,10 @@ fn rail(menu: &Menu, row: Row, control: Control) -> Option<view::Rail> {
     Some(view::Rail { items: choices.iter().map(|&v| menu.held.text(row, Some(v))).collect(), at, now: place(menu.held.value(row)) })
 }
 
-/// Where a percentage is among the row's choices, 0 to 1; `None` for other rows.
-fn share(menu: &Menu, row: Row, v: Option<u16>) -> Option<f32> {
-    let percent = |v: u16| menu.held.text(row, Some(v)).strip_suffix('%')?.parse::<f32>().ok();
-    let all: Option<Vec<f32>> = menu.held.choices(row).into_iter().map(percent).collect();
-    let (least, most) = all?.into_iter().fold((f32::MAX, f32::MIN), |(a, b), v| (a.min(v), b.max(v)));
-    let now = percent(v?)?;
-    (most > least).then(|| (now - least) / (most - least))
-}
-
 fn control(menu: &Menu, row: Row, v: Option<u16>) -> Control {
     if is_level(row) {
         let choices = menu.held.choices(row);
-        let at = v.and_then(|v| choices.iter().position(|c| *c == v)).unwrap_or(0);
-        return Control::Level(at as f32 / choices.len().saturating_sub(1).max(1) as f32);
+        return Control::Level(level_at(menu, row, &choices).unwrap_or(0.0) / choices.len().saturating_sub(1).max(1) as f32);
     }
     if is_switch(menu, row) {
         return Control::Switch(v == Some(value::ON));
@@ -265,7 +282,7 @@ fn control(menu: &Menu, row: Row, v: Option<u16>) -> Control {
     match row {
         Row::Press(_) => Control::Button,
         Row::Medal(i) => menu.held.medal(i).filter(|medal| !medal.unlocked()).map_or(Control::Words, |medal| Control::Share(f32::from(medal.percent) / 100.0)),
-        _ => share(menu, row, v).map_or(Control::Words, Control::Share),
+        _ => Control::Words,
     }
 }
 
