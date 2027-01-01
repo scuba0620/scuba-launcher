@@ -3467,15 +3467,15 @@ checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
 
 [[package]]
 name = "scuba-launcher"
-version = "2.1.16"
+version = "2.1.17"
 dependencies = [
  "ed25519-dalek",
  "hex",
  "reqwest 0.12.28",
+ "scuba-settings-core",
  "serde",
  "serde_json",
  "sha2 0.10.9",
- "scuba-settings-core",
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",
@@ -3484,6 +3484,10 @@ dependencies = [
  "windows",
  "zip",
 ]
+
+[[package]]
+name = "scuba-settings-core"
+version = "0.1.0"
 
 [[package]]
 name = "selectors"
@@ -3922,10 +3926,6 @@ name = "subtle"
 version = "2.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292"
-
-[[package]]
-name = "scuba-settings-core"
-version = "0.1.0"
 
 [[package]]
 name = "swift-rs"

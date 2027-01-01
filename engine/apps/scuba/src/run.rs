@@ -1753,7 +1753,7 @@ mod v070_ux_tests {
         assert_eq!(resolve_match_monitor(3440, 1440, false), (3440, 1440));
         assert_eq!(resolve_match_monitor(2560, 1600, false), (2560, 1600));
         assert_eq!(resolve_match_monitor(1920, 1200, false), (1920, 1200));
-        assert_eq!(resolve_match_monitor(2880, 1800, false), (2880, 1800));
+        assert_eq!(resolve_match_monitor(2880, 1800, false), (2560, 1440));
     }
 
     #[test]

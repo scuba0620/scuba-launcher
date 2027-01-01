@@ -93,10 +93,21 @@ fn shape(choice: &str, res: (u32, u32), picked: bool, monitor: Option<(u32, u32)
             (to != res).then_some(to)
         }
         "on" if TITLE.contains(&res) && wide(monitor?) => fit_wide(monitor?, res.1),
-        "on" if TITLE.contains(&res) && tall(monitor?) => {
+        // 16:10 has its own sizes in the list below.
+        "on" if TITLE.contains(&res) && monitor.is_some_and(|m| tall(m) && u64::from(m.0) * 100 < u64::from(m.1) * 152) => {
             let (w, h) = monitor?;
             let to = (res.0, (f64::from(h) * f64::from(res.0) / f64::from(w)).round() as u32 & !1);
             is_native(to).then_some(to)
+        }
+        "on" if TITLE.contains(&res) => {
+            let ratio = |(w, h): (u32, u32)| f64::from(w) / f64::from(h.max(1));
+            let monitor = monitor.map(ratio)?;
+            let wide = ratio(res);
+            NATIVE
+                .into_iter()
+                .filter(|&(w, h)| if monitor > wide { h == res.1 } else { w == res.0 })
+                .filter(|&size| (ratio(size) / monitor - 1.0).abs() < 0.05)
+                .min_by(|&a, &b| (ratio(a) - monitor).abs().total_cmp(&(ratio(b) - monitor).abs()))
         }
         _ => None,
     }
