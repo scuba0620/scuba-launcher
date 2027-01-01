@@ -4,7 +4,7 @@
 'use strict';
 
 /** This program's own version; S.boot.version is that of the release it is made from. */
-const SCUBA = '2.1.17';
+const SCUBA = '2.1.18';
 
 const SIDE = [
   [null, ['play']],
@@ -241,6 +241,7 @@ function engineBuilt() {
 }
 
 const NEWS = [
+  ['2.1.18', 'January 2027', ['Without HDR, the slider of the game’s own brightness screen works again while Gamma is at 15']],
   ['2.1.17', 'December 2026', ['Near-square screens, such as a Galaxy Z Fold7 that the PC is streamed to, are filled without black bars when the resolution is the same as the monitor']],
   ['2.1.16', 'December 2026', ['Headlights no longer make curved rings of light on concrete roads and bridges', 'Small waves at the shore and in pools keep their real speed above 30 FPS', 'Both are on, and can be switched off in the game menu under Image or in the launcher under Graphics']],
   ['2.1.15', 'December 2026', ['Shadows from headlights and street lamps on and around characters no longer fill with grainy specks']],
