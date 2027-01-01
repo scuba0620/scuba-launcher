@@ -350,7 +350,11 @@ class Runner:
                 warn(f"la cámara se salió de la ruta ({seen['adherence']} de 1000)")
             if seen["dropped"][1] - (seen["dropped"][0] or 0) > 0:
                 warn(f"{seen['dropped'][1] - seen['dropped'][0]} dibujos perdidos")
-            if seen.get("shown", [0, 0, 1])[2] > 1:
+            # The times are of the game's own frames either way; generated ones cost the card, so they have to be asked for.
+            asked = self.plan.get("set", {}).get("SCUBA_FRAME_GENERATION", "off") not in ("off", "0", "1", "1x")
+            if asked and seen.get("shown", [0, 0, 1])[2] < 2:
+                return "se pidieron fotogramas generados y no los hubo"
+            if not asked and seen.get("shown", [0, 0, 1])[2] > 1:
                 return "había fotogramas generados: la medida no vale"
             record["seen"] = seen
         else:
