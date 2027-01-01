@@ -46,6 +46,9 @@ fn former(text: &str) -> bool {
     set == ["[dlss5]", "brightness=0.18", "enabled=1", "max_change=2.5", "strength=1.0", "toggle_key=7", "toggle_sound=1"]
 }
 
+/// Tells the engine to draw Odin in place of Scuba (`scuba-ingame-ui`, logo.rs).
+pub const ODIN: &str = "SCUBA_ODIN";
+
 /// The variables Scuba gives a start with mods.
 ///
 /// The engine hooks the game's `PLAYER_PED_ID` for its bug reports. A mod's script thread starts from the same

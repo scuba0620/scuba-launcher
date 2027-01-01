@@ -261,6 +261,21 @@ const button = (label) => later.main.querySelectorAll('button').find((b) => b.te
   assert.equal(w.document.documentElement.getAttribute('data-theme'), 'kelp');
 }
 
+// ---- Odin mode: off at first, and kept (the test page has no index.html, so its marks are not here) ----
+
+{
+  const w = await open('?later');
+  w.use('en');
+  await w.go('settings');
+  const odin = w.main.querySelectorAll('input').find((i) => i.getAttribute('data-focus') === 'odin');
+  assert.ok(!odin.checked);
+  for (const on of [true, false]) {
+    odin.checked = on;
+    await odin.fire('change');
+    assert.equal(w.calls.filter(([name]) => name === 'save_config').at(-1)[1].config.odin, on);
+  }
+}
+
 // ---- DLSS 5's model: a warning only to who has DLSS 5 on ----
 
 for (const [query, on, busy, warns, words] of [['?later', false, false, false, 'cap_nr_off'], ['?later', true, false, true, 'cap_nr_model'], ['?later', true, true, false, 'cap_nr_looking'], ['?later&nr', true, false, false, 'cap_yes']]) {

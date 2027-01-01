@@ -282,8 +282,8 @@ async fn boot(again: bool) -> Answer<Boot> {
 
 /// Keeps the settings the window changed; unknown options and switches are left out.
 #[tauri::command]
-async fn save_config(mut config: Config) -> Answer<Config> {
-    off(move || {
+async fn save_config(app: tauri::AppHandle, mut config: Config) -> Answer<Config> {
+    let kept = off(move || {
         let home = Home::find()?;
         let old = Config::load(&home);
         config.options.retain(|k, v| options::known(k, v));
@@ -302,7 +302,9 @@ async fn save_config(mut config: Config) -> Answer<Config> {
         config.save(&home)?;
         Ok(config)
     })
-    .await
+    .await?;
+    startup::show_icon(&app, kept.odin);
+    Ok(kept)
 }
 
 #[tauri::command]

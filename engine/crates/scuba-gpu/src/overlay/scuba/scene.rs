@@ -51,6 +51,8 @@ pub fn both(mut first: Vec<[f32; 2]>, second: &[[f32; 2]]) -> Vec<[f32; 2]> {
 
 /// The puppy (`scripts/engine-mark.py`): `PUPPY_SIDE` squared pixels, red green blue alpha.
 static PUPPY: &[u8] = include_bytes!("../../../assets/puppy.rgba");
+/// Odin of the launcher's Odin mode, drawn in the puppy's place.
+static ODIN: &[u8] = include_bytes!("../../../assets/odin.rgba");
 const PUPPY_SIDE: usize = 160;
 
 /// How a shape is filled: from one colour to the other, across it or down it, each covering what is under it by its
@@ -587,6 +589,7 @@ impl Canvas {
 
     /// The puppy, `side` pixels wide and high.
     fn puppy(&mut self, left: f32, top: f32, side: f32) {
+        let picture = if scuba_ingame_ui::logo::odin() { ODIN } else { PUPPY };
         let step = PUPPY_SIDE as f32 / side.max(1.0);
         let (left, top) = (left.round(), top.round());
         for y in self.span(top, top + side, self.height) {
@@ -601,7 +604,7 @@ impl Canvas {
                 for row in range(v) {
                     for column in range(u) {
                         let at = (row * PUPPY_SIDE + column) * 4;
-                        let Some(&[r, g, b, a]) = PUPPY.get(at..at + 4) else { continue };
+                        let Some(&[r, g, b, a]) = picture.get(at..at + 4) else { continue };
                         let a = f32::from(a);
                         for (sum, c) in sum.iter_mut().zip([r, g, b]) {
                             *sum += f32::from(c) * a;
@@ -866,10 +869,11 @@ pub(super) fn raster(scene: &Scene, s: f32, opacity: Option<u32>) -> Picture {
                 canvas.puppy((area.x + (area.w - side) / 2.0) * s, (area.y + (area.h - side) / 2.0) * s, side * s);
             }
             Item::Logo { area, colour } => {
-                use scuba_ingame_ui::logo::{HIGH, OUTLINES, WIDE};
-                let size = (area.w / WIDE).min(area.h / HIGH) * s;
-                let (x, y) = ((area.x + area.w / 2.0) * s - WIDE * size / 2.0, (area.y + area.h / 2.0) * s - HIGH * size / 2.0);
-                for outline in OUTLINES {
+                use scuba_ingame_ui::logo::HIGH;
+                let (wide, outlines) = scuba_ingame_ui::logo::shown();
+                let size = (area.w / wide).min(area.h / HIGH) * s;
+                let (x, y) = ((area.x + area.w / 2.0) * s - wide * size / 2.0, (area.y + area.h / 2.0) * s - HIGH * size / 2.0);
+                for outline in outlines {
                     let points: Vec<[f32; 2]> = outline.iter().map(|&(px, py)| [x + px * size, y + py * size]).collect();
                     canvas.polygon(&points, &Fill::solid(*colour));
                 }

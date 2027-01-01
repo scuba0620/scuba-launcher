@@ -6,9 +6,15 @@ Notable changes in each version. The launcher and the engine have their own vers
 
 Includes engine 2.0.13.
 
+### Added
+- **Odin mode**, in **Settings**: Odin the bernadoodle, with Scuba's dive mask, takes the place of the Aussie. In the launcher that is the start animation, the sidebar, and the window's and taskbar's icon, at once. In the game it is the F10 menu, the performance monitor, the screen that prepares the shaders and the window's icon, from the next start. It is off until you turn it on. The program files and desktop shortcuts keep the Aussie.
+
 ### Changed
 - In the F10 menu, percentages and other amounts are sliders in place of a row of buttons. Drag them, or use left and right on the keyboard or a controller. On the **Controller** page: trigger strength, haptics gain, speaker gain and the sensitivity of both sticks. Elsewhere: the DLSS 5 amounts, Frame Warp reach, draw and view distance, crowd and traffic density, motion blur, mouse sensitivity, and the monitor's size and background. The values to choose from are the same.
 - Named choices, and amounts that also have a **Default** or **Auto**, stay side by side.
+
+### Fixed
+- The launcher opened in the Lagoon colors, whichever theme was chosen, until something in it was changed. The chosen theme is now there from the start.
 
 The shader cache is kept.
 

@@ -158,6 +158,7 @@ async function reload(again = false) {
   S.view = null;
   applyLanguage(b?.config.lang || S.boot?.windows_lang || 'en');
   applyTheme(S.boot?.config.theme);
+  if (S.boot) applyOdin(S.boot.config.odin);
   return b;
 }
 async function refreshChecks() {
@@ -1286,7 +1287,7 @@ const languageSelect = (attrs) => h('select', { ...attrs, onchange: async (event
   h('option', { value: code, selected: code === (cfg().lang || ''), dir: 'auto', lang: code || lang }, name)));
 
 const launcherPanel = () => panel(say('s_launcher'), null, optionRow(say('s_language'), null, languageSelect({ id: 'launcher-language' })),
-  optionRow(say('s_game'), cfg().game_dir || say('s_game_none'), btn(say('choose'), chooseGame)), !toml() && toggle('skip_intro', 's_skip'), toggle('close_to_game', 's_min'), S.boot.updates_configured && toggle('check_updates', 's_updates'));
+  optionRow(say('s_game'), cfg().game_dir || say('s_game_none'), btn(say('choose'), chooseGame)), !toml() && toggle('skip_intro', 's_skip'), toggle('close_to_game', 's_min'), odinRow(), S.boot.updates_configured && toggle('check_updates', 's_updates'));
 
 const foldersPanel = () => folderList();
 
@@ -1607,6 +1608,7 @@ async function go(page) {
 }
 
 async function start() {
+  applyOdin(window.SCUBA_ODIN);
   document.querySelector('.vs-mark').addEventListener('click',()=>go('play'));
   $('splash-text').textContent = say('loading');
   $('btn-min').addEventListener('click', () => win.minimize());
@@ -1650,6 +1652,8 @@ async function start() {
     return;
   }
   applyLanguage(cfg().lang || S.boot.windows_lang);
+  applyTheme(cfg().theme);
+  applyOdin(cfg().odin);
   titleBar();
   await go('play');
   $('splash').classList.add('gone');

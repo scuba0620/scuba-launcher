@@ -132,11 +132,23 @@ fn spans(outline: &[(f32, f32)], y: f32, mut span: impl FnMut(f32, f32)) {
     }
 }
 
+/// `SCUBA_ODIN=1`, from the launcher's Odin mode: Odin is shown in place of Scuba.
+pub fn odin() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("SCUBA_ODIN").is_ok_and(|v| v.trim() == "1"))
+}
+
+/// The width and the parts of the mark of this start; its height is [`HIGH`].
+pub fn shown() -> (f32, &'static [&'static [(f32, f32)]]) {
+    if odin() { (crate::odin::WIDE, &crate::odin::OUTLINES) } else { (WIDE, &OUTLINES) }
+}
+
 /// The logo `high` tall, its left top corner at `x`, `y`.
 pub fn paint(p: &mut Painter, x: f32, y: f32, high: f32, color: Rgba) {
+    let (wide, outlines) = shown();
     let s = p.s;
     let (left, top) = ((x * s).round(), (y * s).round());
-    let scale = (high * s / HIGH).min(MOST as f32 / WIDE);
+    let scale = (high * s / HIGH).min(MOST as f32 / wide);
     if scale <= 0.0 {
         return;
     }
@@ -145,7 +157,7 @@ pub fn paint(p: &mut Painter, x: f32, y: f32, high: f32, color: Rgba) {
         let mut row = [0.0f32; MOST];
         for k in 0..LINES {
             let y = (line as f32 + (k as f32 + 0.5) / LINES as f32) / scale;
-            for outline in OUTLINES {
+            for outline in outlines {
                 spans(outline, y, |a, b| cover(&mut row, a * scale, b * scale, 1.0 / LINES as f32));
             }
         }
@@ -183,7 +195,7 @@ mod tests {
 
     #[test]
     fn the_rows_cover_the_area_of_the_outline() {
-        for outline in OUTLINES {
+        for outline in OUTLINES.into_iter().chain(crate::odin::OUTLINES) {
             let (scale, mut sum) = (2.0, 0.0);
             for line in 0..(HIGH * scale).ceil() as usize {
                 let mut row = [0.0f32; MOST];
@@ -200,8 +212,10 @@ mod tests {
 
     #[test]
     fn the_outlines_stay_inside_the_drawing() {
-        for &(x, y) in OUTLINES.into_iter().flatten() {
-            assert!((0.0..=WIDE).contains(&x) && (0.0..=HIGH).contains(&y), "{x}, {y}");
+        for (wide, outlines) in [(WIDE, &OUTLINES[..]), (crate::odin::WIDE, &crate::odin::OUTLINES[..])] {
+            for &(x, y) in outlines.iter().copied().flatten() {
+                assert!((0.0..=wide).contains(&x) && (0.0..=HIGH).contains(&y), "{x}, {y}");
+            }
         }
     }
 }
