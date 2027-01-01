@@ -7,6 +7,7 @@ import re
 import shutil
 import stat
 import subprocess
+import sys
 import threading
 import time
 from dataclasses import dataclass
@@ -122,7 +123,7 @@ class Runner:
             os.chmod(name, stat.S_IWRITE)
             function(name)
         if (path := self._own(path)).is_dir():
-            shutil.rmtree(path, onexc=writable)
+            shutil.rmtree(path, **{"onexc" if sys.version_info >= (3, 12) else "onerror": writable})
 
     def _fresh_data(self):
         """Saves and settings as they were at the start of the session, for every run."""
@@ -144,6 +145,7 @@ class Runner:
     def environment(self, step, home, data, page, script):
         env = {k: v for k, v in os.environ.items() if not OURS.match(k)}
         env.update(ALWAYS, **PICTURES[self.plan["picture"]])
+        env.update(self.plan.get("set", {}))
         env.update({
             "SCUBA_DATA_DIR": str(data), "SCUBA_CACHE_DIR": str(self.folder / "cache"),
             # The player's settings.ini may name a folder of its own for these.
@@ -348,7 +350,11 @@ class Runner:
                 warn(f"la cámara se salió de la ruta ({seen['adherence']} de 1000)")
             if seen["dropped"][1] - (seen["dropped"][0] or 0) > 0:
                 warn(f"{seen['dropped'][1] - seen['dropped'][0]} dibujos perdidos")
-            if seen.get("shown", [0, 0, 1])[2] > 1:
+            # The times are of the game's own frames either way; generated ones cost the card, so they have to be asked for.
+            asked = self.plan.get("set", {}).get("SCUBA_FRAME_GENERATION", "off") not in ("off", "0", "1", "1x")
+            if asked and seen.get("shown", [0, 0, 1])[2] < 2:
+                return "se pidieron fotogramas generados y no los hubo"
+            if not asked and seen.get("shown", [0, 0, 1])[2] > 1:
                 return "había fotogramas generados: la medida no vale"
             record["seen"] = seen
         else:
