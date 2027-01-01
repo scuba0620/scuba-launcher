@@ -5061,6 +5061,18 @@ mod tests {
         assert_eq!(rendered(5120, 1440, 0.5), (2560, 720));
     }
 
+    /// Frame generation refuses a camera whose shape is over 3% from the render size's.
+    #[test]
+    fn render_sizes_keep_the_shape_of_a_foldable_and_an_ultrawide() {
+        for (width, height) in [(2184, 1968), (1968, 2184), (2520, 1080), (5120, 1440)] {
+            for scale in [1.0, 0.77, 2.0 / 3.0, 0.58, 0.5] {
+                let (w, h) = rendered(width, height, scale);
+                let off = f64::from(w * height) / f64::from(h * width) - 1.0;
+                assert!(off.abs() < 0.03, "{width}x{height} at {scale}: {w}x{h}");
+            }
+        }
+    }
+
     #[test]
     fn a_missed_dispatch_resets_history_once() {
         let history = History::default();

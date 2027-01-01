@@ -203,7 +203,7 @@ Each option is in the `[scuba]` section under the key in the last column; the va
 | Variable | Values | Default | Description | Key |
 |---|---|---|---|---|
 | `SCUBA_ANISOTROPY` | `2x`, `4x`, `8x`, `16x`, or a number from 2 to 16 | unset | Least anisotropy of the title's plain anisotropic samplers. Wins over `SCUBA_ANISO_16`: `16x` is that switch on; less leaves the samplers written into the shaders as the title has them and raises the ones it makes. | `anisotropy` |
-| `SCUBA_ULTRAWIDE` | `auto`, `on`, `off` | `auto` | Which size the native output gets. `auto`: the monitor's with `match_monitor`, else the size picked. `on`: a 16:9 size also takes the monitor's shape where a native output has it. `off`: a 16:9 picture on a monitor of another shape, unless the size was picked. | `ultrawide` |
+| `SCUBA_ULTRAWIDE` | `auto`, `on`, `off` | `auto` | Which size the native output gets. `auto`: the monitor's with `match_monitor`, in any shape from 3:4 up (16:10 other than 2560x1600 and 1920x1200 as 16:9), read when the game starts, else the size picked. `on`: a 16:9 size also takes the monitor's shape. `off`: a 16:9 picture on a monitor of another shape, unless the size was picked. | `ultrawide` |
 | `SCUBA_DARK_EDGES` | `default`, `on`, `off` | `default` (with the vignette) | The screen gradient behind the dark top, bottom and sides, apart from `SCUBA_VIGNETTE`. | `dark_edges` |
 | `SCUBA_HDR_WITH_WINDOWS` | `0`, `1` | `0` | HDR output for this start only where Windows HDR is already on for the game's monitor. Without effect while `SCUBA_HDR` is set. | `hdr_with_windows` |
 | `SCUBA_FRAME_WARP_MAX_DEG` | `0.1..10` (degrees) | `1.9` | The most Frame Warp turns a frame; the option changes it while the game runs. | `frame_warp_reach` |

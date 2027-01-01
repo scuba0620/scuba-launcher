@@ -2,6 +2,15 @@
 
 Notable changes in each version. The launcher and the engine have their own version numbers, because an update to one often leaves the other as it is.
 
+## 2.1.17 - 2026-12-31
+
+Includes engine 2.0.11.
+
+### Added
+- Near-square screens, such as the inner screen of a Galaxy Z Fold7 that the PC is streamed to (2184x1968, or 1968x2184 when turned). With the resolution on **Same as the monitor**, the game now takes the size and shape of the screen when it starts, without black bars. After folding or turning it, start the game again.
+
+Screens of 16:9, 16:10 and ultrawide shape open as before, and the shader cache is kept.
+
 ## 2.1.16 - 2026-12-31
 
 Includes engine 2.0.10.

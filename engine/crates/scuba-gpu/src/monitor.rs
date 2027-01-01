@@ -149,7 +149,8 @@ pub fn chosen_refresh_hz() -> Option<u32> {
 ///   while other 16:10 sizes (`2880x1800 -> 2560x1440`, `3840x2400 -> 3840x2160`) and `series_s`
 ///   clamp to the largest inscribed standard 16:9 mode.
 /// - On `series_s`, never leaks ultrawide (`w * 9 > h * 16`): clamps to the largest inscribed
-///   standard 16:9 mode at or below `2560x1440`.
+///   standard 16:9 mode at or below `2560x1440`. The same for shapes taller than 16:10, whose
+///   native output needs Series X; there they pass through (`crate::ultrawide` of the runner).
 pub fn clamp_match_monitor(w: u32, h: u32, series_s: bool) -> (u32, u32) {
     if w == 0 || h == 0 {
         return (w, h);
@@ -166,9 +167,10 @@ pub fn clamp_match_monitor(w: u32, h: u32, series_s: bool) -> (u32, u32) {
     ];
     let is_16_10 = u64::from(w) * 10 == u64::from(h) * 16;
     let is_uw = u64::from(w) * 9 > u64::from(h) * 16;
-    if is_16_10 || (series_s && is_uw) {
-        let cap_w = if series_s && is_uw { w.min(2560) } else { w };
-        let cap_h = if series_s && is_uw { h.min(1440) } else { h };
+    let is_taller = u64::from(w) * 10 < u64::from(h) * 16;
+    if is_16_10 || (series_s && (is_uw || is_taller)) {
+        let cap_w = if series_s && !is_16_10 { w.min(2560) } else { w };
+        let cap_h = if series_s && !is_16_10 { h.min(1440) } else { h };
         if let Some(&mode) = STANDARD_16_9.iter().find(|&&(mw, mh)| mw <= cap_w && mh <= cap_h) {
             return mode;
         }
@@ -224,6 +226,11 @@ mod tests {
         assert_eq!(clamp_match_monitor(2880, 1800, false), (2560, 1440));
         assert_eq!(clamp_match_monitor(3840, 2400, false), (3840, 2160));
         assert_eq!(clamp_match_monitor(1280, 800, true), (1280, 720));
+        // Near-square screens: their own size on Series X.
+        for (w, h) in [(2184, 1968), (1968, 2184), (2520, 1080)] {
+            assert_eq!(clamp_match_monitor(w, h, false), (w, h));
+        }
+        assert_eq!(clamp_match_monitor(2184, 1968, true), (1920, 1080));
         // Ultrawide passes through on Series X, but clamps to <= 2560x1440 16:9 on Series S.
         assert_eq!(clamp_match_monitor(3440, 1440, false), (3440, 1440));
         assert_eq!(clamp_match_monitor(5120, 1440, false), (5120, 1440));
