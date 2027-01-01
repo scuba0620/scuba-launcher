@@ -1298,7 +1298,7 @@
     "row.framewarp.label": "Reflex 2 Frame Warp (exp.)",
     "row.framewarpwithfg.about": "Mantiene Frame Warp con la generación de fotogramas activada. Se aplica la próxima vez que arranque el juego.",
     "row.framewarpwithfg.label": "Frame Warp con generación",
-    "row.gamma.about": "Brillo de las zonas oscuras; 15 es el valor del juego. Se aplica al momento.",
+    "row.gamma.about": "En 15 decide la pantalla de brillo del propio juego. Otros valores la sustituyen al momento.",
     "row.gamma.label": "Gamma",
     "row.graphicspreset.about": "Carga un conjunto completo de opciones; cualquier cambio lo vuelve Personalizado. Se aplica la próxima vez que arranque el juego.",
     "row.graphicspreset.label": "Preset gráfico",

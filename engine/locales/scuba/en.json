@@ -1299,7 +1299,7 @@
     "row.framewarp.label": "Reflex 2 Frame Warp (Exp.)",
     "row.framewarpwithfg.about": "Keeps Frame Warp on when frame generation is on. Takes effect the next time the game starts.",
     "row.framewarpwithfg.label": "Frame Warp with Frame Gen",
-    "row.gamma.about": "Brightness of dark areas; 15 is the game's default. Changes apply straight away.",
+    "row.gamma.about": "At 15 the game's own brightness screen decides. Other values replace it straight away.",
     "row.gamma.label": "Gamma",
     "row.graphicspreset.about": "Loads a whole template; any edit makes it Custom. Takes effect the next time the game starts.",
     "row.graphicspreset.label": "Graphics Preset",

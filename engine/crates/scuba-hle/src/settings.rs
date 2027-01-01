@@ -625,6 +625,14 @@ fn tree_tessellation_overridden(explicit: Option<f64>, allowed: bool) -> bool {
     !allowed && explicit.is_some_and(|v| v != 0.0)
 }
 
+/// What the player's option puts over the title's own value, if anything. Scuba's gamma at its default is no choice:
+/// outside HDR it leaves the title's alone, or the title's brightness screen would be put back at every apply and its
+/// slider would move nothing. In HDR the default goes in as before.
+fn over_the_title(key: &str, explicit: Option<f64>, hdr: bool) -> Option<f64> {
+    use scuba_settings_core::registry::{SettingId, setting};
+    explicit.filter(|&v| key != "gamma" || hdr || setting(SettingId::Gamma).default.parse() != Ok(v))
+}
+
 fn effective_block_value(
     key: &str,
     explicit: Option<f64>,
@@ -1981,6 +1989,8 @@ pub unsafe fn applying(block: *mut u8) {
 }
 
 unsafe fn apply_ours(block: *mut u8, raw: &[boot::RawStamp]) -> Option<(Option<f64>, Option<f64>)> {
+    // What the title is told when it asks for HDR.
+    let hdr = scuba_gpu::hdr::display_info().is_some();
     let mut guard = state();
     let s = guard.as_mut()?;
     let first = !s.applied;
@@ -1999,7 +2009,7 @@ unsafe fn apply_ours(block: *mut u8, raw: &[boot::RawStamp]) -> Option<(Option<f
             Target::Field { at, .. } => raw.iter().find(|stamp| stamp.at == at).map(|stamp| stamp.value),
             _ => None,
         };
-        let explicit = saved_raw.or_else(|| o.written());
+        let explicit = over_the_title(o.def.key, saved_raw.or_else(|| o.written()), hdr);
         if first || explicit.is_none() {
             o.title = Some(own_fields::title_value(o.def.key, was, o.title));
         }
@@ -2133,6 +2143,7 @@ pub unsafe fn asking(manager: usize) {
     }
     #[cfg(feature = "diagnostics")]
     count::waiting();
+    let hdr = scuba_gpu::hdr::display_info().is_some();
     let mut guard = state();
     let Some(s) = guard.as_mut() else { return };
     let Some(m) = s.manager else { return };
@@ -2169,7 +2180,7 @@ pub unsafe fn asking(manager: usize) {
             None
         };
         if o.def.target.in_block() {
-            let explicit = pick.map(|i| o.def.choices[i].value).or(queued_exact);
+            let explicit = over_the_title(o.def.key, pick.map(|i| o.def.choices[i].value).or(queued_exact), hdr);
             let own = explicit.is_none().then(|| own_fields::unset(o.def.key, o.title, lod_default())).flatten();
             let mut val = effective_block_value(
                 o.def.key,
@@ -2425,6 +2436,18 @@ mod tests {
         assert!(!super::tree_tessellation_overridden(None, false));
         for (raw, allowed) in [(None, false), (Some(""), false), (Some("0"), false), (Some("true"), false), (Some("1"), true), (Some(" 1 "), true)] {
             assert_eq!(super::parse_allow_tree_tessellation(raw), allowed, "{raw:?}");
+        }
+    }
+
+    #[test]
+    fn the_default_gamma_leaves_the_titles_brightness_slider_alone_outside_hdr() {
+        let over = super::over_the_title;
+        assert_eq!(over("gamma", Some(15.0), false), None);
+        assert_eq!(over("gamma", Some(15.0), true), Some(15.0), "HDR as before");
+        for hdr in [false, true] {
+            assert_eq!(over("gamma", Some(20.0), hdr), Some(20.0), "the player's own choice");
+            assert_eq!(over("gamma", None, hdr), None);
+            assert_eq!(over("motion_blur_limit", Some(15.0), hdr), Some(15.0));
         }
     }
 
@@ -2852,6 +2875,47 @@ mod tests {
             let want = range(raw).0.1;
             let got = unsafe { super::read(block, raw.offset, kind_of(raw.kind)) };
             assert_eq!(got, want, "{} at {:#x}", raw.key, raw.offset);
+        }
+    }
+
+    #[test]
+    fn the_titles_brightness_slider_stays_where_the_player_moves_it() {
+        const CHILD: &str = "SCUBA_TEST_TITLE_GAMMA";
+        const NAME: &str = "settings::tests::the_titles_brightness_slider_stays_where_the_player_moves_it";
+        if std::env::var_os(CHILD).is_none() {
+            let status = std::process::Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", NAME])
+                .env(CHILD, "1")
+                .env_remove("SCUBA_HDR")
+                .status()
+                .unwrap();
+            assert!(status.success());
+            return;
+        }
+        let def = SETTINGS.iter().find(|s| s.key == "gamma").unwrap();
+        // Every start gives the option its default where the file does not name it.
+        for (ours, kept) in [("15", None), ("20", Some(20.0))] {
+            let pick = parse(def, ours).unwrap();
+            *state() = Some(State {
+                path: PathBuf::new(),
+                file: file::File::parse(""),
+                opts: vec![Opt { def, wanted: pick, running: pick, launch_value: None, queued: None, title: None, env: None }],
+                store: store::Store::default(),
+                manager: None,
+                live: false,
+                applied: false,
+            });
+            let mut copy = vec![0u128; BLOCK_SIZE.div_ceil(16)];
+            let block = copy.as_mut_ptr().cast::<u8>();
+            for slider in [15.0, 22.0, 30.0, 3.0] {
+                // SAFETY: our own block of BLOCK_SIZE bytes.
+                let held = unsafe {
+                    put(block, def.target, slider);
+                    applying(block);
+                    get(block, def.target)
+                };
+                assert_eq!(held, Some(kept.unwrap_or(slider)), "option {ours}, slider {slider}");
+            }
         }
     }
 

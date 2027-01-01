@@ -41,7 +41,7 @@ window.OPTION_TEXT = {
   'graphics.card_budget': ['Presupuesto de memoria gráfica', 'Graphics memory the game may use for what it loads. 0: the engine decides.', 'Memoria gráfica que el juego puede usar para lo que carga. 0: decide el motor.'],
   'graphics.scaling_mode': ['Escala de render del juego', 'The game’s own drawing size, before the upscaler.', 'El tamaño de dibujado propio del juego, antes del escalador.'],
   'graphics.taa': ['Antialiasing temporal', 'The game’s own. An upscaler takes its place.', 'El del propio juego. Un escalador ocupa su lugar.'],
-  'display.gamma': ['Gamma', 'Brightness of the dark areas. 15 is the game’s own.', 'Brillo de las zonas oscuras. 15 es el del juego.'],
+  'display.gamma': ['Gamma', 'Brightness of the dark areas. At 15 the game’s own brightness screen decides; any other value replaces it.', 'Brillo de las zonas oscuras. En 15 decide la pantalla de brillo del juego; cualquier otro valor la sustituye.'],
   'graphics.stream_budget': ['Presupuesto de streaming', 'Memory kept for loading the world as you move. 0: the engine decides.', 'Memoria reservada para cargar el mundo mientras te mueves. 0: decide el motor.'],
   'graphics.motion_blur_scale': ['Fuerza del desenfoque', '1 is the game’s own strength.', '1 es la fuerza del juego.'],
   'graphics.nvapi_cvv': ['VRAM visible para la CPU', 'Lets the processor write to graphics memory directly (Resizable BAR).', 'Permite que el procesador escriba directamente en la memoria gráfica (Resizable BAR).'],
