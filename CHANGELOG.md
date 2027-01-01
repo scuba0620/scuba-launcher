@@ -2,6 +2,15 @@
 
 Notable changes in each version. The launcher and the engine have their own version numbers, because an update to one often leaves the other as it is.
 
+## 2.1.18 - 2027-01-01
+
+Includes engine 2.0.12.
+
+### Fixed
+- Without HDR, the slider of the game's own brightness screen did nothing: the engine put its Gamma option back to 15 each time, so the logo there could stay invisible in every position. With **Gamma** at 15 the game's slider now decides. Any other value of the option still replaces it. HDR is unchanged.
+
+The shader cache is kept.
+
 ## 2.1.17 - 2026-12-31
 
 Includes engine 2.0.11.
