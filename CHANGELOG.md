@@ -2,6 +2,16 @@
 
 Notable changes in each version. The launcher and the engine have their own version numbers, because an update to one often leaves the other as it is.
 
+## 2.1.19 - 2027-01-01
+
+Includes engine 2.0.12, unchanged. Only the launcher's window looks different.
+
+### Changed
+- The glass in the launcher is redrawn. The sidebar, dialogs, the music box and the "Apply" bar frost what is behind them and bend it at a clear rim, with a fine bright edge that follows the pointer. Before, only the sidebar bent anything.
+- Panels, buttons, switches, lists and the Play button lost their shine and heavy edges. Switches and side-by-side choices turn to glass while they are held.
+- What is scrolled up fades out before it reaches the window's buttons.
+- Windows' settings for less motion, less transparency and more contrast are followed in the new parts too.
+
 ## 2.1.18 - 2027-01-01
 
 Includes engine 2.0.12.
