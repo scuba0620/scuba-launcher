@@ -105,7 +105,7 @@ called "larp" or "Vodka" are of the projects of those names.
 - `crates/scuba-gpu/src/sampler.rs`: VIctory Suspect 2.0.0's "crisp": the render scale's own level less up to one more as the scale falls under 1 (all of it from two thirds), to -2.5 at most.
 - `crates/scuba-gpu/src/vramzones.rs`: Ported from VIctory Suspect 2.0.0 (GPL-3.0-or-later).
 - `crates/scuba-gpu/src/xefg.rs`: Ported from MrEikka/jaxe (GPL-3.0, as larp), `crates/jaxe-gpu/src/xefg.rs`.
-- `crates/scuba-hle/src/discord.rs`: Discord Rich Presence (ported from victory-beta22 `apps/victory/src/discord_presence.rs`, unchanged in what it does): an optional local helper, isolated from rendering and title memory.
+- `crates/scuba-hle/src/discord.rs`: Discord Rich Presence. The idea of a helper apart from rendering and title memory is victory-beta22's (`apps/victory/src/discord_presence.rs`); the code is Scuba's own since 2.1.21.
 - `crates/scuba-hle/src/modules/dstorage.rs`: Release the file handle before taking the scheduler lock and before `Lanes::finish` publishes status completion (larp #5461).
 - `crates/scuba-hle/src/modules/dstorage.rs`: Our file object for a file-backed request (`None` for memory sources, unsupported options that never dereference `source`, or null; larp #5461).
 - `crates/scuba-hle/src/modules/dstorage.rs`: A queued read request, holding a reference on its file source (if any) so releasing an `IDStorageFile` after enqueueing cannot free it while the request is still queued or running (larp #5461).

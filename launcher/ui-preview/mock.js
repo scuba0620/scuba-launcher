@@ -18,6 +18,8 @@
   // what came from the earlier engine).
   const later = q.has('later');
   const config = { fsr4xyz_enabled: false, lang: q.get('lang') || 'es', theme: q.get('theme') || '', odin: q.has('odin'), game_dir: q.has('new') ? '' : 'D:\\Games\\Example', selected: '', channel: 'stable', picture: 'series-s', options: { upscaler: 'dlss', upscaler_mode: 'quality' }, vram: { profile: q.get('vram') || 'auto', guard: true, target_pct: 0, kept_mips_mb: 0, stream_budget_mb: 0, card_budget_mb: 0, inflate_cache_mb: 0 }, experiments: {}, skip_intro: true, measure: true, dred: false, backups_dir: '', check_updates: true, close_to_game: true, news_seen: '' };
+  const MADE_UP = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><path fill="#7a4cd0" d="M0 0h8v8H0z"/><circle cx="4" cy="4" r="2.4" fill="#ffd447"/></svg>')}`;
+  if (q.has('discord')) config.discord = { mode: q.get('discord'), joke: q.get('joke') || '', own: { kind: 0, name: 'Vice City Uber', details: 'Five stars, none of them good', state: 'Passenger screaming', image: 'https://example.com/a.png', image_text: '', badge: 'https://example.com/b.png', badge_text: '', no_time: false }, told: false };
   const onoff = ['off', 'on'];
   // ?card=20|30|40|50 (?rtx50 too; 30 by default); ?uw: a 21:9 screen; ?dlc: an add-on package found; ?nr: the DLSS 5 model there;
   // ?mfg: an MFG Unlocker chosen (?mfggone: chosen, then moved away); ?nohags: GPU scheduling off; ?nofsr: no FidelityFX runtime;
@@ -118,6 +120,8 @@
       { path: 'd', mission: '', autosave: false, slot: 0, saved: now - 400000, bytes: 360000, launchers: ['Another launcher'], ours: false, id: '' }] }), update_unskip: () => null, launcher_go: () => null, launcher_earlier: () => [{ version: '2.1.2', engine: 'v2.0.0', at: now - 90000, size: 4e7, sha256: '', engine_here: true }, { version: '2.1.1', engine: 'v1.9.0', at: now - 200000, size: 4e7, sha256: '', engine_here: false }], update_waiting: () => (q.has('waiting') ? '2.2.0' : ''), update_all: () => null, update_from_folder: () => null, // keep-name
     saves_list: () => ({ slots: [{ name: 'Example game', id: 'a', bytes: 5400000, modified: now - 5000 }], copies: [{ id: 'c', name: 'Before update', automatic: true, created: now - 90000, slots: 1 }] }),
     storage_state: () => ({ caches: [{ id: 'engine', path: '', exists: true, bytes: 9.1e9, files: 1, modified: now, parts: [['shaders', 5.2e9], ['images', 3.9e9]] }], saves: { path: 'C:\\...\\saves', exists: true, bytes: 5e6, parts: [] }, settings: { path: 'C:\\...\\settings.ini', exists: true, bytes: 9000, parts: [] }, settings_toml: { path: 'C:\\...\\scuba.toml', exists: true, bytes: 2000, parts: [] }, backups: 'C:\\Users\\You\\Documents\\Scuba Backups' }),
+    // ?discord=joke|own: the Discord status chosen. The game's icon is Discord's, so here it is missing.
+    discord_picture: ({ url }) => (/^https:\/\//.test(url) ? MADE_UP : null), discord_upload: () => 'https://files.catbox.moe/example.png',
     // ?song: a song of the player's is there: ten seconds of a low note.
     music_song: () => (q.has('song') ? { name: 'My song with a rather long name, longer than the box is wide', kind: 'audio/wav', from: Number(q.get('from')) || 0, fixed: q.has('fixed') } : null),
     music_remove: () => null, music_from: () => null, game_on: () => q.has('ongame') && performance.now() > 9000,

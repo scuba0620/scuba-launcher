@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 
 pub mod adaptive;
+pub mod discord;
 pub mod lock;
 pub mod own;
 pub mod pipeline;

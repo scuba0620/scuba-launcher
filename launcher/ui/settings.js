@@ -354,10 +354,10 @@ PAGES_TOML.settings = async () => {
   const why = (a) => (a.state === 'installed' ? say('dlc_found_in', a.folder) : !b.game_ok && a.state === 'not_found' ? say('dlc_why_no_game') : say(`dlc_why_${a.state}`));
   const ids = { ultimate: 'addons.ultimate_edition', vice_city: 'addons.vice_city_pack' };
   const extra = Object.fromEntries(b.addons.map((a) => [ids[a.key], h('div', { class: 'hint o-note' }, why(a))]));
-  const more = Object.fromEntries(sectionsOf('settings').map(([section, rows]) => [section, panel(sectionTitle(section), has(`sec_${section}_sub`) && say(`sec_${section}_sub`), optionRows(rows, extra), section === 'addons' && h('p', { class: 'note', style: 'margin-top:12px' }, say('dlc_licence')))]));
+  const more = Object.fromEntries(sectionsOf('settings', S.view.rows.filter((r) => r.id !== PRESENCE)).map(([section, rows]) => [section, panel(sectionTitle(section), has(`sec_${section}_sub`) && say(`sec_${section}_sub`), optionRows(rows, extra), section === 'addons' && h('p', { class: 'note', style: 'margin-top:12px' }, say('dlc_licence')))]));
   const { start, addons, ...others } = more;
   if (start) start.id = 'o-start';
-  return [head('settings'), h('div', { class: 'stack' }, bringPanel(), optionNews(), launcherPanel(), themePanel(), start, await quickPanel(), addons, Object.values(others), foldersPanel(), aboutPanel())];
+  return [head('settings'), h('div', { class: 'stack' }, bringPanel(), optionNews(), launcherPanel(), themePanel(), discordPanel(), start, await quickPanel(), addons, Object.values(others), foldersPanel(), aboutPanel())];
 };
 
 // ---- every option, presets and copies ----

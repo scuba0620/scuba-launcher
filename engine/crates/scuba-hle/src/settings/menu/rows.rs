@@ -291,6 +291,7 @@ const ORDER: [(Page, &[Name]); 10] = [
             E(SettingId::WeatherFix),
             E(SettingId::RainFix),
             E(SettingId::WaterDisturberOrder),
+            O("discord_presence"),
             P(Press::Bundle),
             P(Press::ExitGame),
         ],
@@ -400,10 +401,6 @@ pub(super) fn page_of(row: Row) -> Option<Page> {
     if let Row::Engine(id) = row
         && LEFT_OUT.contains(&id)
     {
-        return None;
-    }
-    // There is no application of ours at Discord for it to show.
-    if name_of(row) == Some(O("discord_presence")) {
         return None;
     }
     if let Some((page, _)) = name_of(row).and_then(placed) {
@@ -538,7 +535,7 @@ mod tests {
 
     #[test]
     fn every_option_of_the_scuba_section_is_on_one_page() {
-        for (i, def) in OWN.iter().enumerate().filter(|(_, def)| def.key != "discord_presence") {
+        for (i, def) in OWN.iter().enumerate() {
             let pages = PAGES.iter().filter(|page| page.page != Page::Quick && on_page(page.page, false, 0).contains(&Row::Own(i))).count();
             assert_eq!(pages, 1, "{}", def.key);
         }

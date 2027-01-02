@@ -110,10 +110,10 @@ function toast(text, bad) {
 }
 
 /** A question in the window's own dialog. Resolves to true/false, or with `input` to the text/null. */
-function dialog(text, { input, yes = say('ok'), no = say('cancel'), danger } = {}) {
+function dialog(text, { input, most = 48, yes = say('ok'), no = say('cancel'), danger } = {}) {
   return new Promise((resolve) => {
     const before = document.activeElement;
-    const field = input != null ? h('input', { type: 'text', value: input, maxlength: 48, 'aria-label': text }) : null;
+    const field = input != null ? h('input', { type: 'text', value: input, maxlength: most, 'aria-label': text }) : null;
     const end = (answer) => {
       $('modal').hidden = true;
       $('modal').replaceChildren();
