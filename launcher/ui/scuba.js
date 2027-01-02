@@ -241,7 +241,7 @@ function engineBuilt() {
 }
 
 const NEWS = [
-  ['2.1.26', 'January 2027', ['The switches on the Mods page now work with Scuba Hyperdrive too. Each mod says whether it is reported to work there, has not been tried yet or does not work']],
+  ['2.1.26', 'January 2027', ['New mod, Doctor Doom: a suit with lightning, flight, portals and Doombots. One switch downloads it and sets it up, with the character editor it needs', 'The switches on the Mods page now work with Scuba Hyperdrive too. Each mod says whether it is reported to work there, has not been tried yet or does not work']],
   ['2.1.25', 'January 2027', ['The switch for Scuba Hyperdrive is now beside the PLAY button, with a note that it is an experimental option']],
   ['2.1.24', 'January 2027', ['Scuba Hyperdrive, in Settings: an experimental version of Scuba made for the highest FPS, on a different engine, with DLSS 5 and WorldSmith included', 'Your saved games carry over between regular Scuba and Hyperdrive by themselves. If you played on in both, you choose which to keep, and the other stays as a backup']],
   ['2.1.23', 'January 2027', ['Mods: “Remove completely” also deletes a mod’s download, settings and leftover files. It asks first, and says what it cannot undo', 'Bigger Wallet says what to do before you turn it off, so that the game does not cut your cash', 'Phone apps from mods: the engine no longer keeps VISE from adding them to the phone in the game', 'phone-kit says that it adds no app by itself: Wallet and enRAGE VI do']],

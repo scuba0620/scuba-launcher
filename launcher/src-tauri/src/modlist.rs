@@ -411,7 +411,8 @@ fn stage(home: &Home, m: &Mod, from: &[(PathBuf, String)], version: &str, own: &
 }
 
 async fn fetch(home: &Home, m: &'static Mod, say: &(dyn Fn(&str, u64, u64) + Sync)) -> Result<(), String> {
-    if staged(home, &m.id).is_some_and(|s| m.kind != "auto" || s.version == m.version) {
+    // The same version from before its build for Hyperdrive was in the list lacks that one.
+    if staged(home, &m.id).is_some_and(|s| m.kind != "auto" || (s.version == m.version && own_build(m).all(|to| s.files.contains_key(to)))) {
         return Ok(());
     }
     if m.kind != "auto" {
@@ -926,6 +927,11 @@ fn in_hyper(m: &Mod) -> (&'static str, String) {
     (if m.hyper == "works" { "works" } else { "untested" }, m.hyper_why.clone())
 }
 
+/// The files of a build made for Hyperdrive, which takes the place of all its other files there.
+fn own_build(m: &Mod) -> impl Iterator<Item = &String> {
+    m.files.iter().map(|f| &f.to).filter(|to| to.starts_with("hyper/"))
+}
+
 /// Made for ViceHook, by the name it asks for, or for VISE, by what it exports: VISE runs it there.
 fn for_vise(path: &Path) -> bool {
     let wide: Vec<u8> = "ViceHook.dll".encode_utf16().flat_map(u16::to_le_bytes).collect();
@@ -937,6 +943,9 @@ fn for_vise(path: &Path) -> bool {
 fn hyper_places(home: &Home, id: &str, files: &[String]) -> BTreeMap<String, String> {
     if id == "vicehook" {
         return BTreeMap::new();
+    }
+    if find(id).is_ok_and(|m| own_build(m).next().is_some()) {
+        return files.iter().filter_map(|f| Some((f.clone(), f.strip_prefix("hyper/")?.to_string()))).collect();
     }
     let code: Vec<&String> = files.iter().filter(|f| f.starts_with("mods/") && f.matches('/').count() == 1 && CODE.contains(&ext(f).as_str())).collect();
     let plugin = !code.is_empty() && code.iter().all(|f| ext(f) == "asi" && for_vise(&dir(home).join(id).join(f)));
@@ -971,6 +980,9 @@ async fn fetch_stand_in(home: &Home, ids: &[&str], say: &(dyn Fn(&str, u64, u64)
 /// When Hyperdrive is turned on: what the mods that are on already need there.
 pub async fn hyper_ready(home: &Home, say: &(dyn Fn(&str, u64, u64) + Sync)) -> Result<(), String> {
     let on: Vec<String> = load(home).on.into_keys().collect();
+    for m in on.iter().filter_map(|id| find(id).ok()).filter(|m| own_build(m).next().is_some()) {
+        fetch(home, m, say).await.map_err(|e| if e == "cancelled" { e } else { format!("mod_need:{}", m.name) })?;
+    }
     fetch_stand_in(home, &on.iter().map(String::as_str).collect::<Vec<_>>(), say).await
 }
 
@@ -1494,7 +1506,7 @@ mod tests {
                 let host = reqwest::Url::parse(&f.url).unwrap().host_str().unwrap().to_string();
                 assert!(f.url.starts_with("https://") && ["github.com", "raw.githubusercontent.com", "gitlab.com"].contains(&host.as_str()), "{}", f.url);
                 assert!(f.size > 0 && f.sha256.len() == 64 && (f.to.is_empty() == f.url.ends_with(".zip")), "{}", f.url);
-                assert!(f.to.is_empty() || (plain(&f.to).is_some() && (f.to.starts_with("mods/") || f.to.starts_with("engine/"))), "{}", f.to);
+                assert!(f.to.is_empty() || (plain(&f.to).is_some() && ["mods/", "engine/", "hyper/"].iter().any(|r| f.to.starts_with(r))), "{}", f.to);
             }
         }
     }
@@ -1724,7 +1736,7 @@ mod tests {
         // VISE takes ViceHook's place, though it is off for Scuba.
         assert!(!load(h).on.contains_key("vise") && read(bin.join("xinput1_4.dll")) == "proxy" && read(bin.join("ViceHook.dll")) == "v");
         assert!(bin.join("plugins/BikeOutfitTrunk.asi").is_file() && bin.join("plugins/FocusLoot.asi").is_file() && bin.join("mods/x3GPS.dll").is_file());
-        assert!(!bin.join("mods/ViceHook.dll").exists() && !bin.join("plugins/Kerosene.asi").exists() && !bin.join("mods/Kerosene.asi").exists());
+        assert!(!bin.join("mods/ViceHook.dll").exists() && bin.join("plugins/Kerosene.asi").is_file() && bin.join("plugins/Kerosene/settings.ini").is_file() && !bin.join("mods/Kerosene.asi").exists());
         // Without mods, then with them again: the settings are as the player left them.
         put(bin.join("plugins/BikeOutfitTrunk.ini"), "a=2");
         before_hyper(h, &bin, true);
@@ -1738,7 +1750,7 @@ mod tests {
         after_hyper(h, &bin, "clean", began, false);
         let said = load(h).last.unwrap().said;
         assert_eq!((said["x3gps"].state.as_str(), said["x3gps"].why.as_str(), said["bike-trunk"].state.as_str()), ("failed", "win_126", "works"));
-        assert!(!said.contains_key("kerosene"));
+        assert!(!said.contains_key("vicehook"));
         // Removed, it is gone there too, and nothing else is.
         put(bin.join("plugins/BikeOutfitTrunk.log"), "made");
         remove_with(h, "bike-trunk", None).unwrap();
@@ -1746,14 +1758,35 @@ mod tests {
         assert!(bin.join("mods/x3GPS.dll").is_file() && bin.join("mods/worldsmith.dll").is_file());
         // VISE only came along for these.
         turn_off(h, "focusloot").unwrap();
+        turn_off(h, "kerosene").unwrap();
         before_hyper(h, &bin, false);
         assert!(!bin.join("xinput1_4.dll").exists());
     }
 
     #[test]
+    fn a_build_made_for_hyperdrive_plays_there_and_nowhere_else() {
+        let s = Scratch::new("modlist-hyper-build");
+        let h = &s.0;
+        let bin = h.root.join("hyperdrive/hyperdrive-1/bin");
+        std::fs::create_dir_all(h.versions().join("v1")).unwrap();
+        have(h, "vise", &[("engine/xinput1_4.dll", "proxy")]);
+        have(h, "vicehook", &[("mods/ViceHook.dll", "itself")]);
+        have(h, "dynamic-weather", &[("mods/DynamicWeatherSeasons.asi", "ViceHook.dll"), ("hyper/plugins/DynamicWeatherSeasons.asi", "theirs")]);
+        on(h, "dynamic-weather").unwrap();
+        before(h, "v1", false);
+        assert!(read(h.mods().join("DynamicWeatherSeasons.asi")) == "ViceHook.dll" && !h.versions().join("v1/plugins/DynamicWeatherSeasons.asi").exists());
+        before_hyper(h, &bin, false);
+        assert!(read(bin.join("plugins/DynamicWeatherSeasons.asi")) == "theirs" && !bin.join("mods/DynamicWeatherSeasons.asi").exists());
+        put(bin.join("plugins/DynamicWeatherSeasons.ini"), "made");
+        remove_with(h, "dynamic-weather", None).unwrap();
+        assert!(["asi", "ini"].iter().all(|e| !bin.join(format!("plugins/DynamicWeatherSeasons.{e}")).exists()) && !h.mods().join("DynamicWeatherSeasons.asi").exists());
+    }
+
+    #[test]
     fn what_needs_a_mod_that_hyperdrive_cannot_play_is_not_played_either() {
         let is = |id: &str| in_hyper(find(id).unwrap()).0;
-        assert_eq!([is("vironman"), is("car-screen"), is("kerosene"), is("bigger-wallet"), is("reshade")], ["works", "untested", "no", "no", "no"]);
+        assert_eq!([is("doctor-doom"), is("dynamic-weather"), is("first-person")], ["untested", "works", "no"]);
+        assert_eq!([is("vironman"), is("car-screen"), is("kerosene"), is("bigger-wallet"), is("reshade")], ["works", "untested", "untested", "untested", "no"]);
         for m in all() {
             assert!(["", "works", "no"].contains(&m.hyper.as_str()) && (m.hyper != "no" || !m.hyper_why.is_empty()), "{}", m.id);
         }

@@ -30,7 +30,7 @@ async function open(query) {
   run('mock.js');
   for (const name of ['i18n.js', 'options.js', 'locales.js', 'settings.js', 'tools.js', 'scuba.js', 'discord.js', 'modlist.js', 'hyper.js']) run(`../ui/${name}`);
   // The window's own start needs its page; here each part is asked for by itself.
-  run('../ui/app.js', `${text('../ui/app.js').split('\nstart().catch(')[0]}\nglobalThis.app = { S, hyperChoose, capsPanel, loadView, getDlssFiles, PAGES, ORDER, TOML_ONLY, TEXT, OPTION_TEXT, WORD_TEXT, REASON_TEXT, pageOf, pageThere, go, draw, reload, initMusic, applyLanguage, errorText, loadView, placeOf, offered };`);
+  run('../ui/app.js', `${text('../ui/app.js').split('\nstart().catch(')[0]}\nglobalThis.app = { S, hyperChoose, hyperMod, capsPanel, loadView, getDlssFiles, PAGES, ORDER, TOML_ONLY, TEXT, OPTION_TEXT, WORD_TEXT, REASON_TEXT, pageOf, pageThere, go, draw, reload, initMusic, applyLanguage, errorText, loadView, placeOf, offered };`);
   const missing = new Set();
   const words = context.TEXT;
   context.TEXT = new Proxy(words, { get: (o, k) => { if (!(k in o)) missing.add(String(k)); return o[k]; } });
@@ -362,7 +362,8 @@ for (const [query, on, busy, warns, words] of [['?later', false, false, false, '
   assert.ok(w.S.boot.config.hyperdrive && modal().hidden);
   await w.go('mods');
   const line = (id) => w.main.querySelector(`[data-mod=${id}]`).textContent;
-  assert.ok(line('vironman').includes('Reported to work with Hyperdrive') && line('x3gps').includes('Not tried') && line('kerosene').includes('Not with Hyperdrive'));
+  assert.ok(line('vironman').includes('Reported to work with Hyperdrive') && line('x3gps').includes('Not tried') && line('kerosene').includes('Not tried'));
+  assert.ok(w.app.hyperMod({ kind: 'file', hyper: 'no' }).textContent.includes('Not with Hyperdrive'));
   for (const page of ['graphics', 'mods']) {
     await w.go(page);
     assert.ok(w.main.textContent.includes('Scuba Hyperdrive is on'), page);
