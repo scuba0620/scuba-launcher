@@ -20,7 +20,7 @@ const HYPER_NOT_ON = ['graphics', 'display', 'nvidia', 'performance', 'controls'
 const hyperOn = () => Boolean(S.boot?.config.hyperdrive);
 
 const hyperAbout = () => [
-  h('p', null, `This is the version of Scuba made for the highest FPS. It is experimental, and it runs on a different engine from another developer, so some things will be different:`),
+  h('p', null, `This is the version of Scuba made for the highest FPS. It is experimental, and it runs on a different engine, so some things will be different:`),
   h('ul', { class: 'hyper-list' }, HYPER_DIFFERS.map((t) => h('li', null, t))),
   h('p', null, HYPER_SAVES)];
 

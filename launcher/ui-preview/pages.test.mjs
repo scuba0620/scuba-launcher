@@ -342,7 +342,7 @@ for (const [query, on, busy, warns, words] of [['?later', false, false, false, '
   // It is turned on only after its message, and "Not now" turns nothing on.
   let done = flip(true);
   await null;
-  assert.ok(modal().textContent.includes('experimental') && modal().textContent.includes('another developer') && modal().textContent.includes('controller'));
+  assert.ok(modal().textContent.includes('experimental') && modal().textContent.includes('a different engine') && modal().textContent.includes('controller'));
   await press(modal(), 'Not now');
   await done;
   assert.ok(!w.calls.some((c) => c[0] === 'hyper_on'));
