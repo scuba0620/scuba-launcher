@@ -1488,7 +1488,7 @@ async fn mod_off(id: String, forget: bool) -> Answer<modlist::View> {
     let _operation = UPDATE_ACTION.try_lock().map_err(|_| "busy")?;
     off(move || {
         let home = Home::find()?;
-        if forget { modlist::forget(&home, &id)? } else { modlist::turn_off(&home, &id)? }
+        if forget { modlist::remove(&home, &id)? } else { modlist::turn_off(&home, &id)? }
         Ok(modlist::view(&home))
     }).await
 }

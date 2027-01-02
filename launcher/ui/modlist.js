@@ -62,6 +62,7 @@ async function modDo(name, id, args) {
   drawMods();
   try {
     mods.view = await call(name, args);
+    if (args.forget) toast(`${modRow(id).name} is removed.`);
     if (name === 'mod_on') {
       const gone = before.map(modRow).filter((m) => !m.on).map((m) => m.name);
       if (modRow(id).on) toast(`${modRow(id).name} is on. The game shows you how to use it the next time you play.`);
@@ -80,14 +81,32 @@ async function modDo(name, id, args) {
   if (S.page === 'mods') await draw();
 }
 
+const modNeededBy = (m) => m.needed_by.length > 0 && `${modNames(m.needed_by)} ${m.needed_by.length > 1 ? 'need' : 'needs'} ${m.name} and will be turned off too.`;
+/** What to do in the game first, for it and for what goes off with it. */
+const modBeforeOff = (m) => mods.view.mods.filter((o) => o.on && o.before_off && (o === m || m.needed_by.includes(o.name))).map((o) => o.before_off);
+
 async function modSwitch(m, on) {
   if (on) {
     if (m.replaces.length > 1 && !(await ask(`${m.name} cannot be on together with ${m.replaces[0]}. ${modNames(m.replaces)} will be turned off.`, { yes: 'Turn on' }))) return drawMods();
     if (m.nsfw && !(await ask(`${m.name} has sexual content. Turn it on?`, { yes: 'Turn on' }))) return drawMods();
     return modDo('mod_on', m.id, { id: m.id });
   }
-  if (m.needed_by.length && !(await ask(`${modNames(m.needed_by)} ${m.needed_by.length > 1 ? 'need' : 'needs'} ${m.name} and will be turned off too.`, { yes: 'Turn off' }))) return drawMods();
+  const text = [modNeededBy(m), ...modBeforeOff(m)].filter(Boolean);
+  if (text.length && !(await ask(text.join('\n'), { yes: 'Turn off' }))) return drawMods();
   return modDo('mod_off', m.id, { id: m.id, forget: false });
+}
+
+async function modRemove(m) {
+  const text = [
+    `Remove ${m.name} completely? This deletes its download, its settings and the files it left behind.`,
+    m.loses,
+    modNeededBy(m),
+    ...modBeforeOff(m),
+    `This cannot be undone. Anything it already changed in your saved game stays that way.${m.kind === 'file' ? ' To use it again, you need to add its file again.' : ''}`,
+    m.stays,
+    m.on && 'If you only want to stop using it, turn its switch off instead. That keeps your settings.',
+  ].filter(Boolean).join('\n');
+  if (await ask(text, { yes: 'Remove completely', danger: true })) await modDo('mod_off', m.id, { id: m.id, forget: true });
 }
 
 async function modAdd(m) {
@@ -148,7 +167,7 @@ function modLine(m) {
       modAgainst(m).map(([o, c]) => h('div', { class: 'warn-t' }, `⚠ ${c.off && !m.on ? `Turns off ${o.name}` : `With ${o.name}`}: ${c.why}`)),
       h('div', { class: 'mod-more' }, more.length > 0 && h('span', null, more.join(' · ')), modPageButton(m, 'Mod page'),
         m.id === 'custom-radio' && m.on && btn('Open its music folder', () => attempt('open_folder', { which: 'radio_music' }), 'quiet'),
-        m.kind === 'file' && m.ready && btn('Remove its file', () => modDo('mod_off', m.id, { id: m.id, forget: true }), 'quiet', { disabled: !!mods.busy })),
+        m.ready && btn('Remove completely', () => modRemove(m), 'quiet', { disabled: !!mods.busy, 'aria-label': `Remove ${m.name} completely` })),
       mods.busy === m.id && (S.down ? downPanel() : h('div', { id: 'down', class: 'note', role: 'status' }, 'Setting it up…'))),
     h('div', { class: 'mod-do' }, modControl(m)));
 }

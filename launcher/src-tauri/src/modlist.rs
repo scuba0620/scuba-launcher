@@ -120,6 +120,21 @@ pub struct Mod {
     adds: BTreeMap<String, String>,
     #[serde(default, skip_serializing)]
     pub files: Vec<File>,
+    /// What it makes beside files and folders with its own name: `mods/…`, `engine/…`, or `local/…` for the user's
+    /// `%LOCALAPPDATA%`. Goes when the mod is removed.
+    #[serde(default, skip_serializing)]
+    leaves: Vec<String>,
+    /// What is the player's, or another mod's, inside its own folder: stays, as `leaves` names it.
+    #[serde(default, skip_serializing)]
+    spares: Vec<String>,
+    /// For the player, before it is removed: what goes that they may not expect, and what stays.
+    #[serde(default)]
+    pub loses: String,
+    #[serde(default)]
+    pub stays: String,
+    /// What the player has to do in the game before it is turned off, or they lose something.
+    #[serde(default)]
+    pub before_off: String,
 }
 
 pub fn all() -> &'static [Mod] {
@@ -596,15 +611,131 @@ pub fn add_file(home: &Home, id: &str, path: &Path) -> Result<(), String> {
     stage(home, m, &[(path.to_path_buf(), to)], "", &name)
 }
 
-/// Out of the launcher's own folder too, so that the next time it is downloaded or added again.
-pub fn forget(home: &Home, id: &str) -> Result<(), String> {
+/// Off, and all it put or made on this computer deleted: the download, its files in every engine's folder, its settings,
+/// logs and data. What is the player's or another mod's stays, and so does a copy of the mod that the player put in by hand.
+pub fn remove(home: &Home, id: &str) -> Result<(), String> {
+    remove_with(home, id, std::env::var_os("LOCALAPPDATA").map(PathBuf::from).as_deref())
+}
+
+fn remove_with(home: &Home, id: &str, local: Option<&Path>) -> Result<(), String> {
     let m = find(id)?;
     turn_off(home, id)?;
-    let place = dir(home).join(&m.id);
-    if place.exists() {
-        std::fs::remove_dir_all(place).map_err(|e| e.to_string())?;
+    let mut s = load(home);
+    let files: Vec<String> = staged(home, id).unwrap_or_default().files.into_keys().collect();
+    // In lower case, as Windows compares them.
+    let mut spare: BTreeSet<String> = m.spares.iter().map(|p| p.to_lowercase()).collect();
+    for other in all().iter().filter(|o| o.id != m.id) {
+        spare.extend(staged(home, &other.id).unwrap_or_default().files.into_keys().map(|f| f.to_lowercase()));
+    }
+    let mut left = Vec::new();
+    let mut by_hand = false;
+    let mut places = vec![("mods", home.mods(), None), ("mods", kept(home, "mods"), None), ("engine", kept(home, "engine"), None)];
+    for e in std::fs::read_dir(home.versions()).into_iter().flatten().flatten().filter(|e| e.path().is_dir()) {
+        places.push(("engine", e.path(), Some(e.file_name().to_string_lossy().into_owned())));
+    }
+    for (root, at, tag) in &places {
+        let is_kept = at.starts_with(dir(home));
+        let mut none = Laid::new();
+        let laid = match tag {
+            Some(tag) => s.engines.get_mut(tag).unwrap_or(&mut none),
+            None if !is_kept => &mut s.mods,
+            None => &mut none,
+        };
+        let mine: Vec<&str> = files.iter().filter(|f| !spare.contains(&f.to_lowercase())).filter_map(|f| f.strip_prefix(root)?.strip_prefix('/')).collect();
+        for rel in &mine {
+            if is_kept || laid.contains_key(*rel) {
+                clear(at, rel, root, &spare, &mut left);
+                if !at.join(rel).exists() {
+                    laid.remove(*rel);
+                }
+            }
+        }
+        // Code of this mod that is still there, and not because it could not be deleted, was put there by the player.
+        if mine.iter().any(|rel| CODE.contains(&ext(rel).as_str()) && !laid.contains_key(*rel) && at.join(rel).exists()) {
+            by_hand = true;
+            continue;
+        }
+        for rel in made(at, root, &mine, m) {
+            clear(at, &rel, root, &spare, &mut left);
+        }
+    }
+    if let Some(local) = local.filter(|l| l.is_absolute() && !by_hand) {
+        for rel in m.leaves.iter().filter_map(|l| l.strip_prefix("local/")) {
+            clear(local, rel, "local", &spare, &mut left);
+        }
+    }
+    s.engines.retain(|_, laid| !laid.is_empty());
+    if let Some(last) = &mut s.last {
+        last.said.remove(id);
+        last.suspects.retain(|o| o != id);
+    }
+    save(home, &s)?;
+    // The download goes last: with it there, the button is too, for another try.
+    if let Some(rel) = left.into_iter().next() {
+        return Err(format!("mod_left:{rel}"));
+    }
+    for name in [m.id.clone(), format!("{}.old", m.id), format!("{}.part", m.id)] {
+        let place = dir(home).join(name);
+        if place.exists() {
+            std::fs::remove_dir_all(place).map_err(|e| e.to_string())?;
+        }
     }
     Ok(())
+}
+
+/// What a mod made in one folder that mods load from: files named like its programs (`x.ini`, `x.log`), a folder of that
+/// name, the data VISE keeps for its scripts, and what the list names.
+fn made(at: &Path, root: &str, files: &[&str], m: &Mod) -> Vec<String> {
+    let mut out: Vec<String> = m.leaves.iter().filter_map(|l| l.strip_prefix(root)?.strip_prefix('/')).map(String::from).collect();
+    for rel in files.iter().filter(|f| CODE.contains(&ext(f).as_str())) {
+        let (folder, name) = rel.rsplit_once('/').unwrap_or(("", rel));
+        let stem = name.rsplit_once('.').map_or(name, |(s, _)| s).to_lowercase();
+        // Only where a mod's program itself is loaded from; what is deeper is in its own folder or a shared one.
+        if folder.contains('/') || (root == "mods" && !folder.is_empty()) {
+            continue;
+        }
+        for e in std::fs::read_dir(at.join(folder)).into_iter().flatten().flatten() {
+            let found = e.file_name().to_string_lossy().into_owned();
+            let lower = found.to_lowercase();
+            let is_dir = e.file_type().is_ok_and(|t| t.is_dir());
+            let its = if is_dir { lower == stem && (root == "mods" || folder == "plugins") } else { lower.strip_prefix(&stem).is_some_and(|r| r.starts_with('.')) && !CODE.contains(&ext(&lower).as_str()) };
+            if its {
+                out.push(if folder.is_empty() { found } else { format!("{folder}/{found}") });
+            }
+        }
+    }
+    for rel in files.iter().filter_map(|f| f.strip_prefix("scripts/")).filter(|f| matches!(ext(f).as_str(), "luau" | "lua")) {
+        let first = rel.split('/').next().unwrap_or(rel);
+        let stem = if first == rel { first.rsplit_once('.').map_or(first, |(s, _)| s) } else { first };
+        out.push(format!("scripts/.data/{stem}.json"));
+    }
+    out
+}
+
+/// Deletes `rel` below `at`, a folder with all in it, but for what `spare` names as `<root>/<rel>`. A link is left alone,
+/// so that nothing outside is reached. What could not be deleted goes in `left`.
+fn clear(at: &Path, rel: &str, root: &str, spare: &BTreeSet<String>, left: &mut Vec<String>) {
+    if spare.contains(&format!("{root}/{rel}").to_lowercase()) {
+        return;
+    }
+    let path = at.join(rel);
+    let Ok(what) = std::fs::symlink_metadata(&path) else { return };
+    if what.is_dir() {
+        for e in std::fs::read_dir(&path).into_iter().flatten().flatten() {
+            clear(at, &format!("{rel}/{}", e.file_name().to_string_lossy()), root, spare, left);
+        }
+    } else if what.is_file() && std::fs::remove_file(&path).is_err() {
+        left.push(rel.into());
+        return;
+    }
+    // The folders it leaves empty.
+    let mut up = if what.is_dir() { Some(path.as_path()) } else { path.parent() };
+    while let Some(p) = up.filter(|p| *p != at && p.starts_with(at)) {
+        if std::fs::remove_dir(p).is_err() {
+            break;
+        }
+        up = p.parent();
+    }
 }
 
 // ---- laying the files ----
@@ -1051,6 +1182,98 @@ mod tests {
     }
 
     #[test]
+    fn removing_a_mod_takes_all_of_it_and_nothing_else() {
+        let s = Scratch::new("modlist-remove");
+        let h = &s.0;
+        let local = h.root.join("local");
+        have(h, "vise", &[("engine/xinput1_4.dll", "proxy"), ("engine/vise.ini", "default")]);
+        have(h, "car-screen", &[("engine/plugins/car_screen.asi", "x"), ("engine/car-screen/index.html", "x")]);
+        have(h, "mirror-styles", &[("engine/plugins/mirror.asi", "x"), ("engine/scripts/mirror_tracker.luau", "x")]);
+        std::fs::create_dir_all(h.versions().join("v1")).unwrap();
+        std::fs::create_dir_all(h.versions().join("v2")).unwrap();
+        on(h, "car-screen").unwrap();
+        on(h, "mirror-styles").unwrap();
+        before(h, "v1", false);
+        before(h, "v2", false);
+        let gone = ["plugins/car_screen.ini", "plugins/car_screen.log", "plugins/car-screen.json", "car-screen/skins/mine.png"];
+        let stays = ["plugins/mirror.log", "plugins/car_screen_notes.txt", "scripts/.data/mirror_tracker.json", "data/engine.bin"];
+        for v in ["v1", "v2"] {
+            for f in gone.iter().chain(&stays) {
+                put(h.versions().join(v).join(f), "made");
+            }
+            put(h.versions().join(v).join("plugins/car_screen.txt"), "changed");
+        }
+        after(h, "v2", Path::new("none"), "clean", std::time::SystemTime::now(), false);
+        put(h.mods().join("car_screen_other.ini"), "the player's");
+        put(local.join("Glass car screen/login"), "x");
+        put(local.join("Other/file"), "x");
+        remove_with(h, "car-screen", Some(&local)).unwrap();
+        for v in ["v1", "v2"] {
+            let at = h.versions().join(v);
+            for f in gone.iter().chain(&["plugins/car_screen.asi", "plugins/car_screen.txt", "car-screen"]) {
+                assert!(!at.join(f).exists() && !kept(h, "engine").join(f).exists(), "{v}/{f}");
+            }
+            for f in stays.iter().chain(&["plugins/mirror.asi", "xinput1_4.dll"]) {
+                assert!(at.join(f).is_file(), "{v}/{f}");
+            }
+        }
+        assert!(h.mods().join("car_screen_other.ini").is_file() && local.join("Other/file").is_file() && !local.join("Glass car screen").exists());
+        assert!(staged(h, "car-screen").is_none() && staged(h, "mirror-styles").is_some() && load(h).on.contains_key("mirror-styles"));
+        remove_with(h, "mirror-styles", Some(&local)).unwrap();
+        assert!(!h.versions().join("v2/scripts/.data/mirror_tracker.json").exists() && !kept(h, "engine").join("scripts/.data/mirror_tracker.json").exists());
+    }
+
+    #[test]
+    fn removing_a_mod_spares_music_addons_and_a_copy_put_in_by_hand() {
+        let s = Scratch::new("modlist-spare");
+        let h = &s.0;
+        let local = h.root.join("local");
+        have(h, "vise", &[("engine/xinput1_4.dll", "proxy")]);
+        have(h, "vicehook", &[("mods/ViceHook.dll", "x")]);
+        have(h, "custom-radio", &[("engine/plugins/gta6-custom-radio.asi", "x"), ("engine/plugins/gta6-custom-radio/fonts/a.ttf", "x"), ("engine/plugins/gta6-custom-radio/music/put your music here.txt", "x")]);
+        have(h, "kerosene", &[("mods/Kerosene.asi", "x"), ("mods/Kerosene/items.txt", "x")]);
+        have(h, "bigger-wallet", &[("mods/BiggerWallet.asi", "x")]);
+        std::fs::create_dir_all(h.versions().join("v1")).unwrap();
+        on(h, "custom-radio").unwrap();
+        on(h, "bigger-wallet").unwrap();
+        before(h, "v1", false);
+        let radio = h.versions().join("v1/plugins/gta6-custom-radio");
+        put(radio.join("music/song.mp3"), "x");
+        put(radio.join("radio.ini"), "x");
+        put(h.mods().join("Kerosene/settings.ini"), "x");
+        put(h.mods().join("Kerosene/addons/biggerwallet/limit.txt"), "x");
+        put(h.mods().join("Kerosene/addons/other/a.txt"), "x");
+        put(local.join("ViceHook/save-backups/a.sav"), "x");
+        remove_with(h, "custom-radio", Some(&local)).unwrap();
+        assert!(radio.join("music/song.mp3").is_file() && !radio.join("radio.ini").exists() && !radio.join("fonts").exists());
+        remove_with(h, "kerosene", Some(&local)).unwrap();
+        assert!(!load(h).on.contains_key("bigger-wallet"), "it needs Kerosene");
+        assert!(!h.mods().join("Kerosene/settings.ini").exists() && h.mods().join("Kerosene/addons/biggerwallet/limit.txt").is_file());
+        remove_with(h, "bigger-wallet", Some(&local)).unwrap();
+        assert!(!h.mods().join("Kerosene/addons/biggerwallet").exists() && h.mods().join("Kerosene/addons/other/a.txt").is_file());
+        remove_with(h, "vicehook", Some(&local)).unwrap();
+        assert!(!h.mods().join("ViceHook.dll").exists() && local.join("ViceHook/save-backups/a.sav").is_file());
+
+        have(h, "focusloot", &[("mods/FocusLoot.asi", "ours")]);
+        put(h.mods().join("FocusLoot.asi"), "theirs");
+        put(h.mods().join("FocusLoot.ini"), "theirs");
+        remove_with(h, "focusloot", Some(&local)).unwrap();
+        assert!(h.mods().join("FocusLoot.asi").is_file() && h.mods().join("FocusLoot.ini").is_file() && staged(h, "focusloot").is_none());
+    }
+
+    #[test]
+    fn what_a_mod_leaves_is_named_safely() {
+        for m in all() {
+            for p in m.leaves.iter().chain(&m.spares) {
+                let (root, rel) = p.split_once('/').unwrap();
+                assert!(["mods", "engine", "local"].contains(&root) && plain(rel).as_deref() == Some(rel), "{}: {p}", m.id);
+                // The player's saves, boats and accounts are in these.
+                assert!(!["local/ViceHook", "local/ViceX", "local/PersonalVessel", "local/RIPAdvisor"].iter().any(|k| p.starts_with(k)), "{}: {p}", m.id);
+            }
+        }
+    }
+
+    #[test]
     fn the_list_is_whole() {
         let ids: BTreeSet<&str> = all().iter().map(|m| m.id.as_str()).collect();
         assert_eq!(ids.len(), all().len());
@@ -1325,7 +1548,7 @@ mod tests {
         add_file(h, "lights-out", &file).unwrap();
         on(h, "lights-out").unwrap();
         assert!(h.mods().join("LightsOut.asi").is_file() && h.mods().join("ViceHook.dll").is_file());
-        forget(h, "lights-out").unwrap();
+        remove_with(h, "lights-out", None).unwrap();
         assert!(staged(h, "lights-out").is_none() && !h.mods().join("LightsOut.asi").exists() && file.is_file());
     }
 }
