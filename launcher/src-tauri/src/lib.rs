@@ -11,6 +11,7 @@ mod checks;
 mod component;
 mod cli;
 mod dialect;
+mod discord;
 mod engine;
 mod frametimes;
 mod fsr4xyz;
@@ -300,7 +301,10 @@ async fn save_config(app: AppHandle, mut config: Config) -> Answer<Config> {
         }
         // The MFG Unlocker has its own two commands (`tools::mfg`).
         config.mfg_unlocker = old.mfg_unlocker.clone();
+        config.discord.clean();
         config.save(&home)?;
+        // For a game that is open too; the next start writes it again.
+        let _ = discord::settle(&home, &config.discord);
         if config.odin != old.odin {
             dress_shortcuts(&handle, &home, config.odin);
         }
@@ -309,6 +313,18 @@ async fn save_config(app: AppHandle, mut config: Config) -> Answer<Config> {
     .await?;
     startup::show_icon(&app, kept.odin);
     Ok(kept)
+}
+
+/// A picture of the Discord card for the window; empty: the game's icon at Discord.
+#[tauri::command]
+async fn discord_picture(url: String) -> Answer<String> {
+    discord::picture(&url).await
+}
+
+/// Puts a picture of the player's (base64) on a public host; its address.
+#[tauri::command]
+async fn discord_upload(picture: String) -> Answer<String> {
+    discord::upload(&picture).await
 }
 
 #[tauri::command]
@@ -360,6 +376,8 @@ pub(crate) fn planned(home: &Home, cfg: &Config, pc: &gpu::Pc, extra: &Extra) ->
             // Without its model DLSS 5 stays off, as the settings page says: no reason not to play.
             let _ = nvfiles::place_model(&root);
             carry::settle(home, cfg)?;
+            // Without its card the engine shows the game's own.
+            let _ = discord::settle(home, &cfg.discord);
         }
     }
     // Our running game holds these files, and no start goes on beside it.
@@ -1487,6 +1505,8 @@ pub fn run() {
             boot,
             set_optiscaler,
             save_config,
+            discord_picture,
+            discord_upload,
             set_game,
             get_checks,
             play,

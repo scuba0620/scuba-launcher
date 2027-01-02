@@ -212,7 +212,7 @@ fn every_row_of_the_engine_is_changed_and_saved_under_its_own_key() {
 #[test]
 fn every_option_of_the_scuba_section_is_changed_and_saved() {
     let Some(mut rig) = alone("every_option_of_the_scuba_section_is_changed_and_saved") else { return };
-    for (i, def) in OWN.iter().enumerate().filter(|(_, def)| def.key != "discord_presence") {
+    for (i, def) in OWN.iter().enumerate() {
         let row = Row::Own(i);
         let words = words::own_words(def);
         assert_eq!(rig.menu.held.value(row).map(|v| words[usize::from(v)]), Some(crate::settings::own::get(def.key)), "{}", def.key);

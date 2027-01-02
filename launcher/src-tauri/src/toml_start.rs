@@ -106,6 +106,7 @@ pub fn plan(home: &Home, cfg: &Config, pc: &Pc, extra: &Extra, version: Installe
     if let Some(card) = pc.card.as_ref().filter(|_| pc.others.iter().any(|o| o.vendor == NVIDIA)) {
         env.insert("SCUBA_ADAPTER".into(), card.name.clone());
     }
+    env.insert(scuba_settings_core::discord::CARD.into(), crate::discord::file(home).display().to_string());
     if cfg.odin {
         env.insert(crate::scuba::ODIN.into(), "1".into());
     }
@@ -498,7 +499,7 @@ mod tests {
     const FOLDERS: [&str; 2] = ["SCUBA_CACHE_DIR", "SCUBA_DATA_DIR"];
     const CLEAN: [(&str, &str); 1] = [("SCUBA_NO_MODS", "1")];
     /// Folders this launcher names besides: with one folder per version they would be lost with it.
-    const OURS: [&str; 5] = ["SCUBA_SCREENSHOTS", "SCUBA_BUG_REPORTS", "SCUBA_MODS_DIR", "SCUBA_NO_SPAWN_SPOT_HOOK", "SCUBA_LIVE_SWITCHES"];
+    const OURS: [&str; 6] = ["SCUBA_SCREENSHOTS", "SCUBA_BUG_REPORTS", "SCUBA_MODS_DIR", "SCUBA_NO_SPAWN_SPOT_HOOK", "SCUBA_LIVE_SWITCHES", scuba_settings_core::discord::CARD];
 
     fn pc(arch: Arch, ram_mb: u64) -> Pc {
         let card = Card { name: "NVIDIA GeForce".into(), vendor: NVIDIA, arch, vram_mb: 8018, feature_level_12: true, mesh_shaders: true, ray_tracing: 11, ..Card::default() };

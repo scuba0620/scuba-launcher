@@ -2,6 +2,23 @@
 
 Notable changes in each version. The launcher and the engine have their own version numbers, because an update to one often leaves the other as it is.
 
+## 2.1.21 - 2027-01-02
+
+Includes engine 2.0.14.
+
+### Added
+- **Discord status**, in **Settings**, with a preview of how your profile looks. Choose between:
+  - **Official GTA VI**: the name, icon and time played of Discord's own entry for the game, as for any other game. This is what is shown until you choose something else.
+  - **Joke**: one of eight, each with its own picture.
+  - **Your own**: the title, two lines, a large and a small picture, and whether the time is shown. Drop a picture in, or paste a link to one.
+- Discord only shows pictures that are on the internet. One you drop in is uploaded to catbox.moe, where anyone with the link can see it and Scuba cannot delete it. The launcher says so, and asks before the first one.
+- **Discord Rich Presence** can be switched off and on in the F10 menu too, under **Game**.
+
+### Fixed
+- Discord never showed the game: the engine had no Discord application to show, and the helper needed PowerShell 7. The engine now speaks to the Discord app by itself.
+
+The shader cache is kept.
+
 ## 2.1.20 - 2027-01-01
 
 Includes engine 2.0.13.

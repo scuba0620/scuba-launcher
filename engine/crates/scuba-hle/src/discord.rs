@@ -1,264 +1,223 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Discord Rich Presence (ported, see NOTICE.md;
-//! unchanged in what it does): an
-//! optional local helper, isolated from rendering and title memory. It is
-//! PowerShell 7 running the embedded, reviewed script
-//! `discord_presence.ps1`, which speaks only to the local Discord IPC pipe
-//! (`\\.\pipe\discord-ipc-N`, current user only): no webhook, no other
-//! network, no account data logged. It sets the activity for this process,
-//! clears it when stopped, and quits by itself when this process ends.
+//! Discord Rich Presence: shows on the player's Discord profile what the launcher's card says
+//! (`scuba_settings_core::discord`), or without one Grand Theft Auto VI as Discord lists it. A thread of its own
+//! speaks with the Discord app of this PC through its local pipe (`\\.\pipe\discord-ipc-N`) and with nothing else. It
+//! reads nothing of the game, and nothing of what Discord says about the account is kept or logged.
 //!
-//! `[scuba] discord_presence` turns it on and off while the title runs
-//! ([`start`]); `SCUBA_DISCORD_PRESENCE` wins over it. Without a public
-//! application number beside the program nothing is started.
+//! `[scuba] discord_presence` turns it on and off while the title runs ([`start`]); `SCUBA_DISCORD_PRESENCE` wins
+//! over it. A card changed in the launcher is shown within seconds. Discord takes the card down by itself
+//! when this process ends.
 
-use std::process::{Child, Command, Stdio};
-use std::sync::Mutex;
+use scuba_settings_core::discord::{self, Card, Said};
+use std::fs::File;
+use std::io::{Read, Write};
+use std::os::windows::fs::OpenOptionsExt;
+use std::os::windows::io::AsRawHandle;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Once, OnceLock};
+use std::thread::sleep;
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use windows_sys::Win32::System::Pipes::PeekNamedPipe;
 
-/// The helper while it runs.
-static HELPER: Mutex<Option<Child>> = Mutex::new(None);
-/// Why it could not start, for the menu.
-static NOT_STARTED: Mutex<Option<&'static str>> = Mutex::new(None);
+static ON: AtomicBool = AtomicBool::new(false);
+static THREAD: Once = Once::new();
+/// The second the game began, the same after a switch off and on.
+static STARTED: OnceLock<u64> = OnceLock::new();
 
-/// How the helper stands ([`status`]).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Status {
-    /// Turned off, or ended by itself.
-    Off,
-    Running,
-    /// Wanted, and why it could not start.
-    Unavailable(&'static str),
-}
+const STEP: Duration = Duration::from_millis(250);
+/// Between looks at the card, and between two that are sent: Discord takes five in twenty seconds.
+const LOOK: Duration = Duration::from_secs(4);
+/// Until Discord is looked for again, when it is not open.
+const AGAIN: Duration = Duration::from_secs(15);
 
 /// Follows `[scuba] discord_presence` from now on.
 pub fn start() {
+    STARTED.get_or_init(|| SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs()));
     crate::settings::own::on_change("discord_presence", |_, word| set(word == "on"));
 }
 
-/// PowerShell 7 by absolute path from `path` (the PATH value): the first
-/// absolute entry holding `pwsh.exe` (a file or the Store's execution alias,
-/// a reparse point: `present`), never the runtime's own folder `own_dir` nor a
-/// relative entry. A bare `pwsh` is looked for in the executable's folder
-/// first, where a file left beside an extracted release would run instead.
-pub(crate) fn find_pwsh(
-    path: Option<&std::ffi::OsStr>,
-    own_dir: Option<&std::path::Path>,
-    present: impl Fn(&std::path::Path) -> bool,
-) -> Option<std::path::PathBuf> {
-    let same = |a: &std::path::Path, b: &std::path::Path| {
-        let norm = |p: &std::path::Path| p.to_string_lossy().trim_end_matches(['\\', '/']).to_ascii_lowercase();
-        norm(a) == norm(b)
-    };
-    std::env::split_paths(path?)
-        .filter(|dir| dir.is_absolute())
-        .filter(|dir| own_dir.is_none_or(|own| !same(dir, own)))
-        .map(|dir| dir.join("pwsh.exe"))
-        .find(|candidate| present(candidate))
+/// Shows the card or takes it down. Never waits.
+fn set(on: bool) {
+    ON.store(on, Ordering::Release);
+    // (Tests never speak with Discord.)
+    if on && !cfg!(test) {
+        THREAD.call_once(|| {
+            if let Err(error) = std::thread::Builder::new().name("discord".into()).spawn(run) {
+                tracing::info!(%error, "discord: no thread; title continues");
+            }
+        });
+    }
 }
 
-/// Starts the helper (`on`) if it does not run, or stops it (`!on`), which
-/// clears the activity. Never waits on the helper.
-pub fn set(on: bool) {
-    // (Tests never start a process.)
-    if cfg!(test) {
+fn wanted() -> bool {
+    ON.load(Ordering::Acquire)
+}
+
+fn run() {
+    let file = std::env::var_os(discord::CARD).map(PathBuf::from);
+    let started = STARTED.get().copied().unwrap_or(0);
+    loop {
+        if wanted() && let Some(pipe) = (0..10).find_map(open) {
+            session(pipe, &|| card(file.as_deref()), started);
+        }
+        let until = Instant::now() + if wanted() { AGAIN } else { STEP };
+        while Instant::now() < until {
+            sleep(STEP);
+        }
+    }
+}
+
+/// The launcher's card. One that cannot be read is the game's own.
+fn card(file: Option<&std::path::Path>) -> Card {
+    let read = |path: &std::path::Path| {
+        let mut text = String::new();
+        File::open(path).ok()?.take(discord::MOST as u64 + 1).read_to_string(&mut text).ok()?;
+        Card::read(&text)
+    };
+    file.and_then(read).unwrap_or_default()
+}
+
+fn open(n: u32) -> Option<File> {
+    // SECURITY_IDENTIFICATION: whoever made the pipe cannot act as the player.
+    const IDENTIFICATION: u32 = 1 << 16;
+    std::fs::OpenOptions::new().read(true).write(true).security_qos_flags(IDENTIFICATION).open(format!(r"\\.\pipe\discord-ipc-{n}")).ok()
+}
+
+/// What has arrived, without waiting: a read that waits would hold every write to the pipe.
+fn arrived(pipe: &mut File, got: &mut Vec<u8>) -> std::io::Result<()> {
+    let mut ready = 0u32;
+    // SAFETY: the handle is open for as long as `pipe` is, and `ready` outlives the call.
+    let fine = unsafe { PeekNamedPipe(pipe.as_raw_handle(), std::ptr::null_mut(), 0, std::ptr::null_mut(), &raw mut ready, std::ptr::null_mut()) };
+    if fine == 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    let from = got.len();
+    got.resize(from + ready as usize, 0);
+    pipe.read_exact(&mut got[from..])
+}
+
+/// One connection: until it is not wanted, Discord closes, or the card is another application's.
+fn session(mut pipe: File, card: &dyn Fn() -> Card, started: u64) {
+    let pid = std::process::id();
+    let mut now = card();
+    let (mut ready, mut turn, mut got) = (false, 0u32, Vec::new());
+    let mut looked = Instant::now();
+    if pipe.write_all(&discord::hello(now.application)).is_err() {
         return;
     }
-    let mut helper = HELPER.lock().unwrap_or_else(|e| e.into_inner());
-    if !on {
-        *not_started() = None;
-        if let Some(mut child) = helper.take() {
-            // Closing the connection clears the activity.
-            let _ = child.kill();
-            let _ = child.wait();
-            println!("discord        Rich Presence stopped");
+    while wanted() {
+        if arrived(&mut pipe, &mut got).is_err() {
+            return;
         }
-        return;
-    }
-    if let Some(child) = helper.as_mut() {
-        match child.try_wait() {
-            Ok(None) => return,
-            _ => *helper = None,
+        loop {
+            let (kind, payload) = match discord::take(&mut got) {
+                Ok(Some(one)) => one,
+                Ok(None) => break,
+                Err(()) => return,
+            };
+            let sent = match (kind, discord::said(&payload)) {
+                (discord::PING, _) => pipe.write_all(&discord::message(discord::PONG, &payload)),
+                (discord::CLOSE, _) => return,
+                (discord::FRAME, Said::Ready) if !ready => {
+                    ready = true;
+                    looked = Instant::now();
+                    println!("discord        Rich Presence: connected");
+                    pipe.write_all(&discord::show(pid, Some(&now.activity), started, turn))
+                }
+                (discord::FRAME, Said::Refused) => {
+                    tracing::info!("discord: the card was refused");
+                    // Once: the game's own in its place.
+                    if now.activity == discord::OFFICIAL || turn % 2 == 1 {
+                        Ok(())
+                    } else {
+                        turn += 1;
+                        pipe.write_all(&discord::show(pid, Some(discord::OFFICIAL), started, turn))
+                    }
+                }
+                _ => Ok(()),
+            };
+            if sent.is_err() {
+                return;
+            }
         }
-    }
-    *helper = spawn();
-}
-
-/// Only a public Discord application number can be supplied. The embedded helper
-/// expects a canonical nonzero decimal value, without any surrounding markup.
-fn public_application_id(data: &[u8]) -> Option<u64> {
-    let digits = data.strip_suffix(b"\r\n").or_else(|| data.strip_suffix(b"\n")).unwrap_or(data);
-    if !(17..=20).contains(&digits.len()) || digits[0] == b'0' || !digits.iter().all(u8::is_ascii_digit) {
-        return None;
-    }
-    std::str::from_utf8(digits).ok()?.parse::<u64>().ok().filter(|v| *v != 0)
-}
-
-fn configured_application(dir: &std::path::Path) -> Option<u64> {
-    use std::io::Read;
-    let path = dir.join("discord-app-id.txt");
-    let metadata = std::fs::symlink_metadata(&path).ok()?;
-    if !metadata.file_type().is_file() || metadata.len() > 22 {
-        return None;
-    }
-    // Read one byte past the accepted size in case the file grew after the check.
-    let mut bytes = Vec::with_capacity(23);
-    std::fs::File::open(&path).ok()?.take(23).read_to_end(&mut bytes).ok()?;
-    public_application_id(&bytes)
-}
-
-fn presence_script() -> &'static str {
-    include_str!("discord_presence.ps1")
-}
-
-fn not_started() -> std::sync::MutexGuard<'static, Option<&'static str>> {
-    NOT_STARTED.lock().unwrap_or_else(|e| e.into_inner())
-}
-
-/// This build's version, shown while the title gives nothing better to show.
-const VERSION: &str = env!("CARGO_PKG_VERSION");
-
-fn spawn() -> Option<Child> {
-    use std::os::windows::process::CommandExt;
-    let failed = |why: &'static str| {
-        *not_started() = Some(why);
-        tracing::info!("discord: Rich Presence unavailable ({why}); title continues");
-        None
-    };
-    let own_dir = std::env::current_exe()
-        .ok()
-        .and_then(|exe| exe.parent().map(std::path::Path::to_path_buf));
-    let Some(application_id) = own_dir.as_deref().and_then(configured_application) else {
-        return failed("no valid public Discord application ID was configured");
-    };
-    // The script is embedded from reviewed source. Only this numeric PID
-    // is substituted; no shell path, account data or title input is used.
-    let script = format!(
-        "& {{ {} }} -RuntimePid {} -ApplicationId $env:SCUBA_PRESENCE_APP_ID -Version $env:SCUBA_PRESENCE_VERSION",
-        presence_script(),
-        std::process::id()
-    );
-    let Some(pwsh) = find_pwsh(std::env::var_os("PATH").as_deref(), own_dir.as_deref(), |p| {
-        std::fs::symlink_metadata(p).is_ok()
-    }) else {
-        return failed("PowerShell 7 not found on PATH");
-    };
-    let child = Command::new(pwsh)
-        .env("SCUBA_PRESENCE_APP_ID", application_id.to_string())
-        .env("SCUBA_PRESENCE_VERSION", VERSION)
-        .args(["-NoProfile", "-NonInteractive", "-Command", &script])
-        .creation_flags(0x0800_0000) // CREATE_NO_WINDOW: owned background helper.
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn();
-    match child {
-        Ok(child) => {
-            *not_started() = None;
-            println!("discord        Rich Presence: optional local helper started");
-            Some(child)
+        if looked.elapsed() >= LOOK {
+            if !ready {
+                return;
+            }
+            looked = Instant::now();
+            let new = card();
+            if new.application != now.application {
+                break;
+            }
+            if new != now {
+                now = new;
+                // Even for a card of the launcher's, odd for what stands in for a refused one.
+                turn = (turn | 1) + 1;
+                if pipe.write_all(&discord::show(pid, Some(&now.activity), started, turn)).is_err() {
+                    return;
+                }
+            }
         }
-        Err(_) => failed("the helper could not start"),
+        sleep(STEP);
     }
-}
-
-/// For the settings menu.
-pub fn status() -> Status {
-    let running = HELPER
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .as_mut()
-        .is_some_and(|c| matches!(c.try_wait(), Ok(None)));
-    if running {
-        return Status::Running;
-    }
-    not_started().map_or(Status::Off, Status::Unavailable)
+    let _ = pipe.write_all(&discord::show(pid, None, started, turn));
 }
 
 #[cfg(test)]
 mod tests {
-    /// PowerShell is found by absolute path on PATH, never in the runtime's
-    /// own folder (however it is spelled) nor through a relative entry.
-    #[test]
-    fn presence_helper_never_runs_a_pwsh_beside_the_runtime() {
-        use std::path::{Path, PathBuf};
-        let own = Path::new(r"D:\Games\scuba-test");
-        let path = std::env::join_paths([
-            r"D:\Games\scuba-test\",
-            r"d:\games\SCUBA-TEST",
-            ".",
-            r"tools",
-            r"E:\Profile\Microsoft\WindowsApps",
-            r"C:\Program Files\PowerShell\7",
-        ])
-        .expect("join");
-        let everywhere = |_: &Path| true;
-        assert_eq!(
-            super::find_pwsh(Some(&path), Some(own), everywhere),
-            Some(PathBuf::from(r"E:\Profile\Microsoft\WindowsApps\pwsh.exe"))
-        );
-        let only_installed = |p: &Path| p.starts_with(r"C:\Program Files");
-        assert_eq!(
-            super::find_pwsh(Some(&path), Some(own), only_installed),
-            Some(PathBuf::from(r"C:\Program Files\PowerShell\7\pwsh.exe"))
-        );
-        let only_beside = |p: &Path| p.starts_with(r"D:\Games");
-        assert_eq!(super::find_pwsh(Some(&path), Some(own), only_beside), None);
-        assert_eq!(super::find_pwsh(None, Some(own), everywhere), None);
-    }
-}
-
-#[cfg(test)]
-mod release_name_tests {
-    #[test]
-    fn should_name_this_edition_and_no_other_projects_application() {
-        let helper = super::presence_script();
-        assert!(helper.contains("ImageKey") && helper.contains("logo"));
-        assert!(helper.contains("[string]$ApplicationId = ''") && helper.contains("[string]$Version = ''"));
-        assert!(helper.contains("('Scuba ' + $script:Version).Trim()"));
-        assert!(!helper.contains("Scuba 1.") && !super::VERSION.is_empty());
-        assert!(!helper.contains("discord.gg"));
-    }
-
-    /// A file for each start of the game would never be read nor deleted.
-    #[test]
-    fn should_leave_no_file_behind_unless_one_is_named() {
-        let helper = super::presence_script();
-        assert!(helper.contains("if(!$script:StatusFile){return}") && helper.contains("$script:StatusFile=$StatusFile"));
-        assert!(!helper.contains("LOCALAPPDATA") && !helper.contains("status-$RuntimePid"));
-    }
-}
-#[cfg(test)]
-mod public_id_tests {
     use super::*;
+    use std::os::windows::io::FromRawHandle;
+    use std::sync::Mutex;
+    use windows_sys::Win32::System::Pipes::{ConnectNamedPipe, CreateNamedPipeW};
+
+    /// The next message that the Discord of the test gets.
+    fn next(pipe: &mut File) -> (u32, String) {
+        let mut head = [0u8; 8];
+        pipe.read_exact(&mut head).expect("a message");
+        let mut body = vec![0u8; u32::from_le_bytes(head[4..].try_into().unwrap()) as usize];
+        pipe.read_exact(&mut body).expect("its text");
+        (u32::from_le_bytes(head[..4].try_into().unwrap()), String::from_utf8(body).unwrap())
+    }
+
+    /// A Discord that greets, refuses the first card, pings and sees the changed card, then the switch off.
     #[test]
-    fn decimal_id_accepts_only_canonical_numbers_and_line_ends() {
-        assert_eq!(public_application_id(b"12345678901234567"), Some(12345678901234567));
-        assert_eq!(public_application_id(b"1234567890123456789\n"), Some(1234567890123456789));
-        assert_eq!(public_application_id(b"18446744073709551615\r\n"), Some(u64::MAX));
-        for data in [
-            b"".as_slice(), b"1234567890123456", b"01234567890123456", b"00000000000000000",
-            b"18446744073709551616", b"100000000000000000000", b"12345678901234567 ",
-            b" 12345678901234567", b"12345678901234567\n\n", b"1234\n5678901234567",
-            b"12345678901234567;", b"+12345678901234567", b"12345678901234567\xff",
-            b"12345678901234567\0", b"12345678901234567\r", b"\xef\xbb\xbf12345678901234567",
-        ] {
-            assert!(public_application_id(data).is_none());
-        }
+    fn should_show_change_and_clear_the_card() {
+        let name = format!(r"\\.\pipe\scuba-discord-test-{}", std::process::id());
+        let wide: Vec<u16> = name.encode_utf16().chain([0]).collect();
+        // SAFETY: the name ends in 0, and the handle is given to one `File`.
+        let mut server = unsafe {
+            let handle = CreateNamedPipeW(wide.as_ptr(), 3, 0, 1, 65536, 65536, 0, std::ptr::null());
+            assert!(handle as isize != -1);
+            File::from_raw_handle(handle)
+        };
+        let client = std::fs::OpenOptions::new().read(true).write(true).open(&name).unwrap();
+        // SAFETY: the handle is open; the client is there already, which the answer says as an error.
+        unsafe { ConnectNamedPipe(server.as_raw_handle(), std::ptr::null_mut()) };
+
+        let joke = |name: &str| Card { activity: format!(r#"{{"name":"{name}"}}"#), ..Card::default() };
+        let shown = std::sync::Arc::new(Mutex::new(joke("one")));
+        ON.store(true, Ordering::Release);
+        let of_thread = shown.clone();
+        let thread = std::thread::spawn(move || session(client, &|| of_thread.lock().unwrap().clone(), 42));
+
+        assert_eq!(next(&mut server), (discord::HANDSHAKE, format!(r#"{{"v":1,"client_id":"{}"}}"#, discord::GAME)));
+        server.write_all(&discord::message(discord::FRAME, br#"{"cmd":"DISPATCH","evt":"READY"}"#)).unwrap();
+        assert!(next(&mut server).1.contains(r#""activity":{"name":"one"}"#));
+        server.write_all(&discord::message(discord::FRAME, br#"{"evt":"ERROR","nonce":"0"}"#)).unwrap();
+        assert!(next(&mut server).1.contains(r#""activity":{"timestamps":{"start":42}"#), "the game's own in its place");
+        server.write_all(&discord::message(discord::PING, b"{}")).unwrap();
+        assert_eq!(next(&mut server), (discord::PONG, "{}".into()));
+        *shown.lock().unwrap() = joke("two");
+        assert!(next(&mut server).1.contains(r#""activity":{"name":"two"}"#));
+        ON.store(false, Ordering::Release);
+        assert!(next(&mut server).1.contains(r#""activity":null"#));
+        thread.join().unwrap();
     }
 
     #[test]
-    fn missing_invalid_and_oversized_sidecars_are_inactive() {
-        let path = std::env::temp_dir().join(format!("scuba-public-id-test-{}", std::process::id()));
-        std::fs::create_dir(&path).unwrap();
-        let file = path.join("discord-app-id.txt");
-        assert_eq!(configured_application(&path), None);
-        std::fs::write(&file, b"12345678901234567\r\n").unwrap();
-        assert_eq!(configured_application(&path), Some(12345678901234567));
-        std::fs::write(&file, b"1234567890123456x").unwrap();
-        assert_eq!(configured_application(&path), None);
-        std::fs::write(&file, [b'7'; 23]).unwrap();
-        assert_eq!(configured_application(&path), None);
-        std::fs::remove_file(file).unwrap();
-        std::fs::remove_dir(path).unwrap();
+    fn should_show_the_game_without_a_card_to_read() {
+        assert_eq!(card(None), Card::default());
+        assert_eq!(card(Some(std::path::Path::new(r"Z:\no\such\card.txt"))), Card::default());
     }
 }

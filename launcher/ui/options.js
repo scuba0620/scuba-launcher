@@ -129,7 +129,7 @@ window.OPTION_TEXT = {
   'scuba.menu_key': ['Tecla del menú', '', 'La tecla que abre y cierra el menú de ajustes. No puede ser la del monitor.'],
   'scuba.crowd_density': ['Densidad de peatones', '', 'Gente en las calles. Por debajo del 100\u00a0% descarga el procesador (versión 1.0.2.1 del juego).'],
   'scuba.traffic_density': ['Densidad de tráfico', '', 'Vehículos en marcha y aparcados. Por debajo del 100\u00a0% descarga el procesador (versión 1.0.2.1 del juego).'],
-  'scuba.discord_presence': ['Discord Rich Presence', '', 'Muestra en tu perfil de Discord que juegas a Scuba. Solo habla con la aplicación de Discord de este PC (necesita PowerShell 7).'],
+  'scuba.discord_presence': ['Discord Rich Presence', '', 'Muestra en tu perfil de Discord lo que elegiste en el launcher, en Ajustes: Grand Theft Auto VI, una broma o lo tuyo. Solo habla con la aplicación de Discord de este PC.'],
   'scuba.smooth_pacing': ['Ritmo de fotogramas uniforme', '', 'Iguala los fotogramas cortos y largos cuando el juego no llega al límite de FPS. Descansa mientras la generación de fotogramas está activa.'],
   'scuba.driving_detail': ['Detalle de la calle en orden', '', 'Carga el detalle de calles y edificios en el orden en que lo pide el juego, para que aparezca antes a gran velocidad. Puede costar algún FPS.'],
   'scuba.steady_reflections': ['Agua y cristal estables', '', 'Evita que los reflejos del agua y el cristal desaparezcan durante un fotograma. Necesita la reconstrucción de rayos con reflejos sin filtrar. Cuesta muy poco.'],

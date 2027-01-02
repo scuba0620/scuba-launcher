@@ -174,6 +174,8 @@ pub struct Config {
     pub theme: String,
     /// Odin mode: Odin the bernadoodle in place of Scuba the Aussie, here and in the game.
     pub odin: bool,
+    /// What the player's Discord profile shows (`discord.rs`).
+    pub discord: crate::discord::Presence,
     pub game_dir: String,
     /// The engine version to play.
     pub selected: String,
@@ -225,6 +227,7 @@ impl Default for Config {
             lang: String::new(),
             theme: String::new(),
             odin: false,
+            discord: Default::default(),
             game_dir: String::new(),
             selected: String::new(),
             channel: "stable".into(),

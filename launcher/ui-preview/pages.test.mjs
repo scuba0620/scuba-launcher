@@ -27,7 +27,7 @@ async function open(query) {
   }
   const run = (name, source = text(name)) => vm.runInContext(source, context, { filename: name });
   run('mock.js');
-  for (const name of ['i18n.js', 'options.js', 'locales.js', 'settings.js', 'tools.js', 'scuba.js']) run(`../ui/${name}`);
+  for (const name of ['i18n.js', 'options.js', 'locales.js', 'settings.js', 'tools.js', 'scuba.js', 'discord.js']) run(`../ui/${name}`);
   // The window's own start needs its page; here each part is asked for by itself.
   run('../ui/app.js', `${text('../ui/app.js').split('\nstart().catch(')[0]}\nglobalThis.app = { S, capsPanel, loadView, getDlssFiles, PAGES, ORDER, TOML_ONLY, TEXT, OPTION_TEXT, WORD_TEXT, REASON_TEXT, pageOf, pageThere, go, draw, reload, initMusic, applyLanguage, errorText, loadView, placeOf, offered };`);
   const missing = new Set();
@@ -274,6 +274,44 @@ const button = (label) => later.main.querySelectorAll('button').find((b) => b.te
     await odin.fire('change');
     assert.equal(w.calls.filter(([name]) => name === 'save_config').at(-1)[1].config.odin, on);
   }
+}
+
+// ---- the Discord status: each choice is kept with the card that is shown, and a picture only goes out after a yes ----
+
+{
+  const w = await open('?later');
+  w.use('en');
+  await w.go('settings');
+  const by = (focus) => w.main.querySelectorAll(focus.startsWith('discord-mode') ? 'button' : 'select,input,button').find((el) => el.getAttribute('data-focus') === focus);
+  const kept = () => w.calls.filter(([name]) => name === 'save_config').at(-1)[1].config.discord;
+  const preview = () => w.main.querySelector('#discord-preview').textContent;
+  assert.ok(w.main.querySelector('[data-option=scuba.discord_presence]'), 'the switch is in the panel');
+  assert.ok(preview().includes('Grand Theft Auto VI'));
+  await by('discord-mode-joke').fire('click');
+  assert.equal(kept().mode, 'joke');
+  assert.equal(kept().joke_card.name, 'Spreadsheet Simulator VI');
+  assert.ok(preview().includes('Weapon: VLOOKUP'), preview());
+  const jokes = by('discord-joke');
+  jokes.value = 'odin';
+  await jokes.fire('change');
+  assert.equal(kept().joke_card.image, 'https://raw.githubusercontent.com/scuba0620/scuba-launcher/main/launcher/ui/joke-odin.png');
+  await by('discord-mode-own').fire('click');
+  const title = by('discord-name');
+  title.value = 'My own game';
+  await title.fire('input');
+  assert.ok(preview().includes('My own game'), 'while it is written');
+  await title.fire('change');
+  assert.equal(kept().own.name, 'My own game');
+  assert.equal(kept().joke, 'odin', 'the joke is still the one chosen');
+  const drop = by('discord-image');
+  const dropped = Promise.all(drop.listeners.drop.map((f) => f({ currentTarget: drop, preventDefault() {}, dataTransfer: { files: [{ type: 'image/png' }] } })));
+  const modal = w.document.getElementById('modal');
+  for (let i = 0; i < 20 && !modal.textContent; i++) await new Promise((r) => setTimeout(r, 1));
+  assert.ok(/Anyone with its link/.test(modal.textContent) && /cannot delete/.test(modal.textContent));
+  await modal.querySelectorAll('button').find((b) => b.textContent === w.words.cancel[0]).fire('click');
+  await dropped;
+  assert.ok(!w.calls.some(([name]) => name === 'discord_upload'), 'no means no upload');
+  assert.ok(!kept().told);
 }
 
 // ---- DLSS 5's model: a warning only to who has DLSS 5 on ----
