@@ -2,6 +2,12 @@
 
 Notable changes in each version. The launcher and the engine have their own version numbers, because an update to one often leaves the other as it is.
 
+## 2.1.24 - 2027-01-02
+
+### Added
+- **Scuba Hyperdrive** (experimental), in Settings: a version of Scuba made for the highest FPS. It runs on a different engine. Turning it on first tells you what will be different, then downloads everything it needs (about 670 MB) and sets it up. DLSS 5 and the WorldSmith trainer (worldsmith by worldsmithh) are included, each with its own switch. You need a controller. Scuba's own graphics settings, F10 menu, Discord status and mod switches do not apply while it is on.
+- **Saved games carry over by themselves** between regular Scuba and Hyperdrive, in both directions, before each start. If you played on in both, you see the mission and time of each save and choose which to go on with. The other one stays in Saved games, and every change is backed up first.
+
 ## 2.1.23 - 2027-01-02
 
 Includes engine 2.0.16.

@@ -568,7 +568,7 @@ pub fn copy_tree(from: &Path, to: &Path) -> Result<(), String> {
 }
 
 /// The files of the ZIP, below `to`; a name that would leave it, a link or a huge archive is refused.
-fn unpack(zip: &Path, to: &Path) -> Result<(), String> {
+pub(crate) fn unpack(zip: &Path, to: &Path) -> Result<(), String> {
     let mut z = zip::ZipArchive::new(std::fs::File::open(zip).map_err(|e| e.to_string())?).map_err(|_| "not_engine")?;
     if z.len() > 20_000 {
         return Err("not_engine".into());

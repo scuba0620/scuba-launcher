@@ -97,7 +97,7 @@ fn act(a: &Asked) -> Result<Value, String> {
         }
         "play" => {
             let extra = Extra { safe: a.safe, clean: a.clean, real_frames: a.real_frames, label: a.label.clone(), set: a.set.iter().cloned().collect(), ..Extra::default() };
-            value(crate::run_once(&home, &cfg, &extra, &say)?)
+            crate::run_game(&home, &cfg, &extra, None, &say)?.map_or_else(|| Ok(json!({ "engine": "hyperdrive" })), value)
         }
         "prepare" => {
             let extra = Extra { set: a.set.iter().cloned().collect(), ..Extra::default() };
@@ -182,10 +182,10 @@ fn quick(asked: Result<Asked, String>) -> Option<Result<Value, String>> {
     let say = |p: Progress| ran.set(ran.get() || p.state == "running");
     let result = Home::find().and_then(|home| {
         let cfg = crate::agree::settled(&home);
-        if crate::needs_preparation(&home, &cfg, &extra)? {
+        if !cfg.hyperdrive && crate::needs_preparation(&home, &cfg, &extra)? {
             return Err("prepare_first".into());
         }
-        crate::run_once(&home, &cfg, &extra, &say)
+        crate::run_game(&home, &cfg, &extra, None, &say)
     });
     match result {
         Ok(s) => Some(serde_json::to_value(s).map_err(|e| e.to_string())),

@@ -14,6 +14,8 @@ Added by this project:
 Two things differ from the original notice below. The engine's package comes from this project's releases. NVIDIA's
 Streamline SDK files are downloaded, when the player's card uses them, from NVIDIA's own release page
 (https://github.com/NVIDIA-RTX/Streamline) and checked against pinned SHA-256s. This project does not distribute them.
+Scuba Hyperdrive, when the player turns it on, is a package of its own from this project's releases, with parts by other
+authors, NVIDIA's among them; its `NOTICE.md` (`hyperdrive/NOTICE.md` here) lists them and their terms.
 
 The original notice follows, as its authors wrote it.
 

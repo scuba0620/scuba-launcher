@@ -73,6 +73,11 @@ fn header(bytes: &[u8]) -> Option<Header> {
     Some(Header { mission: line(&bytes[36..])?, saved, whole: bytes.to_vec() })
 }
 
+/// The mission's name without "(Autosave)" and when it was saved, if these bytes are a save's header.
+pub(crate) fn told(bytes: &[u8]) -> Option<(String, u64)> {
+    header(bytes).map(|h| (plain(&h.mission).to_string(), h.saved))
+}
+
 /// The header of the container's newest version (`v21`).
 fn header_of(container: &Path) -> Option<Header> {
     let mut versions: Vec<(u64, PathBuf)> = saves::subdirs(container).into_iter().filter_map(|d| Some((saves::name_of(&d).strip_prefix('v')?.parse().ok()?, d))).collect();

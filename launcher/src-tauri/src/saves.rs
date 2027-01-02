@@ -451,7 +451,7 @@ pub(crate) fn unzip(file: &Path, to: &Path) -> Result<(), String> {
 }
 
 /// The user and service folders of the current saves, or the runtime's own.
-fn home(p: &Places) -> (String, String) {
+pub(crate) fn home(p: &Places) -> (String, String) {
     containers(&p.saves)
         .first()
         .and_then(|c| {

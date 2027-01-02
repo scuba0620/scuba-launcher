@@ -28,9 +28,9 @@ async function open(query) {
   }
   const run = (name, source = text(name)) => vm.runInContext(source, context, { filename: name });
   run('mock.js');
-  for (const name of ['i18n.js', 'options.js', 'locales.js', 'settings.js', 'tools.js', 'scuba.js', 'discord.js', 'modlist.js']) run(`../ui/${name}`);
+  for (const name of ['i18n.js', 'options.js', 'locales.js', 'settings.js', 'tools.js', 'scuba.js', 'discord.js', 'modlist.js', 'hyper.js']) run(`../ui/${name}`);
   // The window's own start needs its page; here each part is asked for by itself.
-  run('../ui/app.js', `${text('../ui/app.js').split('\nstart().catch(')[0]}\nglobalThis.app = { S, capsPanel, loadView, getDlssFiles, PAGES, ORDER, TOML_ONLY, TEXT, OPTION_TEXT, WORD_TEXT, REASON_TEXT, pageOf, pageThere, go, draw, reload, initMusic, applyLanguage, errorText, loadView, placeOf, offered };`);
+  run('../ui/app.js', `${text('../ui/app.js').split('\nstart().catch(')[0]}\nglobalThis.app = { S, hyperChoose, capsPanel, loadView, getDlssFiles, PAGES, ORDER, TOML_ONLY, TEXT, OPTION_TEXT, WORD_TEXT, REASON_TEXT, pageOf, pageThere, go, draw, reload, initMusic, applyLanguage, errorText, loadView, placeOf, offered };`);
   const missing = new Set();
   const words = context.TEXT;
   context.TEXT = new Proxy(words, { get: (o, k) => { if (!(k in o)) missing.add(String(k)); return o[k]; } });
@@ -94,7 +94,7 @@ for (const [lang, texts] of Object.entries(later.locales)) {
 
 // The codes the program answers a failure with.
 const rust = '../src-tauri/src/';
-const sources = ['mods.rs', 'modlist.rs', 'settings.rs', 'toml_start.rs', 'unlocker.rs', ...readdirSync(at(`${rust}tools`)).filter((f) => f.endsWith('.rs')).map((f) => `tools/${f}`)];
+const sources = ['hyper.rs', 'mods.rs', 'modlist.rs', 'settings.rs', 'toml_start.rs', 'unlocker.rs', ...readdirSync(at(`${rust}tools`)).filter((f) => f.endsWith('.rs')).map((f) => `tools/${f}`)];
 const inside = new Set(['no folder', 'encoding', 'no name']);
 for (const file of sources) {
   const code = text(rust + file).split('#[cfg(test)]')[0];
@@ -105,7 +105,7 @@ for (const file of sources) {
 
 // ---- languages, and the engines of before ----
 
-for (const query of ['?later&mods', '?later&menu&rich&updates&stable', '?later&files&card=50&nr&dlc&mfg', '?later&running', '?menu&bad&stable', '?new', '?new&updates', '?mfggone&uw&nohags']) {
+for (const query of ['?later&mods', '?later&menu&rich&updates&stable', '?later&files&card=50&nr&dlc&mfg', '?later&running', '?menu&bad&stable', '?new', '?new&updates', '?mfggone&uw&nohags', '?later&hyper&bad']) {
   const w = await open(query);
   for (const lang of ['en', 'es', 'ar']) {
     w.use(lang);
@@ -327,6 +327,47 @@ for (const [query, on, busy, warns, words] of [['?later', false, false, false, '
   const line = w.app.capsPanel().querySelectorAll('.cap').at(-1);
   assert.equal(line.className.includes('part'), warns, `${query} on=${on} busy=${busy}: ${line.className}`);
   assert.ok(line.textContent.includes(w.words[words][0]) || line.textContent.includes(w.words[words][1]), `${words}: ${line.textContent}`);
+}
+
+// ---- Scuba Hyperdrive ----
+
+{
+  const w = await open('?later');
+  w.use('en');
+  const modal = () => w.document.getElementById('modal');
+  const press = (root, label) => root.querySelectorAll('button').find((b) => b.textContent === label).fire('click');
+  const last = (name) => JSON.parse(JSON.stringify(w.calls.filter((c) => c[0] === name).at(-1)?.[1] ?? null));
+  const flip = async (to) => { const box = w.main.querySelector('#hyper').querySelector('input'); box.checked = to; return box.fire('change'); };
+  await w.go('settings');
+  // It is turned on only after its message, and "Not now" turns nothing on.
+  let done = flip(true);
+  await null;
+  assert.ok(modal().textContent.includes('experimental') && modal().textContent.includes('a different engine') && modal().textContent.includes('controller'));
+  await press(modal(), 'Not now');
+  await done;
+  assert.ok(!w.calls.some((c) => c[0] === 'hyper_on'));
+  done = flip(true);
+  await null;
+  await modal().querySelectorAll('button').at(-1).fire('click');
+  await done;
+  assert.ok(w.calls.some((c) => c[0] === 'hyper_on') && w.S.boot.config.hyperdrive);
+  for (const page of ['play', 'graphics', 'mods']) {
+    await w.go(page);
+    assert.ok(w.main.textContent.includes('Scuba Hyperdrive is on'), page);
+  }
+  // Saves that went on in both: the start waits for the choice and then takes it along.
+  w.S.started = [false, false, true];
+  done = w.app.hyperChoose();
+  await new Promise((r) => setTimeout(r));
+  assert.ok(modal().textContent.includes('The End of the Road') && modal().textContent.includes('Autosave'));
+  await press(modal(), 'Use Hyperdrive’s');
+  await done;
+  assert.deepEqual(last('play'), { safe: false, clean: true, keep: 'hyper' });
+  const none = await open('?later&nohyper');
+  await none.go('settings');
+  assert.ok(!none.main.querySelector('#hyper'), 'nothing to turn on while there is no package');
+  // It goes by its own name in the window.
+  for (const file of readdirSync(at('../ui')).filter((f) => /\.(js|html)$/.test(f))) assert.ok(!/\bcnf\b/i.test(text(`../ui/${file}`)), file);
 }
 
 console.log(`${rows.length} options on ${new Set(place.values()).size} pages`);

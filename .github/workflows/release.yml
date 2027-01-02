@@ -28,6 +28,8 @@ jobs:
           $there = gh release list --limit 200 --json tagName --jq '.[].tagName'
           if ($LASTEXITCODE) { throw 'The releases could not be read' }
           if ($there -contains "v$v") { throw "v$v is published already: raise the version first" }
+          $h = Get-Content launcher/src-tauri/hyper-release.json -Raw | ConvertFrom-Json
+          if ($h.PSObject.Properties['tag'] -and $there -notcontains $h.tag) { throw "The package $($h.tag) is not published yet: run the workflow 'Hyperdrive package' first" }
           "TAG=v$v" >> $env:GITHUB_ENV
       - name: Rust
         shell: pwsh
