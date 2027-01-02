@@ -84,3 +84,5 @@
 .mod-how :is(th,td){padding:.28rem 1.4rem .28rem 0;vertical-align:top}
 .mod-how kbd{font:inherit;font-size:.86rem;padding:.08rem .5rem;border-radius:.45rem;background:rgb(from var(--text2) r g b / .16)}
 .tag.clash{background:rgb(from var(--warn) r g b / .2);color:var(--warn)}
+/* A question in several parts. */
+.dialog p + p { margin-top: 10px; }

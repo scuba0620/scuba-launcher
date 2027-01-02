@@ -5767,7 +5767,7 @@ pub fn spin_fixes(blake3_hex: &str, base: usize) {
     let reader = if set.is_none() { crate::mods::lock_reader() } else { None };
     if let Some(name) = &reader {
         tracing::info!(
-            "hook: {TTAS_SPINFIX_OPT}: the lock at 0x{:x} stays the title's own, {name} checks it and would not start ({TTAS_SPINFIX_OPT}=1 replaces it all the same)",
+            "hook: {TTAS_SPINFIX_OPT}: the lock at 0x{:x} stays the title's own, {name} checks it and would not work in full ({TTAS_SPINFIX_OPT}=1 replaces it all the same)",
             fixes.critical_lock.rva
         );
     }

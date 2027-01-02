@@ -4,7 +4,7 @@
 'use strict';
 
 /** This program's own version; S.boot.version is that of the release it is made from. */
-const SCUBA = '2.1.22';
+const SCUBA = '2.1.23';
 
 const SIDE = [
   [null, ['play']],
@@ -241,6 +241,7 @@ function engineBuilt() {
 }
 
 const NEWS = [
+  ['2.1.23', 'January 2027', ['Mods: “Remove completely” also deletes a mod’s download, settings and leftover files. It asks first, and says what it cannot undo', 'Bigger Wallet says what to do before you turn it off, so that the game does not cut your cash', 'Phone apps from mods: the engine no longer keeps VISE from adding them to the phone in the game', 'phone-kit says that it adds no app by itself: Wallet and enRAGE VI do']],
   ['2.1.22', 'January 2027', ['Mods, in sections and with a search: turn one on, and it is downloaded from its author, checked and set up, with what it needs', 'After a game, Mods says which ones did not work and why, and which are new since the last good game if it crashed', 'The first time you play with a new mod, a card in the game shows how to start and its controls. F10 shows them again under Game',
     'Mods that cannot be downloaded for you have a link to their page and a button to add the file']],
   ['2.1.21', 'January 2027', ['Discord status, in Settings: your profile shows Grand Theft Auto VI while you play, one of eight jokes, or your own words and pictures, with a preview beside it', 'It works by itself now: PowerShell 7 is not needed any more']],

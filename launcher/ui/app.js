@@ -128,7 +128,7 @@ function dialog(text, { input, most = 48, yes = say('ok'), no = say('cancel'), d
       if (e.key === 'Enter' && field) go();
     };
     const first = btn(no, stop);
-    $('modal').replaceChildren(h('div', { class: 'dialog', role: 'dialog', 'aria-modal': 'true', 'aria-label': text }, h('p', null, text), field, h('div', { class: 'row-flex' }, first, btn(yes, go, danger ? 'danger' : 'primary'))));
+    $('modal').replaceChildren(h('div', { class: 'dialog', role: 'dialog', 'aria-modal': 'true', 'aria-label': text }, text.split('\n').map((t) => h('p', null, t)), field, h('div', { class: 'row-flex' }, first, btn(yes, go, danger ? 'danger' : 'primary'))));
     $('modal').hidden = false;
     document.addEventListener('keydown', keys);
     (field || first).focus();

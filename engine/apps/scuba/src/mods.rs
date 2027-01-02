@@ -737,7 +737,7 @@ fn mod_folders(asked: Option<PathBuf>, bin_dir: Option<&Path>, local: Option<Pat
 }
 
 /// Mods that compare the title's critical section with the console's code when they start, and stay off where it is
-/// another: Spotify Radio up to 2.0.1 (see NOTICE.md).
+/// another: Spotify Radio up to 2.0.1 (see NOTICE.md). VISE is told by its own files ([`vise_beside`]).
 const LOCK_READER: &str = "spotifyradio";
 
 /// The installed mod that will not start on a replaced critical section, in the folders mods are loaded from or in
@@ -748,7 +748,15 @@ pub(crate) fn lock_reader() -> Option<String> {
     let bin_dir = exe.as_deref().and_then(Path::parent);
     let mut folders = mod_folders(folder("SCUBA_MODS_DIR"), bin_dir, folder("LOCALAPPDATA"), None);
     folders.extend(bin_dir.and_then(|dir| read_dir_mods(dir.join("plugins"))));
-    find_lock_reader(folders.iter().flatten())
+    find_lock_reader(folders.iter().flatten()).or_else(|| bin_dir.and_then(vise_beside))
+}
+
+/// VISE, as its XInput forwarder starts it from beside the program. Its core compares the same function before it sets
+/// up the phone's apps, notices, pictures and radio, and takes a replacement only from a few programs that it knows by
+/// name: with ours none of these work, though VISE itself starts.
+fn vise_beside(bin_dir: &Path) -> Option<String> {
+    const CORE: &str = "vise_core.dll";
+    (bin_dir.join("xinput1_4.dll").is_file() && bin_dir.join(CORE).is_file()).then(|| CORE.to_owned())
 }
 
 fn find_lock_reader<'a>(mut files: impl Iterator<Item = &'a PathBuf>) -> Option<String> {
@@ -930,6 +938,18 @@ mod mod_phase_tests {
         assert_eq!(found(&["vise-menu.asi", "SpotifyRadioVise.asi"]).as_deref(), Some("SpotifyRadioVise.asi"));
         assert_eq!(found(&["zSpotifyRadioTrial.dll"]).as_deref(), Some("zSpotifyRadioTrial.dll"));
         assert_eq!(found(&["vise-menu.asi", "ViceWaveStandalone.asi", "radio.dll"]), None);
+    }
+
+    #[test]
+    fn vise_beside_the_program_keeps_the_titles_lock() {
+        let dir = std::env::temp_dir().join(format!("scuba-mods-vise-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        assert_eq!(vise_beside(&dir), None);
+        std::fs::write(dir.join("vise_core.dll"), "").unwrap();
+        assert_eq!(vise_beside(&dir), None, "nothing starts it: a run without mods");
+        std::fs::write(dir.join("xinput1_4.dll"), "").unwrap();
+        assert_eq!(vise_beside(&dir).as_deref(), Some("vise_core.dll"));
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
