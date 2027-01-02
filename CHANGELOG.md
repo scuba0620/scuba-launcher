@@ -2,6 +2,16 @@
 
 Notable changes in each version. The launcher and the engine have their own version numbers, because an update to one often leaves the other as it is.
 
+## 2.1.23 - 2027-01-02
+
+Includes engine 2.0.15, as 2.1.22 did.
+
+### Fixed
+- **VIronMan**: on a controller, putting the suit on or off also turned on the game's Focus, because both used L3 + R3. The suit is now on RB + R3; N on the keyboard stays. Where the mod is already set up, the launcher changes this one setting at the next start and keeps your others, and the card in the game comes again with the new buttons.
+- **RIP Advisor**: its text now says that on a controller L3 + R3 opens it while you aim, and that Focus is on the same buttons. That one cannot be changed.
+
+The shader cache is kept.
+
 ## 2.1.22 - 2027-01-02
 
 Includes engine 2.0.15.

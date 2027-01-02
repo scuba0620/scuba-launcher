@@ -355,6 +355,49 @@ fn adapt(m: &Mod, part: &Path, files: &mut BTreeMap<String, String>) -> Result<(
     Ok(())
 }
 
+/// Keys that this launcher changed since a mod was set up, in the files it has already: in its own copy, and once in the
+/// one in use and the one set aside, which may have the player's other settings. The game then shows its card again.
+fn renew_keys(home: &Home) {
+    for m in all().iter().filter(|m| !m.edits.is_empty()) {
+        let Some(mut have) = staged(home, &m.id).filter(|s| s.version == m.version) else { continue };
+        let mut new = false;
+        for (to, pairs) in &m.edits {
+            let at = dir(home).join(&m.id).join(to);
+            let Ok(text) = std::fs::read_to_string(&at) else { continue };
+            let pairs: Vec<_> = pairs.iter().filter(|(from, _)| text.contains(from.as_str())).collect();
+            let renew = |path: &Path| {
+                let Ok(was) = std::fs::read_to_string(path) else { return false };
+                let now = pairs.iter().fold(was.clone(), |t, (from, to)| t.replace(from.as_str(), to));
+                now != was && home::write_atomic(path, now.as_bytes()).is_ok()
+            };
+            // Its own copy comes last: where this is cut short, the next time does it all.
+            let Some((root, rel)) = to.split_once('/').filter(|_| !pairs.is_empty()) else { continue };
+            renew(&kept(home, root).join(rel));
+            if root == "mods" {
+                renew(&home.mods().join(rel));
+            } else {
+                for tag in load(home).engines.keys() {
+                    renew(&home.versions().join(tag).join(rel));
+                }
+            }
+            if renew(&at) {
+                if let Ok(sha) = update::sha256_file(&at) {
+                    have.files.insert(to.clone(), sha);
+                    new = true;
+                }
+            }
+        }
+        if new {
+            if let Ok(text) = serde_json::to_vec_pretty(&have) {
+                let _ = home::write_atomic(&dir(home).join(&m.id).join("staged.json"), &text);
+            }
+            let seen = std::fs::read_to_string(seen_file(home)).unwrap_or_default();
+            let still: String = seen.lines().filter(|id| *id != m.id).map(|id| format!("{id}\n")).collect();
+            let _ = home::write_atomic(&seen_file(home), still.as_bytes());
+        }
+    }
+}
+
 /// Puts a mod's checked files in its own folder, complete or not at all.
 fn stage(home: &Home, m: &Mod, from: &[(PathBuf, String)], version: &str, own: &str) -> Result<(), String> {
     let (place, part) = (dir(home).join(&m.id), dir(home).join(format!("{}.part", m.id)));
@@ -475,6 +518,7 @@ fn free() -> Result<(), String> {
 /// Downloads a mod once more and puts its files back: for one that did not work. What it had stays if that fails.
 pub async fn again(home: &Home, id: &str, say: &(dyn Fn(&str, u64, u64) + Sync)) -> Result<(), String> {
     free()?;
+    renew_keys(home);
     let m = find(id)?;
     if m.kind != "auto" {
         return Err("mod_unknown".into());
@@ -541,6 +585,7 @@ pub async fn turn_on(home: &Home, id: &str, say: &(dyn Fn(&str, u64, u64) + Sync
     for other in gives_way(&s, &wanted) {
         drop_mod(home, &mut s, &other);
     }
+    renew_keys(home);
     write_guide(home, &s);
     for w in &wanted {
         s.errors.remove(w);
@@ -813,6 +858,7 @@ pub fn before(home: &Home, tag: &str, clean: bool) {
     if s.on.is_empty() && s.mods.is_empty() && s.engines.is_empty() {
         return;
     }
+    renew_keys(home);
     lay(home, &mut s, Some(tag), clean);
     write_guide(home, &s);
     let _ = save(home, &s);
@@ -1060,6 +1106,7 @@ mod tests {
             assert!(m.kind != "auto" || !m.how.is_empty(), "{} says how to begin", m.id);
             assert!(m.keys.iter().all(|k| !k.does.is_empty() && !(k.key.is_empty() && k.pad.is_empty())), "{}", m.id);
             assert!(m.kind == "auto" || (m.edits.is_empty() && m.adds.is_empty()), "{}: the player's own file stays as it is", m.id);
+            assert!(m.edits.values().flatten().all(|(from, to)| !to.contains(from.as_str())), "{}: an edit is made once", m.id);
             assert!(m.needs.iter().all(|n| ids.contains(n.as_str()) && *n != m.id), "{}", m.id);
             for c in &m.clashes {
                 let back = all().iter().find(|o| o.id == c.id).unwrap_or_else(|| panic!("{}", c.id));
@@ -1117,6 +1164,8 @@ mod tests {
         let mut of: BTreeMap<&str, Vec<&Mod>> = BTreeMap::new();
         for m in all() {
             for k in &m.keys {
+                // The game's Focus. RIP Advisor's is in its program, and its text says so.
+                assert!(!k.pad.contains("L3 + R3"), "{}: {}", m.id, k.pad);
                 assert!(!scubas.contains(&k.key.as_str()) || m.takes.contains(&k.key), "{}: {}", m.id, k.key);
                 if !own.iter().any(|o| k.key.contains(o) || k.does.contains(o)) && !k.key.is_empty() {
                     of.entry(&k.key).or_default().push(m);
@@ -1152,6 +1201,41 @@ mod tests {
         assert_eq!(read(seen_file(h)), "car-screen\nvise\n");
         turn_off(h, "car-screen").unwrap();
         assert_eq!((read(seen_file(h)).as_str(), read(guide_file(h)).contains("mod ")), ("", false), "on again is new again");
+    }
+
+    #[test]
+    fn a_key_that_the_launcher_changes_reaches_a_mod_that_is_set_up() {
+        let s = Scratch::new("modlist-renew");
+        let h = &s.0;
+        std::fs::create_dir_all(h.versions().join("e1")).unwrap();
+        have(h, "vise", &[("engine/xinput1_4.dll", "v")]);
+        have(h, "vironman", &[("engine/plugins/VIronMan.asi", "a")]);
+        // As 2.1.22 left it, in use with a setting of the player's.
+        let ini = "engine/plugins/VIronMan.ini";
+        let own = dir(h).join("vironman").join(ini);
+        let old = read(own.clone()).replace("ToggleSuit = RB+R3", "ToggleSuit = L3+R3");
+        assert!(old.contains("L3+R3") && old.contains("ToggleFlight = G"));
+        put(own.clone(), &old);
+        let mut was = staged(h, "vironman").unwrap();
+        was.files.insert(ini.into(), update::sha256_file(&own).unwrap());
+        put(dir(h).join("vironman/staged.json"), &serde_json::to_string(&was).unwrap());
+        on(h, "vironman").unwrap();
+        let used = h.versions().join("e1/plugins/VIronMan.ini");
+        put(own.clone(), &old);
+        put(dir(h).join("vironman/staged.json"), &serde_json::to_string(&was).unwrap());
+        let mut store = load(h);
+        store.engines.insert("e1".into(), BTreeMap::from([("plugins/VIronMan.ini".to_string(), was.files[ini].clone())]));
+        save(h, &store).unwrap();
+        put(used.clone(), &format!("{old}CruiseSpeed = 120\n"));
+        put(seen_file(h), "vironman\nvise\n");
+        before(h, "e1", false);
+        let now = read(used.clone());
+        assert!(now.contains("ToggleSuit = RB+R3") && !now.contains("L3+R3") && now.contains("CruiseSpeed = 120"), "{now}");
+        assert_eq!(read(seen_file(h)), "vise\n", "its card comes again");
+        // Put back by the player: theirs to decide.
+        put(used.clone(), &now.replace("RB+R3", "L3+R3"));
+        before(h, "e1", false);
+        assert!(read(used).contains("L3+R3"));
     }
 
     #[test]
