@@ -2,6 +2,16 @@
 
 Notable changes in each version. The launcher and the engine have their own version numbers, because an update to one often leaves the other as it is.
 
+## 2.1.23 - 2027-01-02
+
+Includes engine 2.0.16.
+
+### Fixed
+- **Apps of mods on the phone in the game**, such as Wallet and GRUDGE: the engine replaces one of the game's locks with a faster one, and VISE then leaves out its phone apps, notices and pictures. With VISE on, the engine now keeps the game's own lock. Without VISE nothing changes.
+- **phone-kit** now says that it adds no app by itself, and which mods do. Wallet and enRAGE VI say that the phone can have a second page of apps, below the last row.
+
+The shader cache is kept.
+
 ## 2.1.22 - 2027-01-02
 
 Includes engine 2.0.15.
