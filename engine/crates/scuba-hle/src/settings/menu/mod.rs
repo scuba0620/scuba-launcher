@@ -15,6 +15,7 @@
 
 mod bench;
 mod draft;
+mod guide;
 mod held;
 mod mouse;
 mod optimize;
@@ -39,6 +40,7 @@ use self::held::Held;
 use self::rows::{PAGES, Page, Row};
 use self::view::Shown;
 use self::words::{label, say, t};
+pub(crate) use self::guide::is_a_mods;
 pub(crate) use self::words::option_name;
 use crate::benchmark;
 use crate::modules::gameinput::mouse::rebind;
@@ -234,6 +236,8 @@ pub(super) struct Menu {
     /// How long the settings have held, and whether there are stable ones to go back to.
     watch: stable::Watch,
     has_stable: bool,
+    /// The cards of what the mods answer to.
+    guide: guide::Guide,
 }
 
 impl Menu {
@@ -264,6 +268,7 @@ impl Menu {
             bench: bench::Desk::default(),
             watch: stable::Watch::at_start(),
             has_stable: false,
+            guide: guide::Guide::default(),
         };
         menu.follow_switches();
         menu
@@ -279,7 +284,11 @@ impl Menu {
         match self.page {
             Page::Optimize => optimize::lines(self),
             Page::Bench => bench::lines(self),
-            page => rows::on_page(page, self.held.raw_fields(), self.held.medals()),
+            page => {
+                let mut list = rows::on_page(page, self.held.raw_fields(), self.held.medals());
+                list.retain(|row| *row != Row::Press(rows::Press::ModGuide) || guide::there());
+                list
+            }
         }
     }
 
@@ -311,6 +320,14 @@ impl Menu {
             self.device = Device::Pad;
         }
         stable::tick(self);
+        if self.guide.is_shown() {
+            if pressed & TOGGLE != 0 {
+                guide::close(self, TOGGLE);
+            } else {
+                guide::poll(self, poll, pressed);
+            }
+            return true;
+        }
         if scuba_gpu::overlay::ingame::take_open_achievements() {
             self.open_on(Page::Achievements);
             return true;
@@ -347,7 +364,11 @@ impl Menu {
             return true;
         }
         if !self.open {
-            return self.hold_the_closing_press(poll);
+            let held_back = self.hold_the_closing_press(poll);
+            if self.swallow.is_none() {
+                guide::tick(self);
+            }
+            return held_back || self.guide.is_shown();
         }
 
         let now = Instant::now();

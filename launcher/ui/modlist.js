@@ -23,7 +23,7 @@ const MOD_WHY = {
 };
 /** Errors whose usual text speaks of the launcher's own updates. */
 const MOD_ERRORS = { offline: 'Its download could not be reached. Try again later.', server: 'Its download page answered with an error.', download_wrong: 'The download is not the file that was checked for this list, so it was not used.' };
-const mods = { view: null, text: '', filter: '', busy: '' };
+const mods = { view: null, text: '', filter: '', busy: '', how: new Set() };
 
 const modRow = (id) => mods.view?.mods.find((m) => m.id === id);
 /** What is on and gets in its way, as [the other, why]. */
@@ -56,6 +56,7 @@ async function modDo(name, id, args) {
     mods.view = await call(name, args);
     if (name === 'mod_on') {
       const gone = before.map(modRow).filter((m) => !m.on).map((m) => m.name);
+      if (modRow(id).on) toast(`${modRow(id).name} is on. The game shows you how to use it the next time you play.`);
       if (gone.length) toast(`${modNames(gone)} ${gone.length > 1 ? 'were' : 'was'} turned off, because ${gone.length > 1 ? 'they do' : 'it does'} not work together with ${modRow(id).name}.`, true);
       const both = modRow(id).on ? modAgainst(modRow(id)) : [];
       if (both.length) toast(`${modNames([modRow(id).name, ...both.map(([o]) => o.name)])} can get in each other's way. Mods says how.`, true);
@@ -96,7 +97,17 @@ function modState(m) {
   return h('span', { class: 'tag' }, 'With the next start');
 }
 
-const modPageButton = (m, text) => m.page && btn(text, () => attempt('mod_page', { id: m.id }), 'quiet');
+const modPageButton = (m, text) => btn(m.listed ? 'See it on the modlist (Reddit)' : text, () => attempt('mod_page', { id: m.id }), 'quiet');
+
+/** What to do first and what to press, for someone new to mods. The game shows the same the first time. */
+function modHow(m) {
+  if (!['auto', 'file'].includes(m.kind)) return null;
+  const cell = (keys) => h('td', null, keys ? h('kbd', null, keys) : '–');
+  return h('details', { class: 'mod-how', open: mods.how.has(m.id), ontoggle: (e) => mods.how[e.target.open ? 'add' : 'delete'](m.id) }, h('summary', null, 'How to use it'),
+    h('p', null, m.how || 'The launcher does not know its controls. Its page lists them.'),
+    m.keys.length > 0 && h('table', null, h('thead', null, h('tr', null, ['Controls', 'Keyboard', 'Controller'].map((t) => h('th', null, t)))),
+      h('tbody', null, m.keys.map((k) => h('tr', null, h('td', null, k.does), cell(k.key), cell(k.pad))))));
+}
 
 function modControl(m) {
   if (m.kind === 'builtin') return h('span', { class: 'tag on' }, 'Scuba has this');
@@ -113,9 +124,11 @@ function modLine(m) {
       h('div', { class: 'name' }, m.name, m.nsfw && h('span', { class: 'tag nsfw' }, 'NSFW'), modState(m), modClashing(m) && h('span', { class: 'tag clash' }, '⚠ Conflict')),
       h('div', { class: 'hint' }, m.about),
       m.note && h('div', { class: 'hint note' }, m.note),
+      modHow(m),
       modFailed(m) && h('div', { class: 'badt' }, modWhy(m)),
       modAgainst(m).map(([o, c]) => h('div', { class: 'warn-t' }, `⚠ ${c.off && !m.on ? `Turns off ${o.name}` : `With ${o.name}`}: ${c.why}`)),
       h('div', { class: 'mod-more' }, more.length > 0 && h('span', null, more.join(' · ')), modPageButton(m, m.kind === 'file' && !m.ready ? 'Get it from its page' : 'Its page'),
+        m.id === 'custom-radio' && m.on && btn('Open its music folder', () => attempt('open_folder', { which: 'radio_music' }), 'quiet'),
         m.kind === 'file' && m.ready && btn('Remove its file', () => modDo('mod_off', m.id, { id: m.id, forget: true }), 'quiet', { disabled: !!mods.busy })),
       mods.busy === m.id && (S.down ? downPanel() : h('div', { id: 'down', class: 'note', role: 'status' }, 'Setting it up…'))),
     h('div', { class: 'mod-do' }, modControl(m)));
@@ -125,7 +138,7 @@ function modShown(m) {
   if (mods.filter === 'on' && !m.on) return false;
   if (mods.filter === 'bad' && !modFailed(m) && !modClashing(m)) return false;
   if (mods.filter === 'auto' && m.kind !== 'auto') return false;
-  const text = [m.name, m.about, m.by, m.also, m.note, MOD_SECTIONS.find(([k]) => k === m.section)?.[2]].join(' ').toLowerCase();
+  const text = [m.name, m.about, m.by, m.also, m.note, m.how, ...m.keys.map((k) => `${k.key} ${k.does}`), MOD_SECTIONS.find(([k]) => k === m.section)?.[2]].join(' ').toLowerCase();
   return mods.text.toLowerCase().split(/\s+/).every((word) => text.includes(word));
 }
 

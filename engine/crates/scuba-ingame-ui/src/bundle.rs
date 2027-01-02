@@ -113,14 +113,15 @@ impl Chord {
         edge
     }
 
-    /// Ctrl+F12 out of one poll's held virtual keys.
+    /// Ctrl+F12 out of one poll's held virtual keys. With Shift too it is a mod's.
     pub fn poll(&mut self, held: impl IntoIterator<Item = u8>) -> bool {
-        let (mut f12, mut ctrl) = (false, false);
+        let (mut f12, mut ctrl, mut shift) = (false, false, false);
         for vk in held {
             f12 |= vk == VK_F12;
             ctrl |= is_ctrl(vk);
+            shift |= matches!(vk, 0x10 | 0xA0 | 0xA1);
         }
-        self.pressed(f12, ctrl)
+        self.pressed(f12, ctrl && !shift)
     }
 }
 
@@ -166,6 +167,7 @@ mod tests {
         assert!(!chord.poll([VK_RCONTROL]));
         assert!(chord.poll([VK_CONTROL, VK_F12]));
         assert!(!chord.poll([0x7A, VK_CONTROL]));
+        assert!(!chord.poll([0xA0, VK_LCONTROL, VK_F12]), "Ctrl+Shift+F12 is a mod's");
     }
 
     #[test]

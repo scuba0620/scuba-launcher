@@ -1521,6 +1521,7 @@ fn open_folder(which: String) -> Answer<()> {
         "save_copies" => saves::places(&home.root).library,
         "versions" => home.versions(),
         "mods" => home.mods(),
+        "radio_music" => modlist::radio_music(&home).ok_or("unknown")?,
         "backups" => backups_dir(&Config::load(&home)),
         _ => return Err("unknown".into()),
     };

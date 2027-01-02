@@ -36,6 +36,17 @@ pub struct Clash {
     pub off: bool,
 }
 
+/// What a mod answers to.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Key {
+    /// On the keyboard; empty where there is none.
+    pub key: String,
+    /// On a controller, by an Xbox one's names.
+    pub pad: String,
+    pub does: String,
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct File {
@@ -58,6 +69,18 @@ pub struct Mod {
     /// "auto" (downloaded and set up), "file" (the player adds the download), "builtin" or "own" (its own installer).
     pub kind: String,
     pub page: String,
+    /// It has no page of its own that is known: that one is the modlist's.
+    #[serde(default)]
+    pub listed: bool,
+    /// For a player who never used a mod: what to do first.
+    #[serde(default)]
+    pub how: String,
+    /// Its keys as they are after `edits` and `adds`.
+    #[serde(default)]
+    pub keys: Vec<Key>,
+    /// Keys that Scuba uses itself and leaves to this mod while it is on.
+    #[serde(default, skip_serializing)]
+    takes: Vec<String>,
     #[serde(default)]
     pub version: String,
     /// Where loose `.asi` and `.dll` files go: "mods" or "vise".
@@ -86,6 +109,12 @@ pub struct Mod {
     /// Only these of the package, and where.
     #[serde(default, skip_serializing)]
     only: BTreeMap<String, String>,
+    /// Another default in the mod's own files, by where they go: a key that Scuba, the game or another mod has already.
+    #[serde(default, skip_serializing)]
+    edits: BTreeMap<String, Vec<(String, String)>>,
+    /// Settings files that the mod would else write itself at its first start.
+    #[serde(default, skip_serializing)]
+    adds: BTreeMap<String, String>,
     #[serde(default, skip_serializing)]
     pub files: Vec<File>,
 }
@@ -299,6 +328,30 @@ fn unpack(m: &Mod, zip: &Path, part: &Path, files: &mut BTreeMap<String, String>
     Ok(())
 }
 
+/// The launcher's own defaults in the files as their author made them, whose SHA-256 was checked before. A text that is
+/// not there is no small matter: the keys shown to the player would not be the mod's.
+fn adapt(m: &Mod, part: &Path, files: &mut BTreeMap<String, String>) -> Result<(), String> {
+    for (to, pairs) in &m.edits {
+        let at = part.join(to);
+        let mut text = std::fs::read_to_string(&at).map_err(|_| "mod_empty")?;
+        for (from, new) in pairs {
+            if !text.contains(from.as_str()) {
+                return Err("mod_empty".into());
+            }
+            text = text.replace(from.as_str(), new);
+        }
+        std::fs::write(&at, text).map_err(|e| e.to_string())?;
+        files.insert(to.clone(), update::sha256_file(&at)?);
+    }
+    for (to, text) in &m.adds {
+        let at = part.join(to);
+        std::fs::create_dir_all(at.parent().ok_or("no folder")?).map_err(|e| e.to_string())?;
+        std::fs::write(&at, text).map_err(|e| e.to_string())?;
+        files.insert(to.clone(), update::sha256_file(&at)?);
+    }
+    Ok(())
+}
+
 /// Puts a mod's checked files in its own folder, complete or not at all.
 fn stage(home: &Home, m: &Mod, from: &[(PathBuf, String)], version: &str, own: &str) -> Result<(), String> {
     let (place, part) = (dir(home).join(&m.id), dir(home).join(format!("{}.part", m.id)));
@@ -317,6 +370,7 @@ fn stage(home: &Home, m: &Mod, from: &[(PathBuf, String)], version: &str, own: &
                 files.insert(to, update::sha256_file(&at)?);
             }
         }
+        adapt(m, &part, &mut files)?;
         let s = Staged { version: version.into(), from: own.into(), files };
         std::fs::write(part.join("staged.json"), serde_json::to_vec_pretty(&s).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
         if place.exists() {
@@ -443,6 +497,7 @@ pub async fn turn_on(home: &Home, id: &str, say: &(dyn Fn(&str, u64, u64) + Sync
     for other in gives_way(&s, &wanted) {
         drop_mod(home, &mut s, &other);
     }
+    write_guide(home, &s);
     for w in &wanted {
         s.errors.remove(w);
         let on = s.on.entry(w.clone()).or_insert_with(|| On { at: home::now(), asked: false });
@@ -474,6 +529,7 @@ pub fn turn_off(home: &Home, id: &str) -> Result<(), String> {
     let mut s = load(home);
     drop_mod(home, &mut s, id);
     lay(home, &mut s, chosen(home).as_deref(), false);
+    write_guide(home, &s);
     save(home, &s)
 }
 
@@ -658,6 +714,54 @@ fn lay(home: &Home, s: &mut Store, tag: Option<&str>, clean: bool) {
     s.errors.extend(wrong);
 }
 
+// ---- the guide in the game ----
+
+/// What the engine shows the first time a mod is on, and under "Mod controls" in its menu. Its form: the engine's
+/// `settings/menu/guide.rs`.
+pub fn guide_file(home: &Home) -> PathBuf {
+    dir(home).join("guide.txt")
+}
+/// The mods it has shown, one id a line: the engine adds to it.
+fn seen_file(home: &Home) -> PathBuf {
+    dir(home).join("guide-seen.txt")
+}
+
+fn guide(s: &Store) -> String {
+    let one = |t: &str| t.split_whitespace().collect::<Vec<_>>().join(" ");
+    let mut out = String::from("scuba-mod-guide 1\n");
+    // What the player turned on comes before what it brought along.
+    let mut on: Vec<(&Mod, &On)> = s.on.iter().filter(|(id, _)| !s.errors.contains_key(*id)).filter_map(|(id, on)| Some((find(id).ok()?, on))).collect();
+    on.sort_by_key(|(_, on)| (!on.asked, on.at));
+    // A loader that only came along has nothing to tell.
+    for (m, _) in on.into_iter().filter(|(m, on)| on.asked || !m.keys.is_empty()) {
+        out += &format!("mod {}\nname {}\nabout {}\n", m.id, one(&m.name), one(&m.about));
+        let how = if m.how.is_empty() { "The launcher does not know its controls. Its page lists them: open Mods in the launcher and press \"Its page\"." } else { &m.how };
+        out += &format!("how {}\n", one(how));
+        for k in &m.keys {
+            out += &format!("key {}\t{}\t{}\n", one(&k.key), one(&k.pad), one(&k.does));
+        }
+        if !m.note.is_empty() && m.kind == "auto" {
+            out += &format!("note {}\n", one(&m.note));
+        }
+        for k in &m.takes {
+            out += &format!("takes {k}\n");
+        }
+    }
+    out
+}
+
+/// One that was off in between is shown again.
+fn write_guide(home: &Home, s: &Store) {
+    let seen = std::fs::read_to_string(seen_file(home)).unwrap_or_default();
+    let still: String = seen.lines().filter(|id| s.on.contains_key(*id)).map(|id| format!("{id}\n")).collect();
+    if still != seen {
+        let _ = home::write_atomic(&seen_file(home), still.as_bytes());
+    }
+    if let Err(e) = std::fs::create_dir_all(dir(home)).map_err(|e| e.to_string()).and_then(|()| home::write_atomic(&guide_file(home), guide(s).as_bytes())) {
+        eprintln!("mod guide: {e}");
+    }
+}
+
 /// Before a start: the files of what is on in the folders of this engine. `clean`: a run without mods. A mod that cannot
 /// be laid is no reason not to play: the page says which.
 pub fn before(home: &Home, tag: &str, clean: bool) {
@@ -666,6 +770,7 @@ pub fn before(home: &Home, tag: &str, clean: bool) {
         return;
     }
     lay(home, &mut s, Some(tag), clean);
+    write_guide(home, &s);
     let _ = save(home, &s);
 }
 
@@ -845,6 +950,11 @@ pub fn view(home: &Home) -> View {
     View { mods, last: s.last }
 }
 
+/// Where the songs for Custom Radio go, in the engine that is chosen.
+pub fn radio_music(home: &Home) -> Option<PathBuf> {
+    Some(home.versions().join(chosen(home)?).join("plugins/gta6-custom-radio/music")).filter(|at| at.parent().is_some_and(Path::is_dir))
+}
+
 /// A mod's own page, and no other address.
 pub fn page(id: &str) -> Result<&'static str, String> {
     find(id).map(|m| m.page.as_str()).and_then(|p| if p.starts_with("https://") { Ok(p) } else { Err("no_link".into()) })
@@ -870,6 +980,11 @@ mod tests {
             (src.join(format!("{id}{i}")), to.to_string())
         }).collect();
         let m = find(id).unwrap();
+        let mut from = from;
+        for (i, (to, pairs)) in m.edits.iter().filter(|(to, _)| !files.iter().any(|(f, _)| f == to)).enumerate() {
+            put(src.join(format!("{id}-edit{i}")), &pairs.iter().map(|(text, _)| format!("{text}\n")).collect::<String>());
+            from.push((src.join(format!("{id}-edit{i}")), to.clone()));
+        }
         stage(home, m, &from, &m.version, "").unwrap();
     }
     fn on(home: &Home, id: &str) -> Result<(), String> {
@@ -882,7 +997,10 @@ mod tests {
         assert_eq!(ids.len(), all().len());
         for m in all() {
             assert!(plain(&m.id).is_some() && !m.id.contains('/') && !m.about.is_empty() && !m.section.is_empty(), "{}", m.id);
-            assert!(m.page.is_empty() || m.page.starts_with("https://"), "{}", m.id);
+            assert!(m.page.starts_with("https://"), "{} has a page", m.id);
+            assert!(m.kind != "auto" || !m.how.is_empty(), "{} says how to begin", m.id);
+            assert!(m.keys.iter().all(|k| !k.does.is_empty() && !(k.key.is_empty() && k.pad.is_empty())), "{}", m.id);
+            assert!(m.kind == "auto" || (m.edits.is_empty() && m.adds.is_empty()), "{}: the player's own file stays as it is", m.id);
             assert!(m.needs.iter().all(|n| ids.contains(n.as_str()) && *n != m.id), "{}", m.id);
             for c in &m.clashes {
                 let back = all().iter().find(|o| o.id == c.id).unwrap_or_else(|| panic!("{}", c.id));
@@ -929,6 +1047,52 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// The keys of Scuba itself (README), and those that two mods share without a warning.
+    #[test]
+    fn no_mod_takes_a_key_of_scubas_or_of_another_mod() {
+        let scubas = ["F2", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "Ctrl + F12"];
+        // A key that only counts in the mod's own menu, on the map, at a place or while something is held is no shortcut.
+        let own = ["Enter", "Arrows", "Backspace", "Go back", "Choose"];
+        let mut of: BTreeMap<&str, Vec<&Mod>> = BTreeMap::new();
+        for m in all() {
+            for k in &m.keys {
+                assert!(!scubas.contains(&k.key.as_str()) || m.takes.contains(&k.key), "{}: {}", m.id, k.key);
+                if !own.iter().any(|o| k.key.contains(o) || k.does.contains(o)) && !k.key.is_empty() {
+                    of.entry(&k.key).or_default().push(m);
+                }
+            }
+        }
+        for (key, with) in of {
+            for a in &with {
+                for b in with.iter().filter(|b| b.id != a.id) {
+                    let needs = a.needs.contains(&b.id) || b.needs.contains(&a.id);
+                    assert!(needs || a.clashes.iter().any(|c| c.id == b.id), "{} and {}: {key}", a.id, b.id);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_mods_own_file_gets_the_launchers_keys_and_the_game_a_guide() {
+        let s = Scratch::new("modlist-guide");
+        let h = &s.0;
+        have(h, "vise", &[("engine/xinput1_4.dll", "v")]);
+        have(h, "car-screen", &[("engine/plugins/a.asi", "a"), ("engine/plugins/car_screen.txt", "# toggle = F2, PAD_LB+PAD_RB\r\n")]);
+        assert_eq!(read(dir(h).join("car-screen/engine/plugins/car_screen.txt")), "toggle = Y, PAD_LB+PAD_RB\r\n");
+        let src = h.root.join("other.txt");
+        put(src.clone(), "nothing of it");
+        assert_eq!(stage(h, find("car-screen").unwrap(), &[(src, "engine/plugins/car_screen.txt".into())], "1", ""), Err("mod_empty".into()), "another version's file");
+        on(h, "car-screen").unwrap();
+        before(h, "none", false);
+        let text = read(guide_file(h));
+        assert!(text.starts_with("scuba-mod-guide 1\nmod car-screen\nname Glass Car Screen\n") && text.contains("\nkey Y\tLB + RB\t") && text.contains("\nmod vise\n"), "{text}");
+        put(seen_file(h), "car-screen\nvise\n");
+        before(h, "none", false);
+        assert_eq!(read(seen_file(h)), "car-screen\nvise\n");
+        turn_off(h, "car-screen").unwrap();
+        assert_eq!((read(seen_file(h)).as_str(), read(guide_file(h)).contains("mod ")), ("", false), "on again is new again");
     }
 
     #[test]

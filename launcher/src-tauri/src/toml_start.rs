@@ -117,6 +117,7 @@ pub fn plan(home: &Home, cfg: &Config, pc: &Pc, extra: &Extra, version: Installe
         noted.insert(if extra.safe { "safe" } else { "clean" }.into(), "1".into());
     } else {
         env.insert("SCUBA_MODS_DIR".into(), home.mods().display().to_string());
+        env.insert("SCUBA_MOD_GUIDE".into(), crate::modlist::guide_file(home).display().to_string());
         env.extend(crate::scuba::variables(cfg));
         if let Some(mods) = crate::mods::noted(home) {
             noted.insert("mods".into(), mods);
@@ -499,7 +500,7 @@ mod tests {
     const FOLDERS: [&str; 2] = ["SCUBA_CACHE_DIR", "SCUBA_DATA_DIR"];
     const CLEAN: [(&str, &str); 1] = [("SCUBA_NO_MODS", "1")];
     /// Folders this launcher names besides: with one folder per version they would be lost with it.
-    const OURS: [&str; 6] = ["SCUBA_SCREENSHOTS", "SCUBA_BUG_REPORTS", "SCUBA_MODS_DIR", "SCUBA_NO_SPAWN_SPOT_HOOK", "SCUBA_LIVE_SWITCHES", scuba_settings_core::discord::CARD];
+    const OURS: [&str; 7] = ["SCUBA_SCREENSHOTS", "SCUBA_BUG_REPORTS", "SCUBA_MODS_DIR", "SCUBA_MOD_GUIDE", "SCUBA_NO_SPAWN_SPOT_HOOK", "SCUBA_LIVE_SWITCHES", scuba_settings_core::discord::CARD];
 
     fn pc(arch: Arch, ram_mb: u64) -> Pc {
         let card = Card { name: "NVIDIA GeForce".into(), vendor: NVIDIA, arch, vram_mb: 8018, feature_level_12: true, mesh_shaders: true, ray_tracing: 11, ..Card::default() };
@@ -639,7 +640,7 @@ mod tests {
         let machine = pc(Arch::Ada, 32_000);
         let (plain, clean) = (start(&s, &cfg, &machine, &Extra::default()), start(&s, &cfg, &machine, &Extra { clean: true, ..Extra::default() }));
         assert_eq!(rest(&clean), BTreeMap::from(CLEAN));
-        assert!(plain.env.contains_key("SCUBA_MODS_DIR") && !clean.env.contains_key("SCUBA_MODS_DIR"));
+        assert!(plain.env.contains_key("SCUBA_MODS_DIR") && !clean.env.contains_key("SCUBA_MODS_DIR") && !clean.env.contains_key("SCUBA_MOD_GUIDE"));
         assert_eq!((&clean.config, clean.config_text.is_none(), &clean.args), (&plain.config, true, &plain.args), "the player's own file");
         assert_eq!((clean.settings["clean"].as_str(), clean.settings["graphics.upscaler"].as_str()), ("1", "fsr"));
     }
@@ -909,7 +910,7 @@ mod tests {
                 }
             }
         }
-        for name in ["SCUBA_MODS_DIR", "SCUBA_FRAME_TIMES", "SCUBA_ADAPTER"] {
+        for name in ["SCUBA_MODS_DIR", "SCUBA_MOD_GUIDE", "SCUBA_FRAME_TIMES", "SCUBA_ADAPTER"] {
             assert!(all.contains(&format!("\"{name}\"")), "{name}");
         }
     }

@@ -692,7 +692,7 @@ struct Bindings {
     flight: FlightBinds,
 }
 
-fn parse_vk(name: &str) -> Option<u8> {
+pub(crate) fn parse_vk(name: &str) -> Option<u8> {
     let s = name.trim().to_ascii_uppercase();
     if s.len() == 1 {
         let b = s.as_bytes()[0];
@@ -4046,7 +4046,7 @@ fn window_message(
         }
         wm::WM_KEYDOWN => {
             // The menu's key releases mouse capture cleanly; F5 toggles force on-foot mode,
-            // F6 toggles cursor capture, F8 cycles vehicle camera auto-center when hooked,
+            // F6 (unless a mod has it) toggles cursor capture, F8 without Ctrl cycles vehicle camera auto-center when hooked,
             // and '[' / ']' adjust look sensitivity live.
             let is_repeat = (lparam & (1 << 30)) != 0;
             if wparam == usize::from(crate::settings::menu::key()) {
@@ -4059,7 +4059,9 @@ fn window_message(
                     let next = !FORCE_ON_FOOT_MODE.fetch_xor(true, Ordering::SeqCst);
                     tracing::info!(active = next, "mouse: force on-foot mode toggled (F5)");
                     return true;
-                } else if wparam == 0x75 /* VK_F6 */ {
+                } else if wparam == 0x75 /* VK_F6 */
+                    && !crate::settings::menu::is_a_mods(0x75)
+                {
                     let press = f6_toggle(
                         CAPTURED.load(Ordering::Relaxed),
                         on_map || MAP_RELEASED.load(Ordering::Relaxed),
@@ -4071,6 +4073,7 @@ fn window_message(
                     sync_cursor_at_pointer(hwnd, arrow_may_hide_now());
                     return true;
                 } else if wparam == 0x77 /* VK_F8 */
+                    && !ctrl_key_down() // a mod's then (Ctrl+Shift+F8)
                     && crate::vehicle::auto_center_hook_active()
                 {
                     let next = crate::vehicle::cycle_auto_center();
@@ -4422,6 +4425,13 @@ fn keyboard_pressure(
     let (wheel_buttons, level) = wheel_input(wheel, partial_held, level);
     *buttons |= wheel_buttons;
     level
+}
+
+#[cfg(windows)]
+fn ctrl_key_down() -> bool {
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_CONTROL};
+    // SAFETY: a plain query of the thread's own key state.
+    unsafe { GetKeyState(i32::from(VK_CONTROL)) < 0 }
 }
 
 #[cfg(windows)]

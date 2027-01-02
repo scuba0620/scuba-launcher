@@ -1200,6 +1200,96 @@ fn every_option_of_the_scuba_section_has_a_reader() {
 
 /// The pages as pictures, to look at: `SCUBA_TEST_MENU_PICTURES` says where, and `SCUBA_TEST_MENU_LANGUAGE` in
 /// which language.
+/// Puts a guide of the launcher's where the menu looks for it. In a process of its own alone.
+fn guide_of(dir: &std::path::Path, text: &str) -> PathBuf {
+    let file = dir.join("guide.txt");
+    std::fs::write(&file, text).unwrap();
+    // SAFETY: the test's own process, before anything else reads its variables.
+    unsafe { std::env::set_var("SCUBA_MOD_GUIDE", &file) };
+    dir.join("guide-seen.txt")
+}
+
+#[test]
+fn a_new_mods_card_comes_once_and_has_the_input_until_it_is_closed() {
+    let Some(mut rig) = alone("a_new_mods_card_comes_once_and_has_the_input_until_it_is_closed") else { return };
+    let seen = guide_of(&rig.dir, guide::tests::TEXT);
+    rig.menu.close_with(0);
+    rig.menu.swallow = None;
+    assert!(super::is_a_mods(0x75) && !super::is_a_mods(0x76), "F6 is DriveView's");
+    let start = Instant::now();
+    let at = |s: u64| start + Duration::from_secs(s);
+    guide::step(&mut rig.menu, true, at(0));
+    guide::step(&mut rig.menu, false, at(3));
+    guide::step(&mut rig.menu, true, at(5));
+    assert!(!rig.menu.guide.is_shown(), "a loading screen in between: not yet");
+    guide::step(&mut rig.menu, true, at(10));
+    assert!(rig.menu.guide.is_shown() && is_open() && !seen.exists());
+    // What was meant for the game does not close it.
+    guide::poll(&mut rig.menu, &NOTHING, CONFIRM);
+    assert!(rig.menu.guide.is_shown());
+    guide::settle(&mut rig.menu);
+    assert!(rig.menu.poll(&ENTER), "the game gets nothing of it");
+    rig.menu.poll(&NOTHING);
+    assert!(rig.menu.guide.is_shown(), "the second of two");
+    rig.tap(RIGHT);
+    assert!(rig.menu.guide.is_shown(), "an arrow does not leave the last one");
+    rig.tap(LEFT);
+    rig.tap(CONFIRM);
+    rig.tap(CONFIRM);
+    assert!(!rig.menu.guide.is_shown() && !is_open() && !rig.menu.open);
+    assert_eq!(std::fs::read_to_string(&seen).unwrap(), "vironman\ndriveview\n");
+    guide::step(&mut rig.menu, true, at(60));
+    assert!(!rig.menu.guide.is_shown(), "once");
+
+    // All of them again from the menu, and back to it.
+    rig.menu.open();
+    go_to(&mut rig.menu, Row::Press(Press::ModGuide));
+    rig.tap(CONFIRM);
+    assert!(rig.menu.guide.is_shown());
+    rig.tap(BACK);
+    assert!(!rig.menu.guide.is_shown() && rig.menu.open && is_open());
+    rig.menu.close_with(0);
+    assert_eq!(std::fs::read_to_string(&seen).unwrap().lines().count(), 2);
+}
+
+#[test]
+fn only_what_was_not_shown_is_new() {
+    let Some(mut rig) = alone("only_what_was_not_shown_is_new") else { return };
+    let seen = guide_of(&rig.dir, guide::tests::TEXT);
+    std::fs::write(&seen, "vironman\n").unwrap();
+    rig.menu.close_with(0);
+    let start = Instant::now();
+    guide::step(&mut rig.menu, true, start);
+    guide::step(&mut rig.menu, true, start + Duration::from_secs(5));
+    guide::settle(&mut rig.menu);
+    rig.tap(CONFIRM);
+    assert!(!rig.menu.guide.is_shown(), "one card alone");
+    assert_eq!(std::fs::read_to_string(&seen).unwrap(), "vironman\ndriveview\n");
+}
+
+#[test]
+fn without_mods_nothing_of_the_guide_is_there() {
+    let Some(mut rig) = alone("without_mods_nothing_of_the_guide_is_there") else { return };
+    rig.menu.page = Page::Game;
+    assert!(!rig.menu.rows().contains(&Row::Press(Press::ModGuide)));
+    guide::open_all(&mut rig.menu);
+    guide::tick(&mut rig.menu);
+    assert!(!rig.menu.guide.is_shown());
+}
+
+/// `SCUBA_TEST_MENU_PICTURES`: where the cards of the guide at `SCUBA_MOD_GUIDE` go.
+#[test]
+#[ignore = "draws to look at"]
+fn guide_pictures() {
+    let Some(dir) = std::env::var_os("SCUBA_TEST_MENU_PICTURES").map(PathBuf::from) else { return };
+    scuba_core::i18n::initialize(Some(&std::env::var("SCUBA_TEST_MENU_LANGUAGE").unwrap_or_else(|_| "en".into())));
+    crate::settings::own::start(&UnifiedDoc::new());
+    std::fs::create_dir_all(&dir).unwrap();
+    for (id, device, scene) in guide::tests::scenes() {
+        std::fs::write(dir.join(format!("guide-{id}-{device:?}.png")), scuba_gpu::overlay::scuba::scene::snapshot(&scene, 1.0)).unwrap();
+    }
+}
+
 #[test]
 #[ignore = "writes pictures"]
 fn pictures() {

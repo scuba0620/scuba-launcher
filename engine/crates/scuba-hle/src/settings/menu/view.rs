@@ -15,12 +15,12 @@ use super::rows::SECTIONS;
 use super::words::{say, t};
 
 /// The panel goes from the picture's top to its bottom.
-const HEIGHT: f32 = 1080.0;
+pub(super) const HEIGHT: f32 = 1080.0;
 const WIDTH: f32 = 980.0;
 
 /// The two panes, as far from the picture's edge as from each other, and their corners.
 const PANES: [Area; 2] = [area(12.0, 14.0, 248.0, 1052.0), area(272.0, 14.0, 700.0, 1052.0)];
-const PANE_ROUND: f32 = 30.0;
+pub(super) const PANE_ROUND: f32 = 30.0;
 
 /// The side bar's width, where its categories start, and the room of a section's name over its first one.
 const SIDE: f32 = 264.0;
@@ -442,7 +442,7 @@ pub(super) fn action_middle(shown: Shown, i: usize) -> [f32; 2] {
 /// A size of the corners for each size of thing.
 const ROUND: f32 = 20.0;
 
-fn words(text: impl Into<String>, size: f32, weight: Weight, colour: Rgb) -> Part {
+pub(super) fn words(text: impl Into<String>, size: f32, weight: Weight, colour: Rgb) -> Part {
     Part::Text { text: text.into(), size, weight, colour, spacing: 0.0 }
 }
 
@@ -465,12 +465,12 @@ fn about_wide(text: &str, size: f32) -> f32 {
 }
 
 /// The name of a group or a section.
-fn heading(s: &mut Scene, x: f32, y: f32, text: &str) {
+pub(super) fn heading(s: &mut Scene, x: f32, y: f32, text: &str) {
     s.text(x, y, text, 14.0, Weight::Semibold, theme::DEEP, Align::Left);
 }
 
 /// The light in a pane of black glass, as a picture.
-fn painted_glass(s: &mut Scene, pane: Area) {
+pub(super) fn painted_glass(s: &mut Scene, pane: Area) {
     const WATER: Rgb = [0x2A, 0x8F, 0x9B];
     let (top, foot) = (Area { h: pane.h * 0.42, ..pane }, Area { y: pane.y + pane.h * 0.8, h: pane.h * 0.2, ..pane });
     s.shape(rounded(top, PANE_ROUND), Fill::falling(WATER, 0.24, 0.0));
@@ -819,7 +819,7 @@ fn help(s: &mut Scene, h: &Help) {
 }
 
 /// The text's lines in `width` at `size`, about, and rather one more: how much of the card they are given.
-fn lines(text: &str, width: f32, size: f32) -> usize {
+pub(super) fn lines(text: &str, width: f32, size: f32) -> usize {
     (about_wide(text, size) * 0.92 / width + 0.2).ceil() as usize
 }
 
@@ -890,7 +890,7 @@ pub(super) const CIRCLE: &str = "circle";
 pub(super) const SQUARE: &str = "square";
 pub(super) const TRIANGLE: &str = "triangle";
 
-fn button(s: &mut Scene, a: Area, text: &str, focused: bool, usable: bool, main: bool, hint: Option<&'static str>) {
+pub(super) fn button(s: &mut Scene, a: Area, text: &str, focused: bool, usable: bool, main: bool, hint: Option<&'static str>) {
     let round = a.h / 2.0;
     let (colour, weight) = if usable && (focused || main) {
         s.drop(a, round);

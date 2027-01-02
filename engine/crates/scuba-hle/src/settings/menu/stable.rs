@@ -78,6 +78,11 @@ fn is_play(state: GamePauseState, second: Option<metrics::Second>, zone: Zone) -
     state == GamePauseState::Playing && second.is_some_and(|second| second.draws >= metrics::MENU_DRAWS as f64) && zone != Zone::Critical
 }
 
+/// Whether the last second was of play.
+pub(super) fn is_play_now() -> bool {
+    is_play(crate::mousehook::pause_state(), metrics::last_second(), metrics::zone_of(metrics::vram()).0)
+}
+
 /// The word `doc` has for an option of [`BESIDE`], its default where it has none.
 fn word_of(doc: &UnifiedDoc, section: &str, key: &str) -> String {
     let said = doc.get(section, key).and_then(UnifiedValue::scalar_text).map(|text| text.trim().to_ascii_lowercase());
@@ -106,7 +111,7 @@ pub(super) fn tick(menu: &mut Menu) {
     if !menu.watch.due(now) {
         return;
     }
-    let playing = !menu.open && is_play(crate::mousehook::pause_state(), metrics::last_second(), metrics::zone_of(metrics::vram()).0);
+    let playing = !menu.open && is_play_now();
     if !menu.watch.step(now, playing) {
         return;
     }

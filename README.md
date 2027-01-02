@@ -40,6 +40,7 @@
 
 **Mods**
 - Switches for 51 mods that are downloaded from their authors and set up for you, and a place to add the files of 44 more
+- A card in the game for each new mod, with how to start and its controls, and keys that do not get in each other's way
 - After a game, which mods did not work and why
 - A mods folder you can open from the home page
 - One-time starts without mods, for tracking down a problem
