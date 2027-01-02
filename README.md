@@ -33,7 +33,7 @@
 - An in-game settings menu (F10) and performance monitor (F9), both usable with a controller
 
 **Scuba Hyperdrive (experimental)**
-- A version made for the highest FPS, on a different engine. Turn it on in Settings
+- A version made for the highest FPS, on a different engine. Its switch is beside the PLAY button
 - DLSS 5 and the WorldSmith trainer (worldsmith by worldsmithh) are included
 - Saved games carry over in both directions by themselves, with a backup before every change
 

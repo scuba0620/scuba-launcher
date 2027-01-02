@@ -94,3 +94,9 @@
 .hyper-both td :is(b,span){display:block}
 .hyper-not{margin-bottom:1rem}
 .dialog h2 + p{margin-top:.5rem}
+.play-row{display:flex;flex-wrap:wrap;align-items:center;gap:1rem 1.8rem}
+.hyper-beside{max-width:22rem}
+.hyper-beside label{display:flex;align-items:center;gap:.7rem;cursor:pointer}
+.hyper-beside p{margin:.35rem 0 0}
+.hyper-beside .btn.quiet{display:inline;min-height:0;height:auto;padding:0;font-size:inherit;text-decoration:underline}
+.hyper-beside p b{color:var(--warn);font-weight:600}

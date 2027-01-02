@@ -2,6 +2,11 @@
 
 Notable changes in each version. The launcher and the engine have their own version numbers, because an update to one often leaves the other as it is.
 
+## 2.1.25 - 2027-01-02
+
+### Changed
+- **The switch for Scuba Hyperdrive is now beside the PLAY button**, with a note that it is an experimental option and a link to what is different. It asks before the download; after that it turns on and off at once. The switch in Settings stays.
+
 ## 2.1.24 - 2027-01-02
 
 ### Added
