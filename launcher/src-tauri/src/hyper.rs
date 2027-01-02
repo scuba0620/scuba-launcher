@@ -157,7 +157,10 @@ pub fn play(home: &Home, cfg: &Config, extra: &Extra, keep: Option<Side>, say: &
     settle(home, keep, true)?;
     // The gentle start leaves out everything that is not Hyperdrive itself.
     switch(&bin, DLSS5, cfg.hyper_dlss5 && !extra.safe)?;
-    switch(&bin, WORLDSMITH, cfg.hyper_worldsmith && !extra.safe && !extra.clean)?;
+    let clean = extra.safe || extra.clean;
+    switch(&bin, WORLDSMITH, cfg.hyper_worldsmith && !clean)?;
+    crate::modlist::before_hyper(home, &bin, clean);
+    let began = std::time::SystemTime::now();
     let logs = logs(home);
     std::fs::create_dir_all(&logs).map_err(|e| e.to_string())?;
     let mut child = std::process::Command::new(bin.join(PROGRAM))
@@ -172,7 +175,9 @@ pub fn play(home: &Home, cfg: &Config, extra: &Extra, keep: Option<Side>, say: &
         .map_err(|e| format!("{PROGRAM}: {e}"))?;
     say(Progress { state: "running", ..Progress::default() });
     let code = child.wait().map_err(|e| e.to_string())?.code().unwrap_or(-1) as u32;
-    if matches!(crate::engine::outcome(code, false), "clean" | "closed") { Ok(()) } else { Err(format!("hyper_crash:0x{code:08X}")) }
+    let outcome = crate::engine::outcome(code, false);
+    crate::modlist::after_hyper(home, &bin, outcome, began, clean);
+    if matches!(outcome, "clean" | "closed") { Ok(()) } else { Err(format!("hyper_crash:0x{code:08X}")) }
 }
 
 // ---- the saved games ----

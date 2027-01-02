@@ -7,7 +7,7 @@ const HYPER = 'Scuba Hyperdrive';
 /** What a player should know before the first start with it; `hyper.rs` holds what is behind each line. */
 const HYPER_DIFFERS = [
   'DLSS 5 is included and on. F6 turns it on and off while you play.',
-  'The WorldSmith trainer is included: F8 opens its menu. The switches on the Mods page don’t work with it yet.',
+  'The WorldSmith trainer is included: F8 opens its menu. Many mods from the Mods page work too, but most have not been tried with it yet. That page says which is which.',
   'It has its own graphics settings: press F11 in the game. F10 shows the FPS. Scuba’s own settings, F10 menu and Discord status are not used.',
   'You need a controller. Keyboard and mouse don’t work with it yet.',
   'It can crash, above all if you change the DLSS quality while you play. Change it, then start the game again.',
@@ -15,7 +15,7 @@ const HYPER_DIFFERS = [
 ];
 const HYPER_SAVES = 'Your saved games carry over both ways by themselves, with a backup each time. You can switch back whenever you like.';
 /** Pages whose settings are Scuba's own engine's. */
-const HYPER_NOT_ON = ['graphics', 'display', 'nvidia', 'performance', 'controls', 'overlay', 'options', 'presets', 'mods'];
+const HYPER_NOT_ON = ['graphics', 'display', 'nvidia', 'performance', 'controls', 'overlay', 'options', 'presets'];
 
 const hyperOn = () => Boolean(S.boot?.config.hyperdrive);
 
@@ -86,9 +86,9 @@ function hyperBeside() {
 
 /** On the pages whose settings it does not read. */
 function hyperNotHere(page) {
-  return hyperOn() && HYPER_NOT_ON.includes(page) && h('div', { class: 'callout hyper-not' }, h('span', null, page === 'mods'
-    ? `The switches on this page don’t apply while ${HYPER} is on. The only mod it has is WorldSmith.`
-    : `The settings on this page don’t apply while ${HYPER} is on. Press F11 in the game for its own.`), btn('Change', () => go('settings')));
+  if (!hyperOn()) return null;
+  if (page === 'mods') return h('div', { class: 'callout hyper-not' }, h('span', null, `${HYPER} is on. The switches here work with it too, and each mod says whether it fits. Mods keep their settings apart from regular Scuba’s, and files you put in the mods folder yourself are not used. WorldSmith has its switch on Home.`));
+  return HYPER_NOT_ON.includes(page) && h('div', { class: 'callout hyper-not' }, h('span', null, `The settings on this page don’t apply while ${HYPER} is on. Press F11 in the game for its own.`), btn('Change', () => go('settings')));
 }
 
 /** The same save went on in both engines: which one to go on with. Then the start that waited for it. */
@@ -106,3 +106,13 @@ async function hyperChoose() {
   });
   if (keep) return doPlay(...S.started, keep);
 }
+
+/** What a mod on the Mods page is worth while Hyperdrive is on. */
+const HYPER_MOD = { works: ['on', 'Reported to work with Hyperdrive'], untested: ['', 'Not tried with Hyperdrive yet'], no: ['clash', 'Not with Hyperdrive'] };
+function hyperMod(m) {
+  if (!hyperOn() || !['auto', 'file'].includes(m.kind) || !HYPER_MOD[m.hyper]) return null;
+  return h('span', { class: `tag ${HYPER_MOD[m.hyper][0]}` }, HYPER_MOD[m.hyper][1]);
+}
+const hyperModWhy = (m) => hyperOn() && m.hyper_why && h('div', { class: 'hint note' }, `With Hyperdrive: ${m.hyper_why}`);
+/** On, but left out while Hyperdrive plays. */
+const hyperLeaves = (m) => hyperOn() && m.hyper === 'no';

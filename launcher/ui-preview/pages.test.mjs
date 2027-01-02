@@ -360,6 +360,9 @@ for (const [query, on, busy, warns, words] of [['?later', false, false, false, '
   assert.ok(!w.S.boot.config.hyperdrive && !beside().querySelector('input').checked);
   await flipBeside(true);
   assert.ok(w.S.boot.config.hyperdrive && modal().hidden);
+  await w.go('mods');
+  const line = (id) => w.main.querySelector(`[data-mod=${id}]`).textContent;
+  assert.ok(line('vironman').includes('Reported to work with Hyperdrive') && line('x3gps').includes('Not tried') && line('kerosene').includes('Not with Hyperdrive'));
   for (const page of ['graphics', 'mods']) {
     await w.go(page);
     assert.ok(w.main.textContent.includes('Scuba Hyperdrive is on'), page);

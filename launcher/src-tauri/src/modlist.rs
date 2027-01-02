@@ -135,6 +135,12 @@ pub struct Mod {
     /// What the player has to do in the game before it is turned off, or they lose something.
     #[serde(default)]
     pub before_off: String,
+    /// With Hyperdrive: "works" (its author or players say so), "no", or empty: not tried.
+    #[serde(default, skip_serializing)]
+    hyper: String,
+    /// Why not, or what is different there.
+    #[serde(default, skip_serializing)]
+    hyper_why: String,
 }
 
 pub fn all() -> &'static [Mod] {
@@ -189,6 +195,8 @@ struct Store {
     errors: BTreeMap<String, String>,
     mods: Laid,
     engines: BTreeMap<String, Laid>,
+    /// In Hyperdrive's folder, by its package.
+    hyper: BTreeMap<String, Laid>,
     last: Option<Run>,
     /// When a run last ended well.
     good: u64,
@@ -550,6 +558,10 @@ pub async fn turn_on(home: &Home, id: &str, say: &(dyn Fn(&str, u64, u64) + Sync
             return Err(e);
         }
     }
+    if home::Config::load(home).hyperdrive {
+        let all: Vec<&str> = wanted.iter().map(String::as_str).collect();
+        fetch_stand_in(home, &all, say).await?;
+    }
     // The game may have been started while it downloaded.
     free()?;
     let mut s = load(home);
@@ -629,6 +641,7 @@ fn remove_with(home: &Home, id: &str, local: Option<&Path>) -> Result<(), String
     }
     let mut left = Vec::new();
     let mut by_hand = false;
+    remove_hyper(home, &mut s, m, &files, &spare, &mut left);
     let mut places = vec![("mods", home.mods(), None), ("mods", kept(home, "mods"), None), ("engine", kept(home, "engine"), None)];
     for e in std::fs::read_dir(home.versions()).into_iter().flatten().flatten().filter(|e| e.path().is_dir()) {
         places.push(("engine", e.path(), Some(e.file_name().to_string_lossy().into_owned())));
@@ -753,9 +766,12 @@ fn copy(from: &Path, to: &Path) -> Result<(), String> {
     std::fs::copy(from, to).map(|_| ()).map_err(|e| e.to_string())
 }
 
+/// What a folder should have: by its place there, whose it is, its SHA-256 and where it lies in the mod's own folder.
+type Want = BTreeMap<String, (String, String, String)>;
+
 /// Brings one folder in line with what is on. A file changed since it was laid (settings, mostly) stays as it is, and
 /// is set aside under `kept` when its mod goes. Returns what could not be done, by mod.
-fn lay_in(home: &Home, root: &str, at: &Path, want: &BTreeMap<String, (String, String)>, laid: &mut Laid) -> Vec<(String, String)> {
+fn lay_in(home: &Home, root: &str, at: &Path, want: &Want, laid: &mut Laid) -> Vec<(String, String)> {
     let mut wrong = Vec::new();
     let wanted: BTreeSet<String> = want.keys().map(|k| k.to_lowercase()).collect();
     let gone: Vec<String> = laid.keys().filter(|k| !wanted.contains(&k.to_lowercase())).cloned().collect();
@@ -778,7 +794,7 @@ fn lay_in(home: &Home, root: &str, at: &Path, want: &BTreeMap<String, (String, S
             up = p.parent();
         }
     }
-    for (rel, (id, sha)) in want {
+    for (rel, (id, sha, from)) in want {
         let path = at.join(rel);
         if path.exists() {
             let now = update::sha256_file(&path).unwrap_or_default();
@@ -800,7 +816,7 @@ fn lay_in(home: &Home, root: &str, at: &Path, want: &BTreeMap<String, (String, S
             }
         }
         let own = kept(home, root).join(rel);
-        let source = if !CODE.contains(&ext(rel).as_str()) && own.is_file() { own } else { dir(home).join(id).join(root).join(rel) };
+        let source = if !CODE.contains(&ext(rel).as_str()) && own.is_file() { own } else { dir(home).join(id).join(from) };
         match copy(&source, &path) {
             Ok(()) => drop(laid.insert(rel.clone(), sha.clone())),
             Err(e) => wrong.push((id.clone(), format!("mod_copy:{rel} ({e})"))),
@@ -843,7 +859,7 @@ fn keep_settings(home: &Home, tag: &str, laid: &Laid) {
 }
 
 fn lay(home: &Home, s: &mut Store, tag: Option<&str>, clean: bool) {
-    let mut want: BTreeMap<&str, BTreeMap<String, (String, String)>> = BTreeMap::from([("mods", BTreeMap::new()), ("engine", BTreeMap::new())]);
+    let mut want: BTreeMap<&str, Want> = BTreeMap::from([("mods", Want::new()), ("engine", Want::new())]);
     let mut wrong = Vec::new();
     let mut taken: BTreeMap<String, String> = BTreeMap::new();
     for id in s.on.keys() {
@@ -861,7 +877,7 @@ fn lay(home: &Home, s: &mut Store, tag: Option<&str>, clean: bool) {
                 continue;
             }
             if let Some(w) = want.get_mut(root) {
-                w.insert(rel.to_string(), (id.clone(), sha));
+                w.insert(rel.to_string(), (id.clone(), sha, to.clone()));
             }
         }
     }
@@ -887,6 +903,169 @@ fn lay(home: &Home, s: &mut Store, tag: Option<&str>, clean: bool) {
     s.engines.retain(|t, laid| !laid.is_empty() && home.versions().join(t).is_dir());
     s.errors.retain(|id, e| !s.on.contains_key(id) && !e.is_empty());
     s.errors.extend(wrong);
+}
+
+// ---- with Hyperdrive ----
+
+/// What its folder's own settings are kept under.
+const HYPER_KEPT: &str = "hyperdrive";
+/// Runs there what was made for ViceHook too, with a `ViceHook.dll` of its own. Beside ViceHook itself it does not.
+const STAND_IN: &str = "vise";
+
+/// Whether a mod plays with Hyperdrive, "works", "untested" or "no", and what there is to say about it.
+fn in_hyper(m: &Mod) -> (&'static str, String) {
+    if !matches!(m.kind.as_str(), "auto" | "file") {
+        return ("no", String::new());
+    }
+    if m.hyper == "no" {
+        return ("no", m.hyper_why.clone());
+    }
+    if let Some(n) = m.needs.iter().filter_map(|n| find(n).ok()).find(|n| in_hyper(n).0 == "no") {
+        return ("no", format!("It needs {}, which does not work there.", n.name));
+    }
+    (if m.hyper == "works" { "works" } else { "untested" }, m.hyper_why.clone())
+}
+
+/// Made for ViceHook, by the name it asks for, or for VISE, by what it exports: VISE runs it there.
+fn for_vise(path: &Path) -> bool {
+    let wide: Vec<u8> = "ViceHook.dll".encode_utf16().flat_map(u16::to_le_bytes).collect();
+    std::fs::read(path).is_ok_and(|b| [b"ViceHook.dll".as_slice(), b"vise_plugin_", &wide].iter().any(|t| b.windows(t.len()).any(|w| w == *t)))
+}
+
+/// Where a mod's files go below the folder of Hyperdrive's program: `engine/…` as they are, `mods/…` in its `mods`, and with
+/// VISE's plugins when VISE is what runs the mod there. From their place in the mod's own folder.
+fn hyper_places(home: &Home, id: &str, files: &[String]) -> BTreeMap<String, String> {
+    if id == "vicehook" {
+        return BTreeMap::new();
+    }
+    let code: Vec<&String> = files.iter().filter(|f| f.starts_with("mods/") && f.matches('/').count() == 1 && CODE.contains(&ext(f).as_str())).collect();
+    let plugin = !code.is_empty() && code.iter().all(|f| ext(f) == "asi" && for_vise(&dir(home).join(id).join(f)));
+    files.iter().filter_map(|f| {
+        let to = match f.split_once('/')? {
+            ("engine", rel) => rel.to_string(),
+            (_, rel) if plugin => format!("plugins/{rel}"),
+            _ => f.clone(),
+        };
+        Some((f.clone(), to))
+    }).collect()
+}
+
+fn hyper_files(home: &Home, id: &str) -> (Staged, BTreeMap<String, String>) {
+    let have = staged(home, id).unwrap_or_default();
+    let files: Vec<String> = have.files.keys().cloned().collect();
+    let places = hyper_places(home, id, &files);
+    (have, places)
+}
+
+/// VISE, where one of `ids` needs it with Hyperdrive and nothing brought it yet. It is not turned on for Scuba by that.
+async fn fetch_stand_in(home: &Home, ids: &[&str], say: &(dyn Fn(&str, u64, u64) + Sync)) -> Result<(), String> {
+    let s = load(home);
+    let needed = ids.iter().filter_map(|id| find(id).ok()).any(|m| m.id != "vicehook" && in_hyper(m).0 != "no" && needs(home, m).iter().any(|n| n == "vicehook" || n == STAND_IN));
+    if !needed || s.on.contains_key(STAND_IN) {
+        return Ok(());
+    }
+    let m = find(STAND_IN)?;
+    fetch(home, m, say).await.map_err(|e| if e == "cancelled" { e } else { format!("mod_need:{}", m.name) })
+}
+
+/// When Hyperdrive is turned on: what the mods that are on already need there.
+pub async fn hyper_ready(home: &Home, say: &(dyn Fn(&str, u64, u64) + Sync)) -> Result<(), String> {
+    let on: Vec<String> = load(home).on.into_keys().collect();
+    fetch_stand_in(home, &on.iter().map(String::as_str).collect::<Vec<_>>(), say).await
+}
+
+/// Brings Hyperdrive's folder `bin` in line with what is on.
+fn lay_hyper(home: &Home, s: &mut Store, bin: &Path, clean: bool) {
+    let Some(tag) = bin.parent().and_then(Path::file_name).map(|t| t.to_string_lossy().into_owned()) else { return };
+    let mut want = Want::new();
+    let mut wrong = Vec::new();
+    let mut ids: Vec<String> = s.on.keys().filter(|id| find(id).is_ok_and(|m| in_hyper(m).0 != "no")).cloned().collect();
+    let hooked = |id: &String| find(id).is_ok_and(|m| m.id != "vicehook" && needs(home, m).iter().any(|n| n == "vicehook"));
+    if ids.iter().any(hooked) && !ids.iter().any(|i| i == STAND_IN) {
+        if staged(home, STAND_IN).is_some() {
+            ids.insert(0, STAND_IN.into());
+        } else {
+            wrong.extend(ids.iter().filter(|i| hooked(i)).map(|i| (i.clone(), "mod_need:VISE".to_string())));
+            ids.retain(|i| !hooked(i));
+        }
+    }
+    let mut taken = BTreeSet::new();
+    for id in ids.iter().filter(|_| !clean) {
+        let (have, places) = hyper_files(home, id);
+        for (from, to) in places {
+            // Two mods with the same file: the first has it, as in Scuba's own folders.
+            if taken.insert(to.to_lowercase()) {
+                want.insert(to, (id.clone(), have.files[&from].clone(), from));
+            }
+        }
+    }
+    s.hyper.retain(|t, _| *t == tag);
+    let laid = s.hyper.entry(tag).or_default();
+    wrong.extend(lay_in(home, HYPER_KEPT, bin, &want, laid));
+    s.errors.retain(|id, e| !s.on.contains_key(id) && !e.is_empty());
+    s.errors.extend(wrong);
+}
+
+/// Before a start of Hyperdrive, whose program is in `bin`.
+pub fn before_hyper(home: &Home, bin: &Path, clean: bool) {
+    let mut s = load(home);
+    if s.on.is_empty() && s.hyper.is_empty() {
+        return;
+    }
+    lay_hyper(home, &mut s, bin, clean);
+    let _ = save(home, &s);
+}
+
+/// After it: which mods loaded there.
+pub fn after_hyper(home: &Home, bin: &Path, outcome: &str, since: std::time::SystemTime, clean: bool) {
+    let mut s = load(home);
+    if s.on.is_empty() || clean {
+        return;
+    }
+    let (loader, vise) = (log_of(&bin.join("mods.log"), since), log_of(&bin.join("vise.log"), since));
+    let logs = Logs { engine: "", vicehook: "", vise: &vise, hyper: &loader };
+    let mut said = BTreeMap::new();
+    for id in s.on.keys().filter(|id| *id != "vicehook" && !s.errors.contains_key(*id) && find(id).is_ok_and(|m| in_hyper(m).0 != "no")) {
+        let files: Vec<String> = hyper_files(home, id).1.into_values().filter(|f| CODE.contains(&ext(f).as_str())).collect();
+        let mut one = judge(&files, &logs);
+        if one.state == "quiet" && vise.is_empty() && !files.is_empty() && files.iter().all(|f| !f.starts_with("mods/")) {
+            one = Said { state: "failed".into(), why: "vise".into(), line: String::new() };
+        }
+        said.insert(id.clone(), one);
+    }
+    finish(&mut s, outcome, said);
+    let _ = save(home, &s);
+}
+
+/// Everything of a mod that is being removed out of Hyperdrive's folder, and the settings kept for it.
+fn remove_hyper(home: &Home, s: &mut Store, m: &Mod, files: &[String], spare: &BTreeSet<String>, left: &mut Vec<String>) {
+    let places = hyper_places(home, &m.id, files);
+    // The same names as in Scuba's folders, one folder further down.
+    let mut spare: BTreeSet<String> = spare.iter().filter_map(|f| f.strip_prefix("engine/").map(|r| format!("hyper/{r}"))).collect();
+    for other in all().iter().filter(|o| o.id != m.id) {
+        spare.extend(hyper_files(home, &other.id).1.into_values().map(|f| format!("hyper/{}", f.to_lowercase())));
+    }
+    let mut at = vec![(kept(home, HYPER_KEPT), None)];
+    at.extend(s.hyper.keys().map(|tag| (home.root.join("hyperdrive").join(tag).join("bin"), Some(tag.clone()))));
+    for (at, tag) in at {
+        let mut mine = Vec::new();
+        for to in places.values().filter(|f| !spare.contains(&format!("hyper/{}", f.to_lowercase()))) {
+            let laid = tag.as_ref().and_then(|t| s.hyper.get_mut(t));
+            if laid.as_ref().is_none_or(|l| l.contains_key(to)) {
+                clear(&at, to, "hyper", &spare, left);
+                if let Some(laid) = laid.filter(|_| !at.join(to).exists()) {
+                    laid.remove(to);
+                }
+            }
+            mine.push(to.as_str());
+        }
+        let (plain, moved): (Vec<&str>, Vec<&str>) = mine.iter().partition(|f| !f.starts_with("mods/"));
+        let inner: Vec<&str> = moved.iter().filter_map(|f| f.strip_prefix("mods/")).collect();
+        let more = made(&at, "engine", &plain, m).into_iter().chain(made(&at.join("mods"), "mods", &inner, m).into_iter().map(|f| format!("mods/{f}")));
+        for rel in more {
+            clear(&at, &rel, "hyper", &spare, left);
+        }
+    }
 }
 
 // ---- the guide in the game ----
@@ -954,7 +1133,7 @@ pub fn before(home: &Home, tag: &str, clean: bool) {
 /// The reason in a loader's line: Windows' error number, or else the line speaks for itself.
 fn reason(line: &str) -> String {
     let lower = line.to_lowercase();
-    let n: String = ["windows error ", "error code ", "error="].iter().find_map(|k| lower.split_once(k)).map(|(_, rest)| rest.chars().take_while(char::is_ascii_digit).collect()).unwrap_or_default();
+    let n: String = ["windows error ", "error code ", "error=", "os error "].iter().find_map(|k| lower.split_once(k)).map(|(_, rest)| rest.chars().take_while(char::is_ascii_digit).collect()).unwrap_or_default();
     match n.as_str() {
         "126" | "127" | "193" | "225" | "1114" => format!("win_{n}"),
         "" if lower.contains(".luau") => "script".into(),
@@ -975,11 +1154,13 @@ struct Logs<'a> {
     engine: &'a str,
     vicehook: &'a str,
     vise: &'a str,
+    /// Of the loader that Hyperdrive has.
+    hyper: &'a str,
 }
 
 /// What the logs of a run say about a mod with these files.
 fn judge(files: &[String], logs: &Logs) -> Said {
-    let lines: Vec<(u8, &str, String)> = [(0, logs.engine), (1, logs.vicehook), (2, logs.vise)].into_iter().flat_map(|(k, t)| t.lines().map(move |l| (k, l, l.to_lowercase()))).collect();
+    let lines: Vec<(u8, &str, String)> = [(0, logs.engine), (1, logs.vicehook), (2, logs.vise), (3, logs.hyper)].into_iter().flat_map(|(k, t)| t.lines().map(move |l| (k, l, l.to_lowercase()))).collect();
     let (mut works, mut scripts) = (false, false);
     for rel in files {
         let (name, e) = (rel.rsplit('/').next().unwrap_or(rel).to_lowercase(), ext(rel));
@@ -993,6 +1174,7 @@ fn judge(files: &[String], logs: &Logs) -> Said {
                 0 if code => lower.contains(&format!("mod {stem} did not load")),
                 1 if code => names(lower, &name) && ["did not load", "not loaded", "is set aside", "is left out of this start", "faulted"].iter().any(|w| lower.contains(w)),
                 2 if code => names(lower, &name) && (lower.contains("[error]") || lower.contains("not loaded")),
+                3 if code => lower.starts_with(&format!("{name}: not loaded")),
                 2 => script.as_ref().is_some_and(|s| names(lower, s)) && (lower.contains("[error]") || lower.contains("not loaded")),
                 _ => false,
             };
@@ -1003,6 +1185,7 @@ fn judge(files: &[String], logs: &Logs) -> Said {
             works |= match kind {
                 0 if code => lower.contains(&format!("mod {stem} loaded")),
                 1 if code => names(lower, &name) && lower.contains(" loaded"),
+                3 if code => *lower == format!("{name}: loaded"),
                 2 if code => names(lower, &name) && (lower.contains("loaded plugin") || lower.contains("loaded plain")),
                 _ => false,
             };
@@ -1046,25 +1229,29 @@ pub fn after(home: &Home, tag: &str, log: &Path, outcome: &str, since: std::time
         return;
     }
     let (engine, vicehook, vise) = (log_of(log, since), log_of(&home.mods().join("ViceHook.log"), since), log_of(&home.versions().join(tag).join("vise.log"), since));
-    let logs = Logs { engine: &engine, vicehook: &vicehook, vise: &vise };
-    let crashed = matches!(outcome, "crash" | "gpu" | "error");
-    let mut run = Run { at: home::now(), outcome: outcome.into(), ..Run::default() };
+    let logs = Logs { engine: &engine, vicehook: &vicehook, vise: &vise, hyper: "" };
+    let mut said = BTreeMap::new();
     for id in s.on.keys() {
         let files: Vec<String> = staged(home, id).unwrap_or_default().files.into_keys().filter(|f| CODE.contains(&ext(f).as_str())).collect();
-        let mut said = judge(&files, &logs);
+        let mut one = judge(&files, &logs);
         // Its own loader never started: that is why.
-        if said.state == "quiet" && vise.is_empty() && !files.is_empty() && files.iter().all(|f| f.starts_with("engine/")) {
-            said = Said { state: "failed".into(), why: "vise".into(), line: String::new() };
+        if one.state == "quiet" && vise.is_empty() && !files.is_empty() && files.iter().all(|f| f.starts_with("engine/")) {
+            one = Said { state: "failed".into(), why: "vise".into(), line: String::new() };
         }
-        run.said.insert(id.clone(), said);
+        said.insert(id.clone(), one);
     }
-    if crashed {
+    finish(&mut s, outcome, said);
+    let _ = save(home, &s);
+}
+
+fn finish(s: &mut Store, outcome: &str, said: BTreeMap<String, Said>) {
+    let mut run = Run { at: home::now(), outcome: outcome.into(), said, ..Run::default() };
+    if matches!(outcome, "crash" | "gpu" | "error") {
         run.suspects = s.on.iter().filter(|(_, on)| on.at > s.good).map(|(id, _)| id.clone()).collect();
     } else if outcome == "clean" {
         s.good = home::now();
     }
     s.last = Some(run);
-    let _ = save(home, &s);
 }
 
 // ---- for the window ----
@@ -1089,6 +1276,9 @@ pub struct Row {
     /// Why it could not be set up: a code of the window.
     error: String,
     said: Option<Said>,
+    /// With Hyperdrive: "works", "untested" or "no", and what there is to say about it.
+    hyper: &'static str,
+    hyper_why: String,
 }
 
 #[derive(Serialize)]
@@ -1104,7 +1294,10 @@ pub fn view(home: &Home) -> View {
         let have = staged(home, &m.id);
         let mut all = Vec::new();
         with_needs(home, &s, &m.id, &mut all);
+        let (hyper, hyper_why) = in_hyper(m);
         Row {
+            hyper,
+            hyper_why,
             what: m,
             size: m.files.iter().map(|f| f.size).sum(),
             on: s.on.contains_key(&m.id),
@@ -1495,7 +1688,7 @@ mod tests {
     #[test]
     fn the_logs_say_which_mod_failed() {
         let f = |files: &[&str], engine: &str, vicehook: &str, vise: &str| {
-            let s = judge(&files.iter().map(|f| f.to_string()).collect::<Vec<_>>(), &Logs { engine, vicehook, vise });
+            let s = judge(&files.iter().map(|f| f.to_string()).collect::<Vec<_>>(), &Logs { engine, vicehook, vise, hyper: "" });
             (s.state, s.why)
         };
         let is = |state: &str, why: &str| (state.to_string(), why.to_string());
@@ -1510,6 +1703,60 @@ mod tests {
         assert_eq!(f(&["engine/scripts/a.luau"], "", "", &format!("{runs}[ERROR] scripts/aa.luau:12: attempt to index nil")), is("works", ""));
         assert_eq!(f(&["engine/plugins/b.asi"], "", "", "[INFO] loaded plugin 'b.asi'"), is("works", ""));
         assert_eq!(f(&["engine/plugins/b.asi"], "", "", "[WARN] flat plugin 'b.asi' not loaded: too old"), is("failed", "log"));
+    }
+
+    #[test]
+    fn hyperdrive_gets_the_mods_that_play_there() {
+        let s = Scratch::new("modlist-hyper");
+        let h = &s.0;
+        let bin = h.root.join("hyperdrive/hyperdrive-1/bin");
+        put(bin.join("mods/worldsmith.dll"), "theirs");
+        have(h, "vise", &[("engine/xinput1_4.dll", "proxy"), ("engine/vise.ini", "default"), ("engine/ViceHook.dll", "v")]);
+        have(h, "vicehook", &[("mods/ViceHook.dll", "itself")]);
+        have(h, "bike-trunk", &[("mods/BikeOutfitTrunk.asi", "exports vise_plugin_init"), ("mods/BikeOutfitTrunk.ini", "a=1")]);
+        have(h, "focusloot", &[("mods/FocusLoot.asi", "V\0i\0c\0e\0H\0o\0o\0k\0.\0d\0l\0l\0")]);
+        have(h, "x3gps", &[("mods/x3GPS.dll", "ViceHook.dll")]);
+        have(h, "kerosene", &[("mods/Kerosene.asi", "ViceHook.dll")]);
+        for id in ["bike-trunk", "focusloot", "x3gps", "kerosene"] {
+            on(h, id).unwrap();
+        }
+        before_hyper(h, &bin, false);
+        // VISE takes ViceHook's place, though it is off for Scuba.
+        assert!(!load(h).on.contains_key("vise") && read(bin.join("xinput1_4.dll")) == "proxy" && read(bin.join("ViceHook.dll")) == "v");
+        assert!(bin.join("plugins/BikeOutfitTrunk.asi").is_file() && bin.join("plugins/FocusLoot.asi").is_file() && bin.join("mods/x3GPS.dll").is_file());
+        assert!(!bin.join("mods/ViceHook.dll").exists() && !bin.join("plugins/Kerosene.asi").exists() && !bin.join("mods/Kerosene.asi").exists());
+        // Without mods, then with them again: the settings are as the player left them.
+        put(bin.join("plugins/BikeOutfitTrunk.ini"), "a=2");
+        before_hyper(h, &bin, true);
+        assert!(!bin.join("xinput1_4.dll").exists() && !bin.join("mods/x3GPS.dll").exists() && read(bin.join("mods/worldsmith.dll")) == "theirs");
+        before_hyper(h, &bin, false);
+        assert_eq!(read(bin.join("plugins/BikeOutfitTrunk.ini")), "a=2");
+        // What the run said.
+        let began = std::time::SystemTime::now() - std::time::Duration::from_secs(5);
+        put(bin.join("mods.log"), "cnf-loader 0.3.6\nworldsmith.dll: loaded\nx3GPS.dll: not loaded: The specified module could not be found. (os error 126)\n");
+        put(bin.join("vise.log"), "[INFO] loaded plugin 'BikeOutfitTrunk.asi'\n");
+        after_hyper(h, &bin, "clean", began, false);
+        let said = load(h).last.unwrap().said;
+        assert_eq!((said["x3gps"].state.as_str(), said["x3gps"].why.as_str(), said["bike-trunk"].state.as_str()), ("failed", "win_126", "works"));
+        assert!(!said.contains_key("kerosene"));
+        // Removed, it is gone there too, and nothing else is.
+        put(bin.join("plugins/BikeOutfitTrunk.log"), "made");
+        remove_with(h, "bike-trunk", None).unwrap();
+        assert!(["asi", "ini", "log"].iter().all(|e| !bin.join(format!("plugins/BikeOutfitTrunk.{e}")).exists()) && !kept(h, HYPER_KEPT).join("plugins/BikeOutfitTrunk.ini").exists());
+        assert!(bin.join("mods/x3GPS.dll").is_file() && bin.join("mods/worldsmith.dll").is_file());
+        // VISE only came along for these.
+        turn_off(h, "focusloot").unwrap();
+        before_hyper(h, &bin, false);
+        assert!(!bin.join("xinput1_4.dll").exists());
+    }
+
+    #[test]
+    fn what_needs_a_mod_that_hyperdrive_cannot_play_is_not_played_either() {
+        let is = |id: &str| in_hyper(find(id).unwrap()).0;
+        assert_eq!([is("vironman"), is("car-screen"), is("kerosene"), is("bigger-wallet"), is("reshade")], ["works", "untested", "no", "no", "no"]);
+        for m in all() {
+            assert!(["", "works", "no"].contains(&m.hyper.as_str()) && (m.hyper != "no" || !m.hyper_why.is_empty()), "{}", m.id);
+        }
     }
 
     #[test]

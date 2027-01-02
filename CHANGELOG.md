@@ -2,6 +2,11 @@
 
 Notable changes in each version. The launcher and the engine have their own version numbers, because an update to one often leaves the other as it is.
 
+## 2.1.26 - 2027-01-02
+
+### Added
+- **Mods with Scuba Hyperdrive**: the switches on the Mods page now work with it too. While it is on, each mod says whether it is reported to work there, has not been tried yet, or does not work, and why. Those that do not work wait for regular Scuba. VISE takes the place of ViceHook there and is downloaded by itself when a mod needs it. After a game, the page says which mods loaded. Mods keep their settings apart from regular Scuba's.
+
 ## 2.1.25 - 2027-01-02
 
 ### Changed
