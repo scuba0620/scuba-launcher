@@ -250,10 +250,24 @@ fn hints(menu: &Menu) -> Vec<(&'static str, &'static str)> {
     hints
 }
 
+/// The buttons that confirm and go back, and the two that open the menu.
+pub(super) fn confirm_face() -> &'static str {
+    face(view::CROSS, "A")
+}
+pub(super) fn back_face() -> &'static str {
+    face(view::CIRCLE, "B")
+}
+pub(super) fn chord_name() -> &'static str {
+    face("Create + Options", "View + Menu")
+}
+
 /// The name of a pad's button: a PlayStation's while one is connected.
 fn face(playstation: &'static str, other: &'static str) -> &'static str {
-    let playstation_pad = crate::modules::gameinput::playstation_pad() || (cfg!(test) && std::env::var_os("SCUBA_TEST_MENU_PLAYSTATION").is_some());
-    if playstation_pad { playstation } else { other }
+    if self::playstation() { playstation } else { other }
+}
+
+pub(super) fn playstation() -> bool {
+    crate::modules::gameinput::playstation_pad() || (cfg!(test) && std::env::var_os("SCUBA_TEST_MENU_PLAYSTATION").is_some())
 }
 
 /// The choices of the selected row side by side; none for a level and a switch, which show where they go themselves.

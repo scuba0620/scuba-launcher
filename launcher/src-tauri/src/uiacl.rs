@@ -8,7 +8,7 @@
 use std::collections::BTreeSet;
 
 const CAPABILITY: &str = include_str!("../capabilities/default.json");
-const SCRIPTS: [(&str, &str); 5] = [("app.js", include_str!("../../ui/app.js")), ("settings.js", include_str!("../../ui/settings.js")), ("tools.js", include_str!("../../ui/tools.js")), ("scuba.js", include_str!("../../ui/scuba.js")), ("discord.js", include_str!("../../ui/discord.js"))];
+const SCRIPTS: [(&str, &str); 6] = [("app.js", include_str!("../../ui/app.js")), ("settings.js", include_str!("../../ui/settings.js")), ("tools.js", include_str!("../../ui/tools.js")), ("scuba.js", include_str!("../../ui/scuba.js")), ("discord.js", include_str!("../../ui/discord.js")), ("modlist.js", include_str!("../../ui/modlist.js"))];
 const INDEX_HTML: &str = include_str!("../../ui/index.html");
 
 /// What the script may call and the permission each one needs. Any `T.<ns>.<fn>` not listed fails
@@ -140,11 +140,11 @@ fn every_command_is_asked_for_and_answered() {
     let mut asked = BTreeSet::new();
     let mut unknown = Vec::new();
     for (file, n, line) in window_lines() {
-        for caller in ["attempt('", "call('", "tool('", "settingsDo('", "again('", "act('", "localChange('", "change('", "installRelease('"] {
+        for caller in ["attempt('", "call('", "tool('", "settingsDo('", "modDo('", "again('", "act('", "localChange('", "change('", "installRelease('"] {
             for name in line.split(caller).skip(1).filter_map(|rest| rest.split('\'').next()) {
                 if commands.contains(name) {
                     asked.insert(name);
-                } else if matches!(caller, "attempt('" | "call('" | "tool('" | "settingsDo('") {
+                } else if matches!(caller, "attempt('" | "call('" | "tool('" | "settingsDo('" | "modDo('") {
                     unknown.push(format!("{file}:{n}: {name}"));
                 }
             }

@@ -18,7 +18,7 @@ const LOADERS: &[&str] = &[
 
 #[derive(Serialize, Clone, Debug, Default, PartialEq)]
 pub struct State {
-    /// The player's own mods in the folder.
+    /// The player's own mods in the folder: those of the switches (`modlist.rs`) are not among them.
     pub own: Vec<String>,
 }
 
@@ -36,7 +36,10 @@ fn there(dir: &Path) -> Vec<String> {
 }
 
 pub fn state(home: &Home) -> State {
-    State { own: there(&home.mods()) }
+    let ours = crate::modlist::laid_mods(home);
+    let mut own = there(&home.mods());
+    own.retain(|n| !ours.contains(&n.to_lowercase()));
+    State { own }
 }
 
 /// What a session is noted with: how many mods it had, `None` without any.

@@ -43,6 +43,7 @@ pub(super) enum Notice {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Press {
     SavePreset,
+    ModGuide,
     Bundle,
     ExitGame,
     TestToast,
@@ -50,7 +51,7 @@ pub(super) enum Press {
 }
 
 impl Press {
-    pub(super) const ALL: [Press; 5] = [Press::SavePreset, Press::Bundle, Press::ExitGame, Press::TestToast, Press::ResetKeys];
+    pub(super) const ALL: [Press; 6] = [Press::SavePreset, Press::ModGuide, Press::Bundle, Press::ExitGame, Press::TestToast, Press::ResetKeys];
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -292,6 +293,7 @@ const ORDER: [(Page, &[Name]); 10] = [
             E(SettingId::RainFix),
             E(SettingId::WaterDisturberOrder),
             O("discord_presence"),
+            P(Press::ModGuide),
             P(Press::Bundle),
             P(Press::ExitGame),
         ],
@@ -361,6 +363,7 @@ const GROUPS: &[(Name, &str)] = &[
     (E(SettingId::DlssNr), "menu.group.dlss5"),
     (E(SettingId::DirectionalShadowQuality), "menu.group.quality"),
     (E(SettingId::VramLimit), "menu.group.memory"),
+    (P(Press::ModGuide), "menu.group.mods"),
     (P(Press::Bundle), "menu.group.session"),
     (E(SettingId::DsTriggers), "menu.group.dualsense"),
     (O("left_stick_sensitivity"), "menu.group.sticks"),

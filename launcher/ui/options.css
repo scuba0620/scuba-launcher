@@ -54,3 +54,33 @@
 .tag.tier-gold{background:#3a2f0d;color:#ffcf5c}
 .tag.tier-mythic{background:#123038;color:#7fdcf0}
 @media(max-width:1160px){.g-scroll .o-line:has(.seg){grid-template-columns:1fr}.g-scroll .o-line:has(.seg)>.o-control{justify-self:start;max-width:100%}}
+/* the mods with a switch */
+.mod-find{display:flex;flex-wrap:wrap;gap:.8rem;align-items:center}
+.mod-find>input{flex:1;min-width:14rem}
+.mod-find>.seg{flex:none}
+.mod-jump{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.9rem}
+.mod-jump .btn{padding:.3rem .85rem;font-size:.9rem}
+.mod .name{display:flex;flex-wrap:wrap;gap:.3rem .55rem;align-items:center}
+.mod .hint.note{opacity:.85;margin-top:.2rem}
+.mod-more{display:flex;flex-wrap:wrap;gap:.1rem .6rem;align-items:center;margin-top:.2rem;font-size:.86rem;color:var(--text2)}
+.mod-more .btn{font-size:inherit;padding-block:.15rem}
+.mod-kind{margin:1.4rem 0 .2rem;font-size:.9rem;font-weight:560;color:var(--text2)}
+.mod-do{display:flex;gap:.5rem;align-items:center;justify-content:flex-end}
+.mod-problems{box-shadow:inset 0 0 0 1px var(--bad)}
+.mod-problems h2:not(:first-child){margin-top:1.3rem}
+.mod-problems pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.tag.nsfw{background:#5a2036;color:#ffb3c7}
+[id^=mods-]{scroll-margin-top:3.6rem}
+.mod-more>.btn:first-child{padding-inline-start:0}
+.mod-steps{margin:.7rem 0 .9rem;padding-inline-start:1.5rem;display:grid;gap:.7rem}
+.mod-steps>li>.btn{margin-top:.45rem}
+.mod-start>.note{margin-top:.9rem}
+.mod-kind+.sub{margin:0 0 .5rem}
+.mod-how{margin:.35rem 0 .1rem;font-size:.92rem}
+.mod-how>summary{cursor:pointer;color:var(--text2);width:fit-content}
+.mod-how>p{margin:.45rem 0}
+.mod-how table{border-collapse:collapse;margin:.3rem 0 .5rem}
+.mod-how th{text-align:start;font-weight:560;color:var(--text2);font-size:.86rem}
+.mod-how :is(th,td){padding:.28rem 1.4rem .28rem 0;vertical-align:top}
+.mod-how kbd{font:inherit;font-size:.86rem;padding:.08rem .5rem;border-radius:.45rem;background:rgb(from var(--text2) r g b / .16)}
+.tag.clash{background:rgb(from var(--warn) r g b / .2);color:var(--warn)}

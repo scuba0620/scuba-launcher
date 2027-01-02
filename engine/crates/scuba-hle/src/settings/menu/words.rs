@@ -134,6 +134,7 @@ fn notice_keys(notice: Notice) -> [&'static str; 2] {
 fn press_keys(press: Press) -> [&'static str; 2] {
     match press {
         Press::SavePreset => ["press.save_preset.label", "press.save_preset.about"],
+        Press::ModGuide => ["press.mod_guide.label", "press.mod_guide.about"],
         Press::Bundle => ["press.bundle.label", "press.bundle.about"],
         Press::ExitGame => ["press.exit_game.label", "press.exit_game.about"],
         Press::TestToast => ["press.test_toast.label", "press.test_toast.about"],

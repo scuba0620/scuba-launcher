@@ -8,6 +8,7 @@ use scuba_ingame_ui::{OverlayHost, SettingId, When};
 use scuba_settings_core::own::OWN;
 use scuba_settings_core::presets;
 
+use super::guide;
 use super::held::Failure;
 use super::rows::{self, Page, Press, Row, at_once, is_a_set, of_the_screen, on_page, page_of};
 use super::saved::{self, Loose};
@@ -434,6 +435,10 @@ pub(super) fn press_row(menu: &mut Menu, press: Press) {
             Ok(()) => t("menu.note.toast_shown").to_owned(),
             Err(_) => t("menu.why.achievements_off").to_owned(),
         },
+        Press::ModGuide => {
+            guide::open_all(menu);
+            return;
+        }
         Press::ExitGame => {
             menu.dialog = Some(Dialog { ask: Ask::Exit, at: 1 });
             return;

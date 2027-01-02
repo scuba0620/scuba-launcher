@@ -514,6 +514,7 @@ PAGES.play = async () => {
   if (toml()) await loadView();
   return homePage(b, sessions[0], curve, [
     h('div',{id:'vs-update'},updateNotice()),
+    modsCallout(),
     S.quick && h('div', { class: `callout ${S.quick === 'prepare_first' ? '' : 'bad'}` }, h('span', null, S.quick === 'prepare_first' ? say('quick_prepare') : say('quick_failed', errorText(S.quick)))),
     bad && h('div', { class: 'callout bad' }, h('span', null, say('play_safe_why', say(`end_${b.last_bad.outcome}`).toLowerCase())), h('div', { class: 'row-flex' }, b.stable && btn(say('stable_go'), backToStable, 'quiet'), btn(say('play_safe'), () => doPlay(true))))]);
 };
@@ -1241,12 +1242,7 @@ PAGES.diag = async () => {
 
 // ---- mods ----
 
-PAGES.mods = async () => {
-  const { own } = S.boot.mods;
-  return [head('mods', folderButton('mods', 'Open mods folder')), h('div', { class: 'stack' },
-    panel(say('mo_title'), say('mo_sub'), own.length > 0 && h('p', { class: 'note', style: 'margin-bottom:12px' }, own.join(', ')), btn(say('mo_open'), () => attempt('open_folder', { which: 'mods' }))),
-    cleanPanel())];
-};
+PAGES.mods = modsPage;
 
 // ---- news and settings ----
 
@@ -1603,7 +1599,7 @@ async function go(page) {
   S.view = null;
   nav();
   if (['play', 'nvidia', 'pc'].includes(page)) await refreshChecks();
-  if (page === 'mods') await reload();
+  if (page === 'mods') { await reload(); await loadMods(); }
   await draw(true);
 }
 
@@ -1635,7 +1631,7 @@ async function start() {
     await refreshChecks();
     draw();
   });
-  T.event.listen('session', ({ payload }) => { S.open = payload.id; });
+  T.event.listen('session', ({ payload }) => { S.open = payload.id; modsAfterRun(); });
   T.event.listen('download', ({ payload }) => {
     // The last word of a copy may come after its end.
     if (payload.what === 'Scuba' && !S.copying && !releases.installing) return;
@@ -1655,6 +1651,7 @@ async function start() {
   applyTheme(cfg().theme);
   applyOdin(cfg().odin);
   titleBar();
+  await loadMods();
   await go('play');
   $('splash').classList.add('gone');
   await attempt('ready');

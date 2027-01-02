@@ -2,6 +2,29 @@
 
 Notable changes in each version. The launcher and the engine have their own version numbers, because an update to one often leaves the other as it is.
 
+## 2.1.22 - 2027-01-02
+
+Includes engine 2.0.15.
+
+### Added
+- **Switches for mods**, in **Mods**: 109 mods and loaders in eight sections, each with a short description, and a search. All are off until you turn one on.
+  - 51 are set up with one click. The launcher downloads the version in its list from the author's own page, checks its SHA-256, puts the files where they belong and turns on what the mod needs, such as VISE or ViceHook. Turning it off takes them out again and keeps its settings.
+  - 44 have no download that a program may use. They have a link to their page, or to the modlist where no page of their own was found, and steps to follow. The file you choose is then set up in the same way.
+  - The rest are built into Scuba already, or need their own installer. The page says which.
+- **Which mods failed**: after each game the launcher reads what the engine, ViceHook and VISE logged. The home page and **Mods** name each mod that did not work, with the reason and the line of the log. After a crash, **Mods** names the ones turned on since the last game that ended well.
+- **Mods that conflict**: turning on a mod that cannot be on together with another, such as a second trainer, turns the other one off and says so. Two mods that only share a key or change the same thing get a warning sign with the reason.
+- **VIronMan**, an Iron Man suit by ApolloVulpez, is in the list too.
+- **Start here**: until a mod is on, the page shows a beginner how it goes and a few good first mods. It lists the one-click mods first, and a mod that failed says what to do and can be set up again.
+- **How to use each mod**: a few seconds into your first game with a new mod, a card shows what it does, how to start with it, and its keys and controller buttons. It comes once for each mod. **Game > Mod controls** in the F10 menu shows all of them again, and the launcher has the same under **How to use it**.
+- The logs of VISE and the list of mods that are on are in the report for an issue.
+
+### Changed
+- **Keys**: mods that would take a key of Scuba's, the game's or another mod's start with another one. For example, VIronMan flies with G instead of F8, Glass Car Screen opens with Y instead of F2, and Kerosene's shortcuts besides F4 are off. Keys you change yourself stay. F6 is DriveView's while that mod is on; F10 frees the mouse then.
+- Ctrl+Shift+F12 no longer saves a bug report, and Scuba's F8 no longer answers with Ctrl: mods use both.
+- A file of your own in the mods folder is never written over, and a start without mods leaves VISE out too.
+
+The shader cache is kept.
+
 ## 2.1.21 - 2027-01-02
 
 Includes engine 2.0.14.
