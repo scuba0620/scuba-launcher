@@ -65,7 +65,7 @@ async function modDo(name, id, args) {
     if (args.forget) toast(`${modRow(id).name} is removed.`);
     if (name === 'mod_on') {
       const gone = before.map(modRow).filter((m) => !m.on).map((m) => m.name);
-      if (modRow(id).on) toast(`${modRow(id).name} is on. The game shows you how to use it the next time you play.`);
+      if (modRow(id).on) toast(`${modRow(id).name} is on. ${hyperLeaves(modRow(id)) ? 'It does not play with Hyperdrive, only with regular Scuba.' : hyperOn() ? 'Press How to use it for its controls.' : 'The game shows you how to use it the next time you play.'}`);
       if (gone.length) toast(`${modNames(gone)} ${gone.length > 1 ? 'were' : 'was'} turned off, because ${gone.length > 1 ? 'they do' : 'it does'} not work together with ${modRow(id).name}.`, true);
       const both = modRow(id).on ? modAgainst(modRow(id)) : [];
       if (both.length) toast(`${modNames([modRow(id).name, ...both.map(([o]) => o.name)])} can get in each other's way. Mods says how.`, true);
@@ -119,6 +119,7 @@ async function modAdd(m) {
 function modState(m) {
   if (modFailed(m)) return h('span', { class: 'tag bad' }, m.on ? 'Failed' : 'Not set up');
   if (!m.on) return null;
+  if (hyperLeaves(m)) return h('span', { class: 'tag' }, 'Waits for regular Scuba');
   if (m.said?.state === 'works') return h('span', { class: 'tag on' }, 'Loaded');
   if (m.said) return h('span', { class: 'tag' }, 'Not confirmed');
   return h('span', { class: 'tag' }, 'Ready for your next game');
@@ -158,9 +159,10 @@ function modLine(m) {
   const more = [m.by && `By ${m.by}`, m.kind === 'auto' && !m.ready && bytes(m.size), m.from && `From ${m.from}`, !m.on && m.brings.length > 0 && `Also turns on ${modNames(m.brings)}, which it needs`, m.on && m.needed_by.length > 0 && `Used by ${modNames(m.needed_by)}`].filter(Boolean);
   return h('div', { class: `opt mod ${modFailed(m) ? 'failed' : ''}`, 'data-mod': m.id },
     h('div', null,
-      h('div', { class: 'name' }, m.name, m.nsfw && h('span', { class: 'tag nsfw' }, 'NSFW'), modState(m), modClashing(m) && h('span', { class: 'tag clash' }, '⚠ Conflict')),
+      h('div', { class: 'name' }, m.name, m.nsfw && h('span', { class: 'tag nsfw' }, 'NSFW'), modState(m), hyperMod(m), modClashing(m) && h('span', { class: 'tag clash' }, '⚠ Conflict')),
       h('div', { class: 'hint' }, m.about),
       m.note && h('div', { class: 'hint note' }, m.note),
+      hyperModWhy(m),
       modSteps(m),
       modHow(m),
       modFailed(m) && h('div', { class: 'badt' }, modWhy(m)),
@@ -212,7 +214,7 @@ function modStart() {
     h('ol', { class: 'mod-steps' },
       h('li', null, h('div', null, 'Copy your saves first: open Saved games and press Back up now. A few mods change your save, and turning them off does not change it back.'), btn('Go to Saved games', () => go('saves'))),
       h('li', null, h('div', null, 'Turn on one or two mods below. The launcher downloads them and puts everything in place.')),
-      h('li', null, h('div', null, 'Press Play. Once you are in the game, a card shows how each new mod works.'))),
+      h('li', null, h('div', null, hyperOn() ? 'Press Play. How to use it, under each mod, has its controls.' : 'Press Play. Once you are in the game, a card shows how each new mod works.'))),
     h('p', { class: 'sub' }, 'Good ones to begin with:'),
     MOD_FIRST.map(modRow).filter(Boolean).map((m) => h('div', { class: 'opt' }, h('div', null, h('div', { class: 'name' }, m.name), h('div', { class: 'hint' }, m.about)),
       h('div', { class: 'mod-do' }, btn('Turn on', () => modSwitch(m, true), '', { disabled: !!mods.busy })))),

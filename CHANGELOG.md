@@ -2,6 +2,13 @@
 
 Notable changes in each version. The launcher and the engine have their own version numbers, because an update to one often leaves the other as it is.
 
+## 2.1.26 - 2027-01-02
+
+### Added
+- **Doctor Doom** on the Mods page (by FaZeModded): a suit with a moving cape, lightning, flight, portals and Doombots, for Jason. One switch downloads it from its author and sets it up, with the character editor it needs.
+- **Modmee Character Editor** on the Mods page (by Modmee): change the body, face, hair and clothes of Jason and Lucia. It opens with F12 or RB + D-pad up, because F5 is a key of Scuba's own.
+- **Mods with Scuba Hyperdrive**: the switches on the Mods page now work with it too. While it is on, each mod says whether it is reported to work there, has not been tried yet, or does not work, and why. Those that do not work wait for regular Scuba. VISE takes the place of ViceHook there and is downloaded by itself when a mod needs it. After a game, the page says which mods loaded. Mods keep their settings apart from regular Scuba's. Kerosene, ViceMenu and the mods that need them can be tried there, and Dynamic Weather & Seasons uses a build made for Hyperdrive by scarlettdoppler.
+
 ## 2.1.25 - 2027-01-02
 
 ### Changed

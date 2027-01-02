@@ -33,7 +33,7 @@
 - An in-game settings menu (F10) and performance monitor (F9), both usable with a controller
 
 **Scuba Hyperdrive (experimental)**
-- A version made for the highest FPS, on a different engine. Its switch is beside the PLAY button
+- A version made for the highest FPS, on a different engine. Its switch is beside the PLAY button, and the Mods page says which mods fit it
 - DLSS 5 and the WorldSmith trainer (worldsmith by worldsmithh) are included
 - Saved games carry over in both directions by themselves, with a backup before every change
 
@@ -44,7 +44,7 @@
 - Backs up your saves before every change
 
 **Mods**
-- Switches for 51 mods that are downloaded from their authors and set up for you, and a place to add the files of 44 more
+- Switches for 53 mods that are downloaded from their authors and set up for you, and a place to add the files of 44 more
 - A card in the game for each new mod, with how to start and its controls, and keys that do not get in each other's way
 - After a game, which mods did not work and why
 - A mods folder you can open from the home page

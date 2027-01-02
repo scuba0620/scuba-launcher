@@ -518,7 +518,7 @@ PAGES.play = async () => {
   if (toml()) await loadView();
   return homePage(b, sessions[0], curve, [
     h('div',{id:'vs-update'},updateNotice()),
-    !hyperOn() && modsCallout(),
+    modsCallout(),
     S.quick && h('div', { class: `callout ${S.quick === 'prepare_first' ? '' : 'bad'}` }, h('span', null, S.quick === 'prepare_first' ? say('quick_prepare') : say('quick_failed', errorText(S.quick)))),
     bad && h('div', { class: 'callout bad' }, h('span', null, say('play_safe_why', say(`end_${b.last_bad.outcome}`).toLowerCase())), h('div', { class: 'row-flex' }, b.stable && btn(say('stable_go'), backToStable, 'quiet'), btn(say('play_safe'), () => doPlay(true))))]);
 };
@@ -1635,6 +1635,8 @@ async function start() {
     await reload(true);
     await refreshChecks();
     draw();
+    // Scuba's own runs end with a session, which brings this.
+    if (hyperOn() && old.state === 'running') modsAfterRun();
     if (choose) hyperChoose();
   });
   T.event.listen('session', ({ payload }) => { S.open = payload.id; modsAfterRun(); });

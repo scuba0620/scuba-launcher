@@ -1524,6 +1524,8 @@ async fn hyper_on(app: AppHandle) -> Answer<()> {
     let home = Home::find()?;
     update::uncancel();
     hyper::get(&home, &teller(app, "Scuba Hyperdrive".into())).await?;
+    // A mod that cannot be had is no reason not to turn it on: the Mods page says which.
+    let _ = modlist::hyper_ready(&home, &|_, _, _| {}).await;
     off(move || hyper_set(&home, true)).await
 }
 
