@@ -26,6 +26,10 @@ const MOD_ERRORS = { offline: 'Its download could not be reached. Try again late
 const mods = { view: null, text: '', filter: '', busy: '' };
 
 const modRow = (id) => mods.view?.mods.find((m) => m.id === id);
+/** What is on and gets in its way, as [the other, why]. */
+const modAgainst = (m) => m.clashes.map((c) => [modRow(c.id), c]).filter(([o]) => o?.on);
+/** Both are on. */
+const modClashing = (m) => m.on && modAgainst(m).length > 0;
 const modFailed = (m) => !!m.error || m.said?.state === 'failed';
 /** Code and detail of an error apart: here the detail is a file or a mod, not an option. */
 function modError(text) {
@@ -44,11 +48,18 @@ async function loadMods() {
 /** Runs one change of the switches, and shows it. */
 async function modDo(name, id, args) {
   if (mods.busy) return;
+  const before = mods.view.mods.filter((m) => m.on).map((m) => m.id);
   mods.busy = id;
   S.down = null;
   drawMods();
   try {
     mods.view = await call(name, args);
+    if (name === 'mod_on') {
+      const gone = before.map(modRow).filter((m) => !m.on).map((m) => m.name);
+      if (gone.length) toast(`${modNames(gone)} ${gone.length > 1 ? 'were' : 'was'} turned off, because ${gone.length > 1 ? 'they do' : 'it does'} not work together with ${modRow(id).name}.`, true);
+      const both = modRow(id).on ? modAgainst(modRow(id)) : [];
+      if (both.length) toast(`${modNames([modRow(id).name, ...both.map(([o]) => o.name)])} can get in each other's way. Mods says how.`, true);
+    }
   } catch (e) {
     const text = String(e?.message ?? e);
     if (text !== 'cancelled') toast(`${modRow(id)?.name || id}: ${modError(text)}`, true);
@@ -62,8 +73,7 @@ async function modDo(name, id, args) {
 
 async function modSwitch(m, on) {
   if (on) {
-    const against = m.clashes.map(modRow).filter((o) => o?.on).map((o) => o.name);
-    if (against.length && !(await ask(`${m.name} and ${modNames(against)} get in each other's way, for example by using the same key. Turn it on all the same?`, { yes: 'Turn on' }))) return drawMods();
+    if (m.replaces.length > 1 && !(await ask(`${m.name} cannot be on together with ${m.replaces[0]}. ${modNames(m.replaces)} will be turned off.`, { yes: 'Turn on' }))) return drawMods();
     if (m.nsfw && !(await ask(`${m.name} has sexual content. Turn it on?`, { yes: 'Turn on' }))) return drawMods();
     return modDo('mod_on', m.id, { id: m.id });
   }
@@ -100,10 +110,11 @@ function modLine(m) {
   const more = [m.by && `By ${m.by}`, m.kind === 'auto' && !m.ready && bytes(m.size), m.from && `From ${m.from}`, !m.on && m.brings.length > 0 && `Also turns on ${modNames(m.brings)}`, m.on && m.needed_by.length > 0 && `Used by ${modNames(m.needed_by)}`].filter(Boolean);
   return h('div', { class: `opt mod ${modFailed(m) ? 'failed' : ''}`, 'data-mod': m.id },
     h('div', null,
-      h('div', { class: 'name' }, m.name, m.nsfw && h('span', { class: 'tag nsfw' }, 'NSFW'), modState(m)),
+      h('div', { class: 'name' }, m.name, m.nsfw && h('span', { class: 'tag nsfw' }, 'NSFW'), modState(m), modClashing(m) && h('span', { class: 'tag clash' }, '⚠ Conflict')),
       h('div', { class: 'hint' }, m.about),
       m.note && h('div', { class: 'hint note' }, m.note),
       modFailed(m) && h('div', { class: 'badt' }, modWhy(m)),
+      modAgainst(m).map(([o, c]) => h('div', { class: 'warn-t' }, `⚠ ${c.off && !m.on ? `Turns off ${o.name}` : `With ${o.name}`}: ${c.why}`)),
       h('div', { class: 'mod-more' }, more.length > 0 && h('span', null, more.join(' · ')), modPageButton(m, m.kind === 'file' && !m.ready ? 'Get it from its page' : 'Its page'),
         m.kind === 'file' && m.ready && btn('Remove its file', () => modDo('mod_off', m.id, { id: m.id, forget: true }), 'quiet', { disabled: !!mods.busy })),
       mods.busy === m.id && (S.down ? downPanel() : h('div', { id: 'down', class: 'note', role: 'status' }, 'Setting it up…'))),
@@ -112,7 +123,7 @@ function modLine(m) {
 
 function modShown(m) {
   if (mods.filter === 'on' && !m.on) return false;
-  if (mods.filter === 'bad' && !modFailed(m)) return false;
+  if (mods.filter === 'bad' && !modFailed(m) && !modClashing(m)) return false;
   if (mods.filter === 'auto' && m.kind !== 'auto') return false;
   const text = [m.name, m.about, m.by, m.also, m.note, MOD_SECTIONS.find(([k]) => k === m.section)?.[2]].join(' ').toLowerCase();
   return mods.text.toLowerCase().split(/\s+/).every((word) => text.includes(word));

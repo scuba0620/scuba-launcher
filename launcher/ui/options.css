@@ -72,3 +72,4 @@
 .tag.nsfw{background:#5a2036;color:#ffb3c7}
 [id^=mods-]{scroll-margin-top:3.6rem}
 .mod-more>.btn:first-child{padding-inline-start:0}
+.tag.clash{background:rgb(from var(--warn) r g b / .2);color:var(--warn)}

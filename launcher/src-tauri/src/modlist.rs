@@ -27,6 +27,17 @@ const MOST_BYTES: u64 = 1 << 30;
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
+pub struct Clash {
+    pub id: String,
+    /// For the player: what they get in each other's way with.
+    pub why: String,
+    /// They cannot be on together: turning one on turns the other off.
+    #[serde(default)]
+    pub off: bool,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
 pub struct File {
     pub url: String,
     pub size: u64,
@@ -55,7 +66,7 @@ pub struct Mod {
     #[serde(default)]
     pub needs: Vec<String>,
     #[serde(default)]
-    pub clashes: Vec<String>,
+    pub clashes: Vec<Clash>,
     #[serde(default)]
     pub nsfw: bool,
     #[serde(default)]
@@ -389,6 +400,17 @@ fn needed_by(home: &Home, s: &Store, id: &str) -> Vec<String> {
     }).cloned().collect()
 }
 
+/// What is on and cannot stay on with `wanted`.
+fn gives_way(s: &Store, wanted: &[String]) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for c in wanted.iter().filter_map(|w| find(w).ok()).flat_map(|m| &m.clashes) {
+        if c.off && s.on.contains_key(&c.id) && !out.contains(&c.id) {
+            out.push(c.id.clone());
+        }
+    }
+    out
+}
+
 fn free() -> Result<(), String> {
     if crate::engine::busy() || !crate::engine::running_game().is_empty() { Err("running".into()) } else { Ok(()) }
 }
@@ -418,6 +440,9 @@ pub async fn turn_on(home: &Home, id: &str, say: &(dyn Fn(&str, u64, u64) + Sync
     // The game may have been started while it downloaded.
     free()?;
     let mut s = load(home);
+    for other in gives_way(&s, &wanted) {
+        drop_mod(home, &mut s, &other);
+    }
     for w in &wanted {
         s.errors.remove(w);
         let on = s.on.entry(w.clone()).or_insert_with(|| On { at: home::now(), asked: false });
@@ -431,18 +456,23 @@ pub async fn turn_on(home: &Home, id: &str, say: &(dyn Fn(&str, u64, u64) + Sync
     Ok(())
 }
 
-pub fn turn_off(home: &Home, id: &str) -> Result<(), String> {
-    free()?;
-    let mut s = load(home);
-    for other in needed_by(home, &s, id) {
+/// Off, with what needs it and what only came along for it.
+fn drop_mod(home: &Home, s: &mut Store, id: &str) {
+    for other in needed_by(home, s, id) {
         s.on.remove(&other);
     }
     s.on.remove(id);
     s.errors.remove(id);
     // What only came along for it goes with it.
-    while let Some(idle) = s.on.iter().find(|(k, on)| !on.asked && needed_by(home, &s, k).is_empty()).map(|(k, _)| k.clone()) {
+    while let Some(idle) = s.on.iter().find(|(k, on)| !on.asked && needed_by(home, s, k).is_empty()).map(|(k, _)| k.clone()) {
         s.on.remove(&idle);
     }
+}
+
+pub fn turn_off(home: &Home, id: &str) -> Result<(), String> {
+    free()?;
+    let mut s = load(home);
+    drop_mod(home, &mut s, id);
     lay(home, &mut s, chosen(home).as_deref(), false);
     save(home, &s)
 }
@@ -774,6 +804,8 @@ pub struct Row {
     needed_by: Vec<String>,
     /// What turning it on brings along, by name.
     brings: Vec<String>,
+    /// What turning it on turns off, by name.
+    replaces: Vec<String>,
     /// Why it could not be set up: a code of the window.
     error: String,
     said: Option<Said>,
@@ -801,6 +833,11 @@ pub fn view(home: &Home) -> View {
             from: have.map(|h| h.from).unwrap_or_default(),
             needed_by: if s.on.contains_key(&m.id) { needed_by(home, &s, &m.id).iter().map(name).collect() } else { Vec::new() },
             brings: all.iter().filter(|a| **a != m.id && !s.on.contains_key(*a)).map(name).collect(),
+            replaces: if s.on.contains_key(&m.id) { Vec::new() } else {
+                let first = gives_way(&s, &all);
+                let more: Vec<String> = first.iter().flat_map(|o| needed_by(home, &s, o)).filter(|o| !first.contains(o)).collect::<BTreeSet<_>>().into_iter().collect();
+                first.iter().chain(&more).map(name).collect()
+            },
             error: s.errors.get(&m.id).cloned().unwrap_or_default(),
             said: s.last.as_ref().and_then(|l| l.said.get(&m.id)).filter(|_| s.on.contains_key(&m.id)).cloned(),
         }
@@ -846,7 +883,18 @@ mod tests {
         for m in all() {
             assert!(plain(&m.id).is_some() && !m.id.contains('/') && !m.about.is_empty() && !m.section.is_empty(), "{}", m.id);
             assert!(m.page.is_empty() || m.page.starts_with("https://"), "{}", m.id);
-            assert!(m.needs.iter().chain(&m.clashes).all(|n| ids.contains(n.as_str()) && *n != m.id), "{}", m.id);
+            assert!(m.needs.iter().all(|n| ids.contains(n.as_str()) && *n != m.id), "{}", m.id);
+            for c in &m.clashes {
+                let back = all().iter().find(|o| o.id == c.id).unwrap_or_else(|| panic!("{}", c.id));
+                assert!(c.id != m.id && !c.why.is_empty() && back.clashes.iter().any(|b| b.id == m.id && b.off == c.off && b.why == c.why), "{} and {}", m.id, c.id);
+            }
+            let mut with = vec![m];
+            let mut i = 0;
+            while i < with.len() {
+                with.extend(with[i].needs.iter().map(|n| find(n).unwrap()).collect::<Vec<_>>());
+                i += 1;
+            }
+            assert!(with.iter().all(|a| with.iter().all(|b| !a.clashes.iter().any(|c| c.off && c.id == b.id))), "{} needs two that cannot be on together", m.id);
             assert_eq!(m.kind == "auto", !m.files.is_empty(), "{}", m.id);
             assert!(matches!(m.kind.as_str(), "auto" | "file") || !m.note.is_empty(), "{} says why it has no switch", m.id);
             for f in &m.files {
@@ -929,6 +977,31 @@ mod tests {
         turn_off(h, "vicehook").unwrap();
         assert!(load(h).on.is_empty() && load(h).mods.is_empty(), "what needs it goes with it");
         assert_eq!(read(h.mods().join("Own.asi")), "the player's");
+    }
+
+    #[test]
+    fn a_mod_that_cannot_stay_gives_way() {
+        let s = Scratch::new("modlist-clash");
+        let h = &s.0;
+        for (id, file) in [("vicehook", "mods/ViceHook.dll"), ("kerosene", "mods/Kerosene.asi"), ("bigger-wallet", "mods/BiggerWallet.asi"), ("vicex", "mods/vicex.dll"), ("focusloot", "mods/FocusLoot.asi"), ("x3gps", "mods/x3GPS.dll"), ("custom-radio", "engine/plugins/radio.asi"), ("vise", "engine/xinput1_4.dll")] {
+            have(h, id, &[(file, id)]);
+        }
+        let is = || load(h).on.into_keys().collect::<Vec<_>>();
+        on(h, "focusloot").unwrap();
+        on(h, "bigger-wallet").unwrap();
+        let row = |id: &str| view(h).mods.into_iter().find(|r| r.what.id == id).unwrap().replaces;
+        assert_eq!(row("vicex"), ["Kerosene", "Bigger Wallet"]);
+        on(h, "vicex").unwrap();
+        assert_eq!(is(), ["focusloot", "vicehook", "vicex"], "with what needs it, and nothing else");
+        assert!(!h.mods().join("Kerosene.asi").exists() && h.mods().join("vicex.dll").is_file());
+        // The other way round, through what a mod needs.
+        assert_eq!(row("bigger-wallet"), ["ViceX"]);
+        on(h, "bigger-wallet").unwrap();
+        assert_eq!(is(), ["bigger-wallet", "focusloot", "kerosene", "vicehook"]);
+        // The same key is only a warning.
+        on(h, "x3gps").unwrap();
+        on(h, "custom-radio").unwrap();
+        assert!(["x3gps", "custom-radio", "focusloot"].iter().all(|id| load(h).on.contains_key(*id)));
     }
 
     #[test]
