@@ -1,0 +1,26 @@
+# Builds the package of Scuba Hyperdrive that the launcher names (launcher/src-tauri/hyper-release.json) and publishes it
+# on a release page of its own, which is never the "latest" one. See docs/RELEASING.md.
+name: Hyperdrive package
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and compare
+        run: |
+          [ "$GITHUB_REF_NAME" = main ] || { echo 'Packages are made from main'; exit 1; }
+          sudo apt-get install -y -qq p7zip-full
+          /usr/bin/python3 scripts/package-hyperdrive.py --check parts out
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(jq -r .tag launcher/src-tauri/hyper-release.json)
+          gh release create "$tag" --target "$GITHUB_SHA" --latest=false --title "Scuba Hyperdrive package ($tag)" \
+            --notes 'The files that the launcher downloads when Scuba Hyperdrive is turned on. There is nothing to download by hand here. NOTICE.md in the package says what is in it and under which terms.' \
+            "out/$tag.zip" "out/$tag-source.zip"

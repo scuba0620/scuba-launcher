@@ -19,6 +19,12 @@ The workflow refuses a version that is already published. When it finishes, the 
 
 Do not delete earlier releases: the current one may refer to an engine that was published with one of them.
 
+## The Scuba Hyperdrive package
+
+The files of Scuba Hyperdrive are not in this repository. `scripts/package-hyperdrive.py` downloads each part from its author, checks it against a fixed SHA-256 and packs them unchanged. The launcher accepts only the package whose size and SHA-256 are in `launcher/src-tauri/hyper-release.json`; with `{}` there, Hyperdrive is not offered.
+
+To change a part: edit the script, raise its `TAG`, run it, copy the `hyper-release.json` it writes to `launcher/src-tauri`, and merge. Then start **Actions > Hyperdrive package > Run workflow** on `main`, which builds the same package and publishes it on a page of its own. Do this before the launcher's own release: the Release workflow stops while the package is missing.
+
 ## How updates are trusted
 
 Each release contains `stable.json`, which lists the current launcher and engine with their size and SHA-256, and `stable.json.sig`, its Ed25519 signature. The launcher installs only files named in a list signed with a key in `launcher/src-tauri/update-keys.txt`, and only from the repository in `launcher/src-tauri/update-repo.txt`.

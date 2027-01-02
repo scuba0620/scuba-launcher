@@ -32,6 +32,11 @@
 - HDR, ultrawide and ray tracing options, with presets for different cards
 - An in-game settings menu (F10) and performance monitor (F9), both usable with a controller
 
+**Scuba Hyperdrive (experimental)**
+- A version made for the highest FPS, on a different engine from another developer. Turn it on in Settings
+- DLSS 5 and the WorldSmith trainer (worldsmith by worldsmithh) are included
+- Saved games carry over in both directions by themselves, with a backup before every change
+
 **Saved games**
 - Finds saves from other compatible launchers on your PC and lists them newest first
 - Shows the mission name and the exact time of each save

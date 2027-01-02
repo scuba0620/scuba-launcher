@@ -21,7 +21,7 @@ use std::sync::Mutex;
 
 pub const TITLE: &str = crate::storage::TITLE;
 const NOTE: &str = "scuba-install.json";
-const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+pub(crate) const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 // ---- installed versions ----
 
@@ -783,7 +783,7 @@ pub fn running_game() -> &'static str {
 /// a moment by itself, to ask about the driver's profile or the processor: those are no game.
 fn game_among(all: &[Running], me: u32, started: Option<u32>) -> &'static str {
     let engine = |p: &Running| p.name == ENGINE_EXE || p.name == ENGINE_ZEN5;
-    if all.iter().any(|p| engine(p) && (p.parent != me || Some(p.id) == started)) {
+    if all.iter().any(|p| p.name == crate::hyper::PROGRAM || engine(p) && (p.parent != me || Some(p.id) == started)) {
         "scuba"
     } else if all.iter().any(|p| p.name == GAME_EXE) {
         "other"
@@ -1117,6 +1117,7 @@ mod tests {
         assert_eq!(game_among(&asked, 8, None), "scuba", "a game that a shortcut or another launcher started");
         assert_eq!(game_among(&[run(ENGINE_EXE, 30, 7), run(ENGINE_ZEN5, 31, 7)], 7, Some(31)), "scuba");
         assert_eq!(game_among(&[run(GAME_EXE, 9, 2)], 7, None), "other");
+        assert_eq!(game_among(&[run(crate::hyper::PROGRAM, 9, 2)], 7, None), "scuba", "Hyperdrive, whoever started it: its saves are ours too");
         assert_eq!(game_among(&[], 7, None), "");
         let mine = processes().into_iter().find(|p| p.id == std::process::id()).expect("this test is a running program");
         assert!(mine.name.ends_with(".exe") && mine.parent != 0, "{} {}", mine.name, mine.parent);
@@ -1576,7 +1577,7 @@ mod tests {
     /// Later than every release and beta before it, its own beta included.
     #[test]
     fn the_shown_version_is_the_packages() {
-        assert_eq!((crate::LABEL, crate::VERSION), ("v2.1.23", "2.1.23"));
+        assert_eq!((crate::LABEL, crate::VERSION), ("v2.1.24", "2.1.24"));
         for earlier in ["1.1.0", "1.2.0", "1.2.1-beta.2.1", "1.2.1", "1.2.0-beta", "1.2.0-beta.9", "1.2.0-beta.9.1", "2.0.0-beta"] {
             assert!(version_key(crate::VERSION) > version_key(earlier));
         }

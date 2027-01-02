@@ -110,7 +110,8 @@ function toast(text, bad) {
 }
 
 /** A question in the window's own dialog. Resolves to true/false, or with `input` to the text/null. */
-function dialog(text, { input, most = 48, yes = say('ok'), no = say('cancel'), danger } = {}) {
+/** `body`: what stands below the first line; `answers`: other buttons than `yes`, each [text, what it resolves to]. */
+function dialog(text, { input, most = 48, yes = say('ok'), no = say('cancel'), danger, body, answers } = {}) {
   return new Promise((resolve) => {
     const before = document.activeElement;
     const field = input != null ? h('input', { type: 'text', value: input, maxlength: most, 'aria-label': text }) : null;
@@ -128,7 +129,7 @@ function dialog(text, { input, most = 48, yes = say('ok'), no = say('cancel'), d
       if (e.key === 'Enter' && field) go();
     };
     const first = btn(no, stop);
-    $('modal').replaceChildren(h('div', { class: 'dialog', role: 'dialog', 'aria-modal': 'true', 'aria-label': text }, text.split('\n').map((t) => h('p', null, t)), field, h('div', { class: 'row-flex' }, first, btn(yes, go, danger ? 'danger' : 'primary'))));
+    $('modal').replaceChildren(h('div', { class: 'dialog', role: 'dialog', 'aria-modal': 'true', 'aria-label': text }, body ? [h('h2', null, text), body] : text.split('\n').map((t) => h('p', null, t)), field, h('div', { class: 'row-flex' }, first, answers ? answers.map(([t, answer]) => btn(t, () => end(answer), 'primary')) : btn(yes, go, danger ? 'danger' : 'primary'))));
     $('modal').hidden = false;
     document.addEventListener('keydown', keys);
     (field || first).focus();
@@ -383,14 +384,16 @@ async function offerProfile() {
   await refreshChecks();
 }
 
-async function doPlay(safe, quick = false, clean = false) {
+/** `keep`: whose saved games go on, "scuba" or "hyper", where both engines have new ones (`hyperChoose`). */
+async function doPlay(safe, quick = false, clean = false, keep = null) {
+  S.started = [safe, quick, clean];
   if (!quick) S.quick = null;
   // What was chosen is what one means to play with.
   if (toml() && !(await applyPending(true))) return;
-  await offerProfile();
+  if (!hyperOn()) await offerProfile();
   S.engine = { state: 'preparing', stage: '' };
   draw();
-  if ((await attempt('play', { safe, clean })) === undefined) {
+  if ((await attempt('play', { safe, clean, keep })) === undefined) {
     S.engine = { state: 'idle' };
     draw();
   }
@@ -452,6 +455,7 @@ function playText() {
   if (!b.game_ok) return say('play_no_game');
   if (!b.chosen) return b.engine_online ? say('play_get_engine', bytes(b.engine_online.size)) : say('play_no_engine');
   if (S.checks.some((c) => c.level === 'block')) return say('play_blocked');
+  if (hyperOn()) return 'Ready to play.';
   return b.prepared ? say('play_ready') : say('play_first');
 }
 
@@ -514,7 +518,8 @@ PAGES.play = async () => {
   if (toml()) await loadView();
   return homePage(b, sessions[0], curve, [
     h('div',{id:'vs-update'},updateNotice()),
-    modsCallout(),
+    hyperCallout(),
+    !hyperOn() && modsCallout(),
     S.quick && h('div', { class: `callout ${S.quick === 'prepare_first' ? '' : 'bad'}` }, h('span', null, S.quick === 'prepare_first' ? say('quick_prepare') : say('quick_failed', errorText(S.quick)))),
     bad && h('div', { class: 'callout bad' }, h('span', null, say('play_safe_why', say(`end_${b.last_bad.outcome}`).toLowerCase())), h('div', { class: 'row-flex' }, b.stable && btn(say('stable_go'), backToStable, 'quiet'), btn(say('play_safe'), () => doPlay(true))))]);
 };
@@ -1292,7 +1297,7 @@ function aboutPanel() {
   return panel(say('s_about'), null, ['about_1', 'about_2', 'about_3'].map((k) => h('p', { class: 'sub', style: 'margin-top:8px' }, say(k))), h('p', { class: 'note num', style: 'margin-top:10px' }, `Scuba ${SCUBA}${b.chosen ? ` · ${say('engine')} ${b.chosen}` : ''}`));
 }
 
-PAGES.settings = async () => [head('settings'), h('div', { class: 'stack' }, bringPanel(), launcherPanel(), themePanel(), await quickPanel(), addonsPanel(), S.boot.chosen && optionPanels('settings'), foldersPanel(), aboutPanel())];
+PAGES.settings = async () => [head('settings'), h('div', { class: 'stack' }, bringPanel(), hyperPanel(), launcherPanel(), themePanel(), await quickPanel(), addonsPanel(), S.boot.chosen && optionPanels('settings'), foldersPanel(), aboutPanel())];
 
 // ---- frame ----
 
@@ -1442,7 +1447,7 @@ function garage(page,parts){
    if(await ask(say('pro_change'),{yes:say('pro_discard')})){S.draft=null;S.advanced=true;await draw();document.querySelector('.g-more')?.scrollIntoView({block:'start'})}
  });
  if(page==='nvidia'&&!toml())rest.flat().find(n=>n?.classList?.contains('stack'))?.prepend(...[livePanel(), fixPanel()].filter(Boolean));
- const content=h('div',{class:'g-scroll'},form?[garageEditor(page),more]:[actions,rest]);
+ const content=h('div',{class:'g-scroll'},hyperNotHere(page),form?[garageEditor(page),more]:[actions,rest]);
  return [h('section',{class:'g-inner'},heading,tabs,content)];
 }
 
@@ -1626,10 +1631,12 @@ async function start() {
     S.engine = { state: 'idle' };
     S.quick = null;
     S.cache = null;
-    if (p.state === 'failed') toast(errorText(p.message), true);
+    const choose = p.state === 'failed' && p.message === 'hyper_saves';
+    if (p.state === 'failed' && !choose) toast(errorText(p.message), true);
     await reload(true);
     await refreshChecks();
     draw();
+    if (choose) hyperChoose();
   });
   T.event.listen('session', ({ payload }) => { S.open = payload.id; modsAfterRun(); });
   T.event.listen('download', ({ payload }) => {
@@ -1658,6 +1665,7 @@ async function start() {
   // Opened by a start from a desktop shortcut or Steam: why, and the preparation it needs is started here, with its progress.
   S.quick = await attempt('quick_reason');
   if (S.quick === 'prepare_first') doPlay(false, true);
+  else if (S.quick === 'hyper_saves') { S.quick = null; S.started = [false]; hyperChoose(); }
   else if (S.quick) draw();
   Promise.all([cfg().check_updates && checkUpdates(true), updateWaiting()]).finally(() => getDlssFiles());
 }

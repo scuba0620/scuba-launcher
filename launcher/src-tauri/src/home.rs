@@ -194,6 +194,11 @@ pub struct Config {
     /// User opt-in only. Never inferred from the GPU, a preset or a previous engine.
     pub fsr4xyz_enabled: bool,
     pub skip_intro: bool,
+    /// Play with Scuba Hyperdrive in place of Scuba's own engine (`hyper.rs`); set only through its own commands.
+    pub hyperdrive: bool,
+    /// What is in its package beside the engine.
+    pub hyper_dlss5: bool,
+    pub hyper_worldsmith: bool,
     /// Scuba's DLSS 5 color fix (`scuba.rs`).
     pub dlss5_fix: bool,
     /// DLSS 5 and frame generation are made ready at each start, so that the game's menu switches them (`scuba.rs`).
@@ -238,6 +243,9 @@ impl Default for Config {
             mfg_unlocker: String::new(),
             fsr4xyz_enabled: false,
             skip_intro: true,
+            hyperdrive: false,
+            hyper_dlss5: true,
+            hyper_worldsmith: true,
             dlss5_fix: true,
             live_switches: true,
             built_engine: String::new(),

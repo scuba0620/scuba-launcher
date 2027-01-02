@@ -86,3 +86,11 @@
 .tag.clash{background:rgb(from var(--warn) r g b / .2);color:var(--warn)}
 /* A question in several parts. */
 .dialog p + p { margin-top: 10px; }
+.hyper-list{margin:.6rem 0;padding-inline-start:1.3rem;display:grid;gap:.4rem;color:var(--text2)}
+.hyper-about{margin-top:.6rem}
+.hyper-both{border-collapse:collapse;margin:1rem 0;width:100%}
+.hyper-both th{text-align:start;font-weight:560;color:var(--text2);font-size:.88rem}
+.hyper-both :is(th,td){padding:.45rem 1.2rem .45rem 0;vertical-align:top}
+.hyper-both td :is(b,span){display:block}
+.hyper-not{margin-bottom:1rem}
+.dialog h2 + p{margin-top:.5rem}

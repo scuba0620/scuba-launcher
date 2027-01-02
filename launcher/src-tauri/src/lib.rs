@@ -19,6 +19,7 @@ mod optiscaler;
 mod goback;
 mod gpu;
 mod home;
+mod hyper;
 mod logscan;
 mod modlist;
 mod mods;
@@ -169,6 +170,7 @@ struct Boot {
     backups: String,
     /// What a desktop shortcut or Steam runs to start without the window (`shortcut.rs`).
     quick_command: String,
+    hyper: hyper::View,
 }
 
 fn backups_dir(cfg: &Config) -> PathBuf {
@@ -243,6 +245,7 @@ fn boot_now(again: bool) -> Answer<Boot> {
         cache: home.chosen_cache(&config).display().to_string(),
         backups: backups_dir(&config).display().to_string(),
         quick_command: std::env::current_exe().map(|e| shortcut::command(&e)).unwrap_or_default(),
+        hyper: hyper::view(&home),
         config,
         pc,
     })
@@ -302,6 +305,8 @@ async fn save_config(app: AppHandle, mut config: Config) -> Answer<Config> {
         }
         // The MFG Unlocker has its own two commands (`tools::mfg`).
         config.mfg_unlocker = old.mfg_unlocker.clone();
+        // So has Hyperdrive (`hyper_on`, `hyper_off`).
+        config.hyperdrive = old.hyperdrive;
         config.discord.clean();
         config.save(&home)?;
         // For a game that is open too; the next start writes it again.
@@ -414,6 +419,22 @@ pub(crate) fn run_once(home: &Home, cfg: &Config, extra: &Extra, say: &dyn Fn(Pr
     let session = sessions::record(home, &start, &ended, &pc, &extra.label)?;
     modlist::after(home, &start.tag, &ended.log, &session.outcome, began, extra.safe || extra.clean);
     Ok(session)
+}
+
+/// One start of the player's: with Hyperdrive when that is on (it leaves no session of ours), else with Scuba's engine.
+/// The saved games of both are made the same first; `keep` is whose go on where both have new ones.
+pub(crate) fn run_game(home: &Home, cfg: &Config, extra: &Extra, keep: Option<hyper::Side>, say: &dyn Fn(Progress)) -> Answer<Option<sessions::Session>> {
+    if cfg.hyperdrive {
+        return hyper::play(home, cfg, extra, keep, say).map(|()| None);
+    }
+    {
+        let _busy = engine::Busy::take()?;
+        if engine::running_game() == "scuba" {
+            return Err("running".into());
+        }
+        hyper::settle(home, keep, false)?;
+    }
+    run_once(home, cfg, extra, say).map(Some)
 }
 
 /// Plays the next run of a benchmark plan and notes it.
@@ -533,12 +554,12 @@ async fn shortcut_remove(app: AppHandle) -> Answer<ShortcutDone> {
 
 /// `safe`: once with gentle settings; `clean`: once without mods.
 #[tauri::command]
-fn play(app: AppHandle, safe: bool, clean: bool) -> Answer<()> {
+fn play(app: AppHandle, safe: bool, clean: bool, keep: Option<hyper::Side>) -> Answer<()> {
     let home = Home::find()?;
     if engine::busy() {
         return Err("busy".into());
     }
-    start_thread(app, move |say| run_once(&home, &agree::settled(&home), &Extra { safe, clean, ..Extra::default() }, say).map(Some));
+    start_thread(app, move |say| run_game(&home, &agree::settled(&home), &Extra { safe, clean, ..Extra::default() }, keep, say));
     Ok(())
 }
 
@@ -1318,7 +1339,8 @@ async fn saves_found() -> Answer<savefind::Search> {
 async fn saves_do(what: String, id: String) -> Answer<()> {
     off(move || {
         let p = closed()?;
-        match what.as_str() {
+        let before = hyper::there(&p);
+        let done = match what.as_str() {
             "keep" => saves::keep(&p, &id, false).and_then(|k| k.map(drop).ok_or_else(|| "no_saves".into())),
             "delete_slot" => saves::delete_slot(&p, &id),
             "start_over" => saves::start_over(&p),
@@ -1330,7 +1352,8 @@ async fn saves_do(what: String, id: String) -> Answer<()> {
                 savefind::take(&p, &savefind::search(&home.root, &Config::load(&home).game_dir), &id)
             }
             _ => Err("unknown".into()),
-        }
+        };
+        done.and_then(|()| hyper::noted(&Home::find()?, &before))
     })
     .await
 }
@@ -1493,6 +1516,42 @@ async fn mod_off(id: String, forget: bool) -> Answer<modlist::View> {
     }).await
 }
 
+/// Turns Hyperdrive on; the first time its package is downloaded and unpacked.
+#[tauri::command]
+async fn hyper_on(app: AppHandle) -> Answer<()> {
+    let _operation = UPDATE_ACTION.try_lock().map_err(|_| "busy")?;
+    closed()?;
+    let home = Home::find()?;
+    update::uncancel();
+    hyper::get(&home, &teller(app, "Scuba Hyperdrive".into())).await?;
+    off(move || hyper_set(&home, true)).await
+}
+
+/// Back to Scuba's own engine; `remove` takes Hyperdrive's program files away too.
+#[tauri::command]
+async fn hyper_off(remove: bool) -> Answer<()> {
+    let _operation = UPDATE_ACTION.try_lock().map_err(|_| "busy")?;
+    off(move || {
+        closed()?;
+        let home = Home::find()?;
+        hyper_set(&home, false)?;
+        if remove { hyper::remove(&home) } else { Ok(()) }
+    })
+    .await
+}
+
+fn hyper_set(home: &Home, on: bool) -> Answer<()> {
+    let mut cfg = Config::load(home);
+    cfg.hyperdrive = on;
+    cfg.save(home)
+}
+
+/// The saved games that went on in both engines, to choose between.
+#[tauri::command]
+async fn hyper_both() -> Answer<Vec<hyper::Two>> {
+    off(|| hyper::both(&Home::find()?)).await
+}
+
 /// The player's own download of a mod that this program may not fetch.
 #[tauri::command]
 async fn mod_add(id: String, path: String) -> Answer<modlist::View> {
@@ -1521,6 +1580,7 @@ fn open_folder(which: String) -> Answer<()> {
         "saves" => saves::places(&home.root).saves,
         "save_copies" => saves::places(&home.root).library,
         "versions" => home.versions(),
+        "hyper_logs" => hyper::logs(&home),
         "mods" => home.mods(),
         "radio_music" => modlist::radio_music(&home).ok_or("unknown")?,
         "backups" => backups_dir(&Config::load(&home)),
@@ -1560,6 +1620,9 @@ pub fn run() {
             boot,
             set_optiscaler,
             mods_list,
+            hyper_on,
+            hyper_off,
+            hyper_both,
             mod_on,
             mod_off,
             mod_add,
