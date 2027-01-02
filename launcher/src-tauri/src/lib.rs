@@ -1467,18 +1467,19 @@ async fn mods_list() -> Answer<modlist::View> {
 
 /// Downloads a mod and what it needs, sets them up and turns them on.
 #[tauri::command]
-async fn mod_on(app: AppHandle, id: String) -> Answer<modlist::View> {
+async fn mod_on(app: AppHandle, id: String, again: Option<bool>) -> Answer<modlist::View> {
     let _operation = UPDATE_ACTION.try_lock().map_err(|_| "busy")?;
     let home = Home::find()?;
     update::uncancel();
     let last = Mutex::new(std::time::Instant::now());
-    modlist::turn_on(&home, &id, &|what, done, total| {
+    let say = |what: &str, done: u64, total: u64| {
         let mut last = held(&last);
         if done >= total || last.elapsed().as_millis() > 100 {
             *last = std::time::Instant::now();
             let _ = app.emit("download", Down { what: what.into(), done, total });
         }
-    }).await?;
+    };
+    if again == Some(true) { modlist::again(&home, &id, &say).await? } else { modlist::turn_on(&home, &id, &say).await? }
     off(move || Ok(modlist::view(&home))).await
 }
 

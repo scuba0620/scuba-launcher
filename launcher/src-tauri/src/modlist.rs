@@ -72,6 +72,9 @@ pub struct Mod {
     /// It has no page of its own that is known: that one is the modlist's.
     #[serde(default)]
     pub listed: bool,
+    /// There is no file yet that a player could simply download for it, or it was made for something else.
+    #[serde(default)]
+    pub rare: bool,
     /// For a player who never used a mod: what to do first.
     #[serde(default)]
     pub how: String,
@@ -469,6 +472,47 @@ fn free() -> Result<(), String> {
     if crate::engine::busy() || !crate::engine::running_game().is_empty() { Err("running".into()) } else { Ok(()) }
 }
 
+/// Downloads a mod once more and puts its files back: for one that did not work. What it had stays if that fails.
+pub async fn again(home: &Home, id: &str, say: &(dyn Fn(&str, u64, u64) + Sync)) -> Result<(), String> {
+    free()?;
+    let m = find(id)?;
+    if m.kind != "auto" {
+        return Err("mod_unknown".into());
+    }
+    let (place, old) = (dir(home).join(&m.id), dir(home).join(format!("{}.old", m.id)));
+    let _ = std::fs::remove_dir_all(&old);
+    if place.exists() {
+        std::fs::rename(&place, &old).map_err(|e| e.to_string())?;
+    }
+    let got = fetch(home, m, say).await;
+    if got.is_err() && old.exists() {
+        let _ = std::fs::remove_dir_all(&place);
+        std::fs::rename(&old, &place).map_err(|e| e.to_string())?;
+    }
+    got?;
+    let _ = std::fs::remove_dir_all(&old);
+    free()?;
+    unlay_code(home, id)?;
+    turn_on(home, id, say).await
+}
+
+/// Takes out a mod's laid programs, so that they are laid anew also where they are damaged. Settings stay.
+fn unlay_code(home: &Home, id: &str) -> Result<(), String> {
+    let s = load(home);
+    let engine = chosen(home);
+    for rel in staged(home, id).unwrap_or_default().files.keys().filter(|f| CODE.contains(&ext(f).as_str())) {
+        let path = match (rel.split_once('/'), &engine) {
+            (Some(("mods", r)), _) if s.mods.contains_key(r) => home.mods().join(r),
+            (Some(("engine", r)), Some(tag)) if s.engines.get(tag).is_some_and(|l| l.contains_key(r)) => home.versions().join(tag).join(r),
+            _ => continue,
+        };
+        if path.is_file() {
+            std::fs::remove_file(&path).map_err(|_| format!("mod_copy:{rel}"))?;
+        }
+    }
+    Ok(())
+}
+
 pub async fn turn_on(home: &Home, id: &str, say: &(dyn Fn(&str, u64, u64) + Sync)) -> Result<(), String> {
     free()?;
     let m = find(id)?;
@@ -735,7 +779,7 @@ fn guide(s: &Store) -> String {
     // A loader that only came along has nothing to tell.
     for (m, _) in on.into_iter().filter(|(m, on)| on.asked || !m.keys.is_empty()) {
         out += &format!("mod {}\nname {}\nabout {}\n", m.id, one(&m.name), one(&m.about));
-        let how = if m.how.is_empty() { "The launcher does not know its controls. Its page lists them: open Mods in the launcher and press \"Its page\"." } else { &m.how };
+        let how = if m.how.is_empty() { "The launcher does not know its controls. Its page lists them: open Mods in the launcher and press \"Mod page\"." } else { &m.how };
         out += &format!("how {}\n", one(how));
         for k in &m.keys {
             out += &format!("key {}\t{}\t{}\n", one(&k.key), one(&k.pad), one(&k.does));
@@ -989,6 +1033,21 @@ mod tests {
     }
     fn on(home: &Home, id: &str) -> Result<(), String> {
         tauri::async_runtime::block_on(turn_on(home, id, &|_, _, _| {}))
+    }
+
+    #[test]
+    fn setting_up_again_mends_a_damaged_program_and_keeps_the_settings() {
+        let s = Scratch::new("modlist-again");
+        have(&s.0, "vicehook", &[("mods/ViceHook.dll", "good"), ("mods/vicehook.ini", "a=1")]);
+        on(&s.0, "vicehook").unwrap();
+        put(s.0.mods().join("ViceHook.dll"), "broken");
+        put(s.0.mods().join("vicehook.ini"), "a=2");
+        on(&s.0, "vicehook").unwrap();
+        assert_eq!(std::fs::read_to_string(s.0.mods().join("ViceHook.dll")).unwrap(), "broken");
+        unlay_code(&s.0, "vicehook").unwrap();
+        on(&s.0, "vicehook").unwrap();
+        assert_eq!(std::fs::read_to_string(s.0.mods().join("ViceHook.dll")).unwrap(), "good");
+        assert_eq!(std::fs::read_to_string(s.0.mods().join("vicehook.ini")).unwrap(), "a=2");
     }
 
     #[test]

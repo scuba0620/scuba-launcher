@@ -72,6 +72,10 @@
 .tag.nsfw{background:#5a2036;color:#ffb3c7}
 [id^=mods-]{scroll-margin-top:3.6rem}
 .mod-more>.btn:first-child{padding-inline-start:0}
+.mod-steps{margin:.7rem 0 .9rem;padding-inline-start:1.5rem;display:grid;gap:.7rem}
+.mod-steps>li>.btn{margin-top:.45rem}
+.mod-start>.note{margin-top:.9rem}
+.mod-kind+.sub{margin:0 0 .5rem}
 .mod-how{margin:.35rem 0 .1rem;font-size:.92rem}
 .mod-how>summary{cursor:pointer;color:var(--text2);width:fit-content}
 .mod-how>p{margin:.45rem 0}
