@@ -20,6 +20,7 @@ async function open(query) {
   context.addEventListener = () => {};
   context.ScubaMotion = { capture() {}, mount() {} };
   context.PREVIEW_OPTIONS = rows;
+  context.PREVIEW_MODS = JSON.parse(text('../src-tauri/modlist.json'));
   for (const id of ['nav', 'main', 'toasts', 'modal', 'vs-settings', 'tb-version', 'music-key', 'music-box', 'splash', 'splash-text', 'btn-min', 'btn-max', 'btn-close']) {
     const el = new Element_('div');
     el.id = id;
@@ -27,7 +28,7 @@ async function open(query) {
   }
   const run = (name, source = text(name)) => vm.runInContext(source, context, { filename: name });
   run('mock.js');
-  for (const name of ['i18n.js', 'options.js', 'locales.js', 'settings.js', 'tools.js', 'scuba.js', 'discord.js']) run(`../ui/${name}`);
+  for (const name of ['i18n.js', 'options.js', 'locales.js', 'settings.js', 'tools.js', 'scuba.js', 'discord.js', 'modlist.js']) run(`../ui/${name}`);
   // The window's own start needs its page; here each part is asked for by itself.
   run('../ui/app.js', `${text('../ui/app.js').split('\nstart().catch(')[0]}\nglobalThis.app = { S, capsPanel, loadView, getDlssFiles, PAGES, ORDER, TOML_ONLY, TEXT, OPTION_TEXT, WORD_TEXT, REASON_TEXT, pageOf, pageThere, go, draw, reload, initMusic, applyLanguage, errorText, loadView, placeOf, offered };`);
   const missing = new Set();
@@ -93,7 +94,7 @@ for (const [lang, texts] of Object.entries(later.locales)) {
 
 // The codes the program answers a failure with.
 const rust = '../src-tauri/src/';
-const sources = ['mods.rs', 'settings.rs', 'toml_start.rs', 'unlocker.rs', ...readdirSync(at(`${rust}tools`)).filter((f) => f.endsWith('.rs')).map((f) => `tools/${f}`)];
+const sources = ['mods.rs', 'modlist.rs', 'settings.rs', 'toml_start.rs', 'unlocker.rs', ...readdirSync(at(`${rust}tools`)).filter((f) => f.endsWith('.rs')).map((f) => `tools/${f}`)];
 const inside = new Set(['no folder', 'encoding', 'no name']);
 for (const file of sources) {
   const code = text(rust + file).split('#[cfg(test)]')[0];
@@ -104,7 +105,7 @@ for (const file of sources) {
 
 // ---- languages, and the engines of before ----
 
-for (const query of ['?later&menu&rich&updates&stable', '?later&files&card=50&nr&dlc&mfg', '?later&running', '?menu&bad&stable', '?new', '?new&updates', '?mfggone&uw&nohags']) {
+for (const query of ['?later&mods', '?later&menu&rich&updates&stable', '?later&files&card=50&nr&dlc&mfg', '?later&running', '?menu&bad&stable', '?new', '?new&updates', '?mfggone&uw&nohags']) {
   const w = await open(query);
   for (const lang of ['en', 'es', 'ar']) {
     w.use(lang);

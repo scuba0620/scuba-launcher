@@ -251,12 +251,16 @@ fn seen_file(home: &Home) -> PathBuf {
 }
 
 fn client() -> Result<reqwest::Client, String> {
+    client_for(redirect_allowed)
+}
+
+fn client_for(allowed: fn(&[reqwest::Url], &reqwest::Url) -> bool) -> Result<reqwest::Client, String> {
     reqwest::Client::builder()
         .user_agent(concat!("Scuba-Launcher/", env!("CARGO_PKG_VERSION")))
         .https_only(true)
         .referer(false)
-        .redirect(reqwest::redirect::Policy::custom(|hop| {
-            if redirect_allowed(hop.previous(), hop.url()) { hop.follow() } else { hop.stop() }
+        .redirect(reqwest::redirect::Policy::custom(move |hop| {
+            if allowed(hop.previous(), hop.url()) { hop.follow() } else { hop.stop() }
         }))
         .connect_timeout(std::time::Duration::from_secs(15))
         .read_timeout(std::time::Duration::from_secs(30))
@@ -334,7 +338,29 @@ pub async fn download(home: &Home, r: &Release, say: &(dyn Fn(u64, u64) + Sync))
     download_blob(home, r, say).await
 }
 
+/// A mod's file from its author (`modlist.rs`): its address, size and SHA-256 are fixed in this program. Only GitHub
+/// sends on to another host, its own store of release files.
+pub async fn mod_file(home: &Home, url: &str, size: u64, sha256: &str, say: &(dyn Fn(u64, u64) + Sync)) -> Result<PathBuf, String> {
+    let r = Release { url: url.into(), size, sha256: sha256.into(), ..Release::default() };
+    download_with(home, &r, client_for(mod_redirect)?, say).await
+}
+
+/// A cancel of before does not count for a download that only begins.
+pub fn uncancel() {
+    CANCEL.store(false, Ordering::SeqCst);
+}
+
+pub(crate) fn mod_redirect(previous: &[reqwest::Url], next: &reqwest::Url) -> bool {
+    previous.len() == 1 && previous[0].host_str() == Some("github.com") && next.scheme() == "https" && next.port().is_none()
+        && matches!(next.host_str(), Some("release-assets.githubusercontent.com" | "objects.githubusercontent.com"))
+        && next.path().starts_with("/github-production-release-asset")
+}
+
 async fn download_blob(home: &Home, r: &Release, say: &(dyn Fn(u64, u64) + Sync)) -> Result<PathBuf, String> {
+    download_with(home, r, client()?, say).await
+}
+
+async fn download_with(home: &Home, r: &Release, c: reqwest::Client, say: &(dyn Fn(u64, u64) + Sync)) -> Result<PathBuf, String> {
     use tokio::io::AsyncWriteExt;
     if CANCEL.swap(false, Ordering::SeqCst) { return Err("cancelled".into()); }
     let dir = home.downloads();
@@ -354,7 +380,6 @@ async fn download_blob(home: &Home, r: &Release, say: &(dyn Fn(u64, u64) + Sync)
     if crate::gpu::free_gb(&dir).is_some_and(|g| g < (r.size >> 30) * 3 + 2) {
         return Err("disk".into());
     }
-    let c = client()?;
     for attempt in 0..5u32 {
         if CANCEL.swap(false, Ordering::SeqCst) { return Err("cancelled".into()); }
         let mut have = std::fs::metadata(&part).map_or(0, |m| m.len());

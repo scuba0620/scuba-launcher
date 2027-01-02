@@ -2,6 +2,23 @@
 
 Notable changes in each version. The launcher and the engine have their own version numbers, because an update to one often leaves the other as it is.
 
+## 2.1.22 - 2027-01-02
+
+Includes engine 2.0.14.
+
+### Added
+- **Switches for mods**, in **Mods**: 108 mods and loaders in eight sections, each with a short description, and a search. All are off until you turn one on.
+  - 50 are set up with one click. The launcher downloads the version in its list from the author's own page, checks its SHA-256, puts the files where they belong and turns on what the mod needs, such as VISE or ViceHook. Turning it off takes them out again and keeps its settings.
+  - 44 have no download that a program may use. They have a link to their page, where one was found, and a button to add the file, which is then set up in the same way.
+  - The rest are built into Scuba already, or need their own installer. The page says which.
+- **Which mods failed**: after each game the launcher reads what the engine, ViceHook and VISE logged. The home page and **Mods** name each mod that did not work, with the reason and the line of the log. After a crash, **Mods** names the ones turned on since the last game that ended well.
+- The logs of VISE and the list of mods that are on are in the report for an issue.
+
+### Changed
+- A file of your own in the mods folder is never written over, and a start without mods leaves VISE out too.
+
+The shader cache is kept.
+
 ## 2.1.21 - 2027-01-02
 
 Includes engine 2.0.14.

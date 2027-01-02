@@ -49,6 +49,14 @@
   const nvidiaFiles = q.has('new') ? null : { present: nvNames.length - nvMissing.length, total: nvNames.length, missing: nvMissing, model: q.has('nr') };
   // ?own: a mod of the player's.
   const addons = [{ key: 'ultimate', state: q.has('dlc') ? 'installed' : 'not_found', folder: q.has('dlc') ? 'Game\\DLC\\Ultimate' : '' }, { key: 'vice_city', state: 'unknown_id', folder: '' }];
+  // ?mods: some are on, and some of them failed. The list itself is the program's (serve.mjs).
+  const modsOn = new Set(q.has('mods') ? ['vise', 'vicehook', 'x3gps', 'honest-races', 'focusloot', 'real-guns-names', 'golden-hour', 'phone-kit'] : []);
+  const modsView = () => {
+    const list = window.PREVIEW_MODS || [], bad = { focusloot: ['win_126', '[21:04:11.208] plugin FocusLoot.asi did not load (Windows error 126)'], 'golden-hour': ['script', '[ERROR] scripts/golden_hour_director.luau:212: attempt to index nil with \'x\''] };
+    const name = (id) => list.find((m) => m.id === id)?.name;
+    const said = (m) => (!modsOn.has(m.id) || !q.has('mods') || m.id === 'phone-kit' ? null : bad[m.id] ? { state: 'failed', why: bad[m.id][0], line: bad[m.id][1] } : { state: 'works', why: '', line: '' });
+    return { last: q.has('mods') ? { at: now, outcome: 'crash', said: {}, suspects: ['golden-hour'] } : null, mods: list.map((m) => ({ version: '', into: '', needs: [], clashes: [], nsfw: false, note: '', also: '', ...m, files: undefined, size: (m.files || []).reduce((n, f) => n + f.size, 0), on: modsOn.has(m.id), asked: true, ready: modsOn.has(m.id), from: '', needed_by: list.filter((o) => modsOn.has(o.id) && o.needs?.includes(m.id)).map((o) => o.name), brings: (m.needs || []).filter((n) => !modsOn.has(n)).map(name), error: q.has('mods') && m.id === 'rip-advisor' ? 'offline' : '', said: said(m) })) };
+  };
   const boot = () => ({
     settings_file: q.has('new') ? '' : later ? 'scuba.toml' : 'settings.ini',
     version: '2.0.0', label: 'v2.0.0', home: 'C:\\Users\\You\\AppData\\Local\\ScubaPrivate2', windows_lang: 'es', config, tier: 8, effective_tier: 8, game_ok: !!config.game_dir, busy: false, running: '',
@@ -109,6 +117,7 @@
     mfg_state: () => ({ installed: mfg, other: !mfg && q.has('rich') ? 'C:\\...\\versions\\v2.0.0\\mfg\\winmm.dll' : null, use_here: { 20: 'needed', 30: 'needed', 40: 'extra' }[series] || 'no' }), mfg_download: () => ({ file: 'MFGUnlocker.dll', settings: [], settings_failed: '' }), mfg_install: () => ({ file: 'MFGUnlocker.dll', settings: [], settings_failed: '' }), mfg_remove: () => ({ file: 'MFGUnlocker.dll', settings: [['graphics.fg_backend', 'auto']], settings_failed: '' }),
     boot, save_config: ({ config: c }) => Object.assign(config, c), session_list: () => (q.has('new') ? [] : sessions), report_text: () => '## Version / Versión\n- Scuba (NVIDIA Edition) preview\n',
     get_checks: () => (q.has('new') ? [{ code: 'gpu', level: 'ok', value: 'NVIDIA GeForce RTX 3070' }, { code: 'folder', level: 'block', value: '' }, { code: 'no_engine', level: 'block', value: '' }] : [['gpu', 'ok', 'NVIDIA GeForce RTX 3070'], ['folder', 'ok', ''], ...(later ? [] : [['prepared', 'ok', '']]), ['nvidia_files', 'info', '12'], ['driver_profile', q.has('noprofile') ? 'warn' : 'ok', ''], ...(config.mod_menu ? [['menu', 'info', '']] : []), ['disk', 'ok', '212'], ['ram', 'warn', '5']].map(([code, level, value]) => ({ code, level, value }))),
+    mods_list: () => modsView(), mod_on: ({ id }) => { modsOn.add(id); return modsView(); }, mod_off: ({ id }) => { modsOn.delete(id); return modsView(); }, mod_add: () => modsView(), mod_page: () => null,
     scuba_live: () => null, nvidia_files_get: () => null, scuba_state: () => ({ fix: true, live: true, live_engine: !q.has('official'), fix_said: q.has('new') ? '' : 'working', can_bring: q.has('new') || q.has('bring'), played: q.has('bring'), settings: true, bring_bytes: 6.4e8, bring_shaders: 5.1e9 }), scuba_fix: () => null, scuba_bring: () => null, scuba_bring_settings: () => null,
     session_curve: () => Array.from({ length: 600 }, (_, i) => 29 + 4 * Math.sin(i / 30) + ((i * 7919) % 13) / 4 + (i % 151 === 0 ? 120 : 0)),
     session_compare: () => ({ lines: [{ key: 'real_fps', a: 31.2, b: 33.6, change_pct: 7.7, higher_is_better: true }, { key: 'p95_ms', a: 41, b: 39.5, change_pct: -3.7, higher_is_better: false }], different: [['upscaler', 'fsr', 'dlss'], ['graphics.upscaler_mode', 'quality', 'balanced']], same_engine: true, same_driver: true }),

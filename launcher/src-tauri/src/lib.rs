@@ -20,6 +20,7 @@ mod goback;
 mod gpu;
 mod home;
 mod logscan;
+mod modlist;
 mod mods;
 mod music;
 mod nvfiles;
@@ -385,6 +386,7 @@ pub(crate) fn planned(home: &Home, cfg: &Config, pc: &gpu::Pc, extra: &Extra) ->
         if let Ok(_busy) = engine::Busy::take() {
             if let Some(version) = engine::chosen(home, cfg) {
                 mods::settle(&home.versions().join(&version.tag));
+                modlist::before(home, &version.tag, extra.safe || extra.clean);
             }
             // A color fix that cannot be put in is no reason not to play.
             let _ = scuba::settle_fix(home, cfg.dlss5_fix);
@@ -407,8 +409,11 @@ pub(crate) fn run_once(home: &Home, cfg: &Config, extra: &Extra, say: &dyn Fn(Pr
     let pc = pc(true);
     card_ok(&pc)?;
     let start = planned(home, cfg, &pc, extra)?;
+    let began = std::time::SystemTime::now();
     let ended = engine::play(home, cfg, &pc, &start, say)?;
-    sessions::record(home, &start, &ended, &pc, &extra.label)
+    let session = sessions::record(home, &start, &ended, &pc, &extra.label)?;
+    modlist::after(home, &start.tag, &ended.log, &session.outcome, began, extra.safe || extra.clean);
+    Ok(session)
 }
 
 /// Plays the next run of a benchmark plan and notes it.
@@ -813,7 +818,7 @@ pub(crate) fn make_report(home: &Home, dump: bool) -> Answer<(PathBuf, report::D
         pc: serde_json::to_string_pretty(&pc).map_err(|e| e.to_string())?,
         config: serde_json::to_string_pretty(&shown).map_err(|e| e.to_string())?,
         logs_dir: home.logs(),
-        files: [("scuba.toml", settings::path(home)), ("settings-brought.json", home.launcher().join("settings-brought.json")), ("engine/first-build.json", home.logs().join("first-build.json")), ("engine/stalls.log", home.data().join("stalls.log")), ("settings.ini", title.join("settings.ini")), ("settings.stable.ini", title.join("settings.stable.ini")), ("engine/crashes.log", title.join("crashes.log")), ("mods/ViceHook.log", home.mods().join("ViceHook.log")), ("sessions.json", home.launcher().join("sessions.json"))]
+        files: [("scuba.toml", settings::path(home)), ("settings-brought.json", home.launcher().join("settings-brought.json")), ("engine/first-build.json", home.logs().join("first-build.json")), ("engine/stalls.log", home.data().join("stalls.log")), ("settings.ini", title.join("settings.ini")), ("settings.stable.ini", title.join("settings.stable.ini")), ("engine/crashes.log", title.join("crashes.log")), ("mods/ViceHook.log", home.mods().join("ViceHook.log")), ("mods/vise.log", home.versions().join(&cfg.selected).join("vise.log")), ("mods/modlist.json", modlist::store_file(home)), ("sessions.json", home.launcher().join("sessions.json"))]
             .map(|(name, path)| (name.to_string(), path))
             .into_iter()
             .chain(agree::benchmarks(home, 4))
@@ -1456,6 +1461,54 @@ fn set_optiscaler(tag: String, current: String, next: String) -> Answer<()> {
 }
 
 #[tauri::command]
+async fn mods_list() -> Answer<modlist::View> {
+    off(|| Ok(modlist::view(&Home::find()?))).await
+}
+
+/// Downloads a mod and what it needs, sets them up and turns them on.
+#[tauri::command]
+async fn mod_on(app: AppHandle, id: String) -> Answer<modlist::View> {
+    let _operation = UPDATE_ACTION.try_lock().map_err(|_| "busy")?;
+    let home = Home::find()?;
+    update::uncancel();
+    let last = Mutex::new(std::time::Instant::now());
+    modlist::turn_on(&home, &id, &|what, done, total| {
+        let mut last = held(&last);
+        if done >= total || last.elapsed().as_millis() > 100 {
+            *last = std::time::Instant::now();
+            let _ = app.emit("download", Down { what: what.into(), done, total });
+        }
+    }).await?;
+    off(move || Ok(modlist::view(&home))).await
+}
+
+#[tauri::command]
+async fn mod_off(id: String, forget: bool) -> Answer<modlist::View> {
+    let _operation = UPDATE_ACTION.try_lock().map_err(|_| "busy")?;
+    off(move || {
+        let home = Home::find()?;
+        if forget { modlist::forget(&home, &id)? } else { modlist::turn_off(&home, &id)? }
+        Ok(modlist::view(&home))
+    }).await
+}
+
+/// The player's own download of a mod that this program may not fetch.
+#[tauri::command]
+async fn mod_add(id: String, path: String) -> Answer<modlist::View> {
+    let _operation = UPDATE_ACTION.try_lock().map_err(|_| "busy")?;
+    off(move || {
+        let home = Home::find()?;
+        modlist::add_file(&home, &id, std::path::Path::new(&path))?;
+        Ok(modlist::view(&home))
+    }).await
+}
+
+#[tauri::command]
+fn mod_page(id: String) -> Answer<()> {
+    tauri_plugin_opener::open_url(modlist::page(&id)?, None::<&str>).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 fn open_folder(which: String) -> Answer<()> {
     let home = Home::find()?;
     let dir = match which.as_str() {
@@ -1504,6 +1557,11 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             boot,
             set_optiscaler,
+            mods_list,
+            mod_on,
+            mod_off,
+            mod_add,
+            mod_page,
             save_config,
             discord_picture,
             discord_upload,

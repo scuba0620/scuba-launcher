@@ -4,7 +4,7 @@
 'use strict';
 
 /** This program's own version; S.boot.version is that of the release it is made from. */
-const SCUBA = '2.1.21';
+const SCUBA = '2.1.22';
 
 const SIDE = [
   [null, ['play']],
@@ -241,6 +241,7 @@ function engineBuilt() {
 }
 
 const NEWS = [
+  ['2.1.22', 'January 2027', ['Mods, in sections and with a search: turn one on, and it is downloaded from its author, checked and set up, with what it needs', 'After a game, Mods says which ones did not work and why, and which are new since the last good game if it crashed', 'Mods that cannot be downloaded for you have a link to their page and a button to add the file']],
   ['2.1.21', 'January 2027', ['Discord status, in Settings: your profile shows Grand Theft Auto VI while you play, one of eight jokes, or your own words and pictures, with a preview beside it', 'It works by itself now: PowerShell 7 is not needed any more']],
   ['2.1.20', 'January 2027', ['In the game menu (F10), percentages and other amounts are sliders: trigger strength, haptics and stick sensitivity, and also crowd and traffic density, motion blur, mouse sensitivity and the DLSS 5 amounts', 'Odin mode, in Settings: Odin the bernadoodle takes the place of Scuba the Aussie, here, on the desktop shortcut and in the game']],
   ['2.1.19', 'January 2027', ['Cleaner glass in this window: the sidebar, dialogs and the “Apply” bar bend what is behind their edge', 'Calmer panels, buttons, switches and lists, without the shine and the heavy edges', 'What is scrolled up fades out before it reaches the window buttons', 'Six color themes, in Settings: Lagoon is the look so far, and Deep sea, Kelp, Anemone, Sunset and Ink are new']],

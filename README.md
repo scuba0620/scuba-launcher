@@ -39,6 +39,8 @@
 - Backs up your saves before every change
 
 **Mods**
+- Switches for 50 mods that are downloaded from their authors and set up for you, and a place to add the files of 44 more
+- After a game, which mods did not work and why
 - A mods folder you can open from the home page
 - One-time starts without mods, for tracking down a problem
 
