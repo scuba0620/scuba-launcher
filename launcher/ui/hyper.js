@@ -26,7 +26,8 @@ const hyperAbout = () => [
 
 async function hyperSwitch(on) {
   if (gameBusy() || S.down) { toast(say('e_running'), true); return draw(); }
-  if (on && !(await dialog(`Try ${HYPER}? (Experimental)`, { body: hyperAbout(), yes: S.boot.hyper.installed ? 'Turn it on' : `Download ${bytes(S.boot.hyper.size)} and turn it on`, no: 'Not now' }))) return draw();
+  // The files are fetched only after a yes. Once they are here, what stands beside the switch is enough.
+  if (on && !S.boot.hyper.installed && !(await dialog(`Try ${HYPER}? (Experimental)`, { body: hyperAbout(), yes: `Download ${bytes(S.boot.hyper.size)} and turn it on`, no: 'Not now' }))) return draw();
   if (on && !S.boot.hyper.installed) S.down = { what: HYPER, done: 0, total: S.boot.hyper.size };
   draw();
   const done = on ? await attempt('hyper_on') : await attempt('hyper_off', { remove: false });
@@ -57,7 +58,7 @@ function hyperPanel() {
   if (!hyper?.offered) return null;
   const on = hyperOn();
   return h('section', { class: 'panel', id: 'hyper' }, h('h2', null, HYPER, ' ', h('span', { class: 'tag' }, 'Experimental')),
-    optionRow(`Play with ${HYPER}`, 'Made for the highest FPS. Some things are different: you are told which before it turns on.', h('input', { type: 'checkbox', class: 'switch', checked: on, disabled: working() || !!S.down, 'data-focus': 'hyper-on', onchange: (e) => hyperSwitch(e.target.checked) })),
+    optionRow(`Play with ${HYPER}`, 'Made for the highest FPS. The same switch is beside the PLAY button.', h('input', { type: 'checkbox', class: 'switch', checked: on, disabled: working() || !!S.down, 'data-focus': 'hyper-on', onchange: (e) => hyperSwitch(e.target.checked) })),
     S.down?.what === HYPER && downPanel(),
     on && hyperParts(),
     hyperSkipped(),
@@ -73,9 +74,14 @@ function hyperSkipped() {
   return some.length > 0 && h('p', { class: 'note warn-t' }, `Not carried over, because they could not be read: ${some.map((s) => (s === 'Player' ? 'your player profile' : hyperSlot(s))).join(', ')}. They were left as they are.`);
 }
 
-/** On the first page while it is on. */
-function hyperCallout() {
-  return hyperOn() && h('div', { class: 'callout' }, h('span', null, `${HYPER} is on (experimental).`, ' ', hyperSkipped()), btn('Change', () => go('settings')));
+/** Beside PLAY: the switch, and that it is experimental. Nothing while there is no package of it or no game to play. */
+function hyperBeside() {
+  const { hyper, chosen, game_ok } = S.boot;
+  if (!hyper?.offered || !chosen || !game_ok) return null;
+  return h('div', { class: 'hyper-beside' },
+    h('label', null, h('input', { type: 'checkbox', class: 'switch', checked: hyperOn() || S.down?.what === HYPER, disabled: working() || !!S.down, 'data-focus': 'hyper-beside', onchange: (e) => hyperSwitch(e.target.checked) }), h('b', null, HYPER)),
+    h('p', { class: 'note' }, h('b', null, 'Experimental option.'), ' Made for the highest FPS, but it can crash. ', btn('What’s different', () => dialog(HYPER, { body: hyperAbout(), no: 'Close', answers: [] }), 'quiet')),
+    hyperOn() && hyperSkipped());
 }
 
 /** On the pages whose settings it does not read. */

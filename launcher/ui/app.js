@@ -518,7 +518,6 @@ PAGES.play = async () => {
   if (toml()) await loadView();
   return homePage(b, sessions[0], curve, [
     h('div',{id:'vs-update'},updateNotice()),
-    hyperCallout(),
     !hyperOn() && modsCallout(),
     S.quick && h('div', { class: `callout ${S.quick === 'prepare_first' ? '' : 'bad'}` }, h('span', null, S.quick === 'prepare_first' ? say('quick_prepare') : say('quick_failed', errorText(S.quick)))),
     bad && h('div', { class: 'callout bad' }, h('span', null, say('play_safe_why', say(`end_${b.last_bad.outcome}`).toLowerCase())), h('div', { class: 'row-flex' }, b.stable && btn(say('stable_go'), backToStable, 'quiet'), btn(say('play_safe'), () => doPlay(true))))]);

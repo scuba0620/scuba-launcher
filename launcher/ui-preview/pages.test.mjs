@@ -351,7 +351,16 @@ for (const [query, on, busy, warns, words] of [['?later', false, false, false, '
   await modal().querySelectorAll('button').at(-1).fire('click');
   await done;
   assert.ok(w.calls.some((c) => c[0] === 'hyper_on') && w.S.boot.config.hyperdrive);
-  for (const page of ['play', 'graphics', 'mods']) {
+  // Beside PLAY too, where turning it on again asks nothing: its files are here.
+  await w.go('play');
+  const beside = () => w.main.querySelector('.hyper-beside');
+  assert.ok(beside().textContent.includes('Experimental') && beside().querySelector('input').checked);
+  const flipBeside = async (to) => { const box = beside().querySelector('input'); box.checked = to; return box.fire('change'); };
+  await flipBeside(false);
+  assert.ok(!w.S.boot.config.hyperdrive && !beside().querySelector('input').checked);
+  await flipBeside(true);
+  assert.ok(w.S.boot.config.hyperdrive && modal().hidden);
+  for (const page of ['graphics', 'mods']) {
     await w.go(page);
     assert.ok(w.main.textContent.includes('Scuba Hyperdrive is on'), page);
   }
@@ -364,6 +373,8 @@ for (const [query, on, busy, warns, words] of [['?later', false, false, false, '
   await done;
   assert.deepEqual(last('play'), { safe: false, clean: true, keep: 'hyper' });
   const none = await open('?later&nohyper');
+  await none.go('play');
+  assert.ok(!none.main.querySelector('.hyper-beside'));
   await none.go('settings');
   assert.ok(!none.main.querySelector('#hyper'), 'nothing to turn on while there is no package');
   // It goes by its own name in the window.

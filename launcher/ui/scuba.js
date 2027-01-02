@@ -4,7 +4,7 @@
 'use strict';
 
 /** This program's own version; S.boot.version is that of the release it is made from. */
-const SCUBA = '2.1.24';
+const SCUBA = '2.1.25';
 
 const SIDE = [
   [null, ['play']],
@@ -215,7 +215,7 @@ function homePage(b, session, curve, notices) {
       h('section', { class: 'home-play' }, bring ? [
         h('h1', null, 'Set up Scuba'), bring,
         h('p', { class: 'note' }, 'Or start with nothing copied:'), h('div', { id: 'play-slot', class: 'second' }, playButton())]
-        : [h('h1', { id: 'play-text' }, state.replace(/[.:]$/, '')), rest.length > 0 && h('p', { class: 'note' }, rest.join(' ')), h('div', { id: 'play-slot' }, playButton())],
+        : [h('h1', { id: 'play-text' }, state.replace(/[.:]$/, '')), rest.length > 0 && h('p', { class: 'note' }, rest.join(' ')), h('div', { class: 'play-row' }, h('div', { id: 'play-slot' }, playButton()), hyperBeside())],
         notices,
         h('ul', { class: 'checks' }, bring ? null : wrong.length ? wrong.map(checkLine) : S.checks.length ? h('li', { class: 'ok-c' }, icon('ok'), h('span', null, 'PC, game and engine are ready')) : null),
         b.chosen && b.game_ok && !b.prepared && !working() && !hyperOn() && btn(say('prepare_now'), async () => {
@@ -241,6 +241,7 @@ function engineBuilt() {
 }
 
 const NEWS = [
+  ['2.1.25', 'January 2027', ['The switch for Scuba Hyperdrive is now beside the PLAY button, with a note that it is an experimental option']],
   ['2.1.24', 'January 2027', ['Scuba Hyperdrive, in Settings: an experimental version of Scuba made for the highest FPS, on a different engine, with DLSS 5 and WorldSmith included', 'Your saved games carry over between regular Scuba and Hyperdrive by themselves. If you played on in both, you choose which to keep, and the other stays as a backup']],
   ['2.1.23', 'January 2027', ['Mods: “Remove completely” also deletes a mod’s download, settings and leftover files. It asks first, and says what it cannot undo', 'Bigger Wallet says what to do before you turn it off, so that the game does not cut your cash', 'Phone apps from mods: the engine no longer keeps VISE from adding them to the phone in the game', 'phone-kit says that it adds no app by itself: Wallet and enRAGE VI do']],
   ['2.1.22', 'January 2027', ['Mods, in sections and with a search: turn one on, and it is downloaded from its author, checked and set up, with what it needs', 'After a game, Mods says which ones did not work and why, and which are new since the last good game if it crashed', 'The first time you play with a new mod, a card in the game shows how to start and its controls. F10 shows them again under Game',
